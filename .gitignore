@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# media, plates and renders: large binaries stay out of the repository
+generated/
+assets/promo-film/assets/
+assets/promo-bots/*.png
+assets/promo-bots/*.json
+assets/promo-vork/poster.png
+assets/promo-vork/shot1080.json
+shot*.json
+
+# renderer state
+.hyperframes/
