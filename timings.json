@@ -1,28 +1,162 @@
 {
   "fps": 30,
-
   "film": {
     "duration": 32.8,
-    "beats": [0, 3.0, 10.0, 15.4, 21.8, 25.8]
+    "beats": [
+      0,
+      3.0,
+      10.0,
+      15.4,
+      21.8,
+      25.8
+    ]
   },
-
   "plate": {
     "duration": 40,
-    "day": {"start": 0, "duration": 32.8, "media_start": 0},
-    "night": {"start": 21.7, "duration": 4.1, "media_start": 0,
-              "render_window": [21.7, 26.6]},
+    "day": {
+      "start": 0,
+      "duration": 32.8,
+      "media_start": 0
+    },
+    "night": {
+      "start": 21.7,
+      "duration": 4.1,
+      "media_start": 0,
+      "render_window": [
+        21.7,
+        26.6
+      ]
+    },
     "files": {
-      "landscape": {"day": "bots-v64.mp4", "night": "bots-v64n.mp4"},
-      "portrait": {"day": "bots-v69b-vertical.mp4", "night": "bots-v69bn-vertical.mp4"}
+      "landscape": {
+        "day": "bots-v64.mp4",
+        "night": "bots-v64n.mp4"
+      },
+      "portrait": {
+        "day": "bots-v69b-vertical.mp4",
+        "night": "bots-v69bn-vertical.mp4"
+      }
     }
   },
-
-  "audio": {"file": "bed-v53.wav", "start": 0, "duration": 32.8},
-
+  "audio": {
+    "file": "bed-v53.wav",
+    "start": 0,
+    "duration": 32.8
+  },
   "work": {
-    "docs": [[4.9, 9.9], [10.1, 15.1], [17.8, 26.2]],
-    "code": [[16.0, 24.4]],
-    "media": [[18.5, 28.0]],
-    "net": [[16.0, 21.0], [23.0, 28.0]]
+    "docs": [
+      [
+        4.9,
+        9.9
+      ],
+      [
+        10.1,
+        15.1
+      ],
+      [
+        17.8,
+        26.2
+      ]
+    ],
+    "code": [
+      [
+        16.0,
+        24.4
+      ]
+    ],
+    "media": [
+      [
+        18.5,
+        28.0
+      ]
+    ],
+    "net": [
+      [
+        16.0,
+        21.0
+      ],
+      [
+        23.0,
+        28.0
+      ]
+    ]
+  },
+  "dom": [
+    {
+      "selector": "#brand",
+      "label": "s1 wordmark",
+      "start": 0,
+      "duration": 3
+    },
+    {
+      "selector": "#tag1",
+      "label": "s1 tagline",
+      "start": 0,
+      "duration": 3
+    },
+    {
+      "selector": "#panel",
+      "label": "s2 chat window",
+      "start": 3,
+      "duration": 7
+    },
+    {
+      "selector": "#draft",
+      "label": "s2 request card",
+      "start": 8.5,
+      "duration": 1.5
+    },
+    {
+      "selector": "#cap3",
+      "label": "s3 caption",
+      "start": 10,
+      "duration": 5.4
+    },
+    {
+      "selector": "#acard",
+      "label": "s3 report card",
+      "start": 10,
+      "duration": 5.4
+    },
+    {
+      "selector": "#cards .card",
+      "label": "s4 task card",
+      "start": 15.4,
+      "duration": 6.4
+    },
+    {
+      "selector": "#stats",
+      "label": "s5 stats",
+      "start": 21.8,
+      "duration": 4
+    },
+    {
+      "selector": "#brand2",
+      "label": "s6 wordmark",
+      "start": 25.8,
+      "duration": 7
+    },
+    {
+      "selector": "#site",
+      "label": "s6 site",
+      "start": 25.8,
+      "duration": 7
+    },
+    {
+      "selector": "#sub2 .plate",
+      "label": "s6 call to action",
+      "start": 25.8,
+      "duration": 7
+    }
+  ],
+  "overlap": {
+    "known": [
+      {
+        "object": "assistHeadTip",
+        "overlay": "#draft",
+        "frame": 272,
+        "why": "accepted at v69 (notes/qa-v69.md): the request card crosses the hero's antenna bead for one frame, 98% of the bead's box. The bead sits in the corridor the card must cross; the note's own conclusion is that it cannot be routed around without moving the bead in 3D."
+      }
+    ]
   }
 }
