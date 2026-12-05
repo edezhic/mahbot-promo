@@ -97,13 +97,19 @@ films() {
       -o "$OUT/mahbot-promo-$VERSION-1080x1920.mp4"
 }
 
+# --check only compares what is on disk with the manifest; it builds nothing,
+# or it could never fail.
+if [ "$#" -eq 1 ] && [ "$1" = "--check" ]; then
+  check
+  exit $?
+fi
+
 python3 tools/build_film.py
 scenes
 manifest
 
 for arg in "$@"; do
   case "$arg" in
-    --check)  check ;;
     --plates) plates ;;
     --films)  films ;;
     --all)    plates; films ;;
