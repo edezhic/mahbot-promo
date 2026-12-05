@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Renders the film compositions from their sources and timings.json.
+"""Renders the two film compositions from one template and two cut files.
 
-Every time the film shares with the plate - the cuts, the scene windows, the
-plate's day and night windows, the audio - is written once in timings.json and
-substituted into the composition here, so the HTML that hyperframes renders
-carries literal values and nothing has to be fetched or computed at frame 0.
+`src/film.tmpl.html` is the film: its CSS, its markup and its timeline, written
+once. `src/cuts/<cut>.json` carries only what a viewport decides - the frame's
+size, where each object sits, the ids and shadows that differ, the plate files -
+and `timings.json` carries the schedule. The generated `index.html` and
+`index-vertical.html` hold literal values, so hyperframes renders exactly what
+is on disk and nothing is fetched or computed at frame 0.
 
-The per-cut plate files are chosen by the cut's own entry in timings.json.
+A token is `{{name}}`; a cut value may itself hold timing tokens, so the
+substitution runs until the text is clean.
 """
 import json
 import os
@@ -15,13 +18,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILM = os.path.join(ROOT, "assets", "promo-film")
-SRC = os.path.join(ROOT, "src")
 TIMINGS = json.load(open(os.path.join(ROOT, "timings.json")))
 
-# source -> rendered file, per cut
 CUTS = {
-    "landscape": ("index.src.html", "index.html"),
-    "portrait": ("index-vertical.src.html", "index-vertical.html"),
+    "landscape": "index.html",
+    "portrait": "index-vertical.html",
 }
 
 TOKEN = re.compile(r"\{\{([a-z0-9_.]+)\}\}")
@@ -33,7 +34,7 @@ def num(x):
     return str(int(x)) if x.is_integer() else repr(x)
 
 
-def values(cut):
+def schedule(cut):
     film, plate = TIMINGS["film"], TIMINGS["plate"]
     beats = [float(b) for b in film["beats"]]
     v = {
@@ -60,20 +61,34 @@ def values(cut):
     return v
 
 
-def render(src_name, cut):
-    text = open(os.path.join(SRC, src_name)).read()
-    v = values(cut)
-    missing = sorted({m.group(1) for m in TOKEN.finditer(text)} - set(v))
+def render(cut):
+    template = open(os.path.join(ROOT, "src", "film.tmpl.html")).read()
+    values = schedule(cut)
+    for key, value in json.load(open(os.path.join(ROOT, "src", "cuts",
+                                                  f"{cut}.json"))).items():
+        values[key] = TOKEN.sub(lambda m: values[m.group(1)], value)
+    out = []
+    for line in template.split("\n"):
+        whole = TOKEN.fullmatch(line)
+        if whole:
+            value = values.get(whole.group(1))
+            if value is None:
+                sys.exit(f"{cut}: no value for {whole.group(1)}")
+            if value:
+                out.extend(value.split("\n"))
+            continue
+        out.append(TOKEN.sub(lambda m: values[m.group(1)], line))
+    text = "\n".join(out)
+    missing = sorted(set(TOKEN.findall(text)) - set(values))
     if missing:
-        sys.exit(f"{src_name}: no value for {', '.join(missing)}")
-    return TOKEN.sub(lambda m: v[m.group(1)], text)
+        sys.exit(f"{cut}: no value for {', '.join(missing)}")
+    return TOKEN.sub(lambda m: values[m.group(1)], text)
 
 
 def main():
-    for cut, (src, out) in CUTS.items():
-        text = render(src, cut)
-        path = os.path.join(FILM, out)
-        open(path, "w").write(text)
+    for cut, out in CUTS.items():
+        text = render(cut)
+        open(os.path.join(FILM, out), "w").write(text)
         print(f"wrote {out}: {len(text.splitlines())} lines ({cut})")
 
 
