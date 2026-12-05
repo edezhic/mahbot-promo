@@ -7,8 +7,6 @@ generated/
 assets/promo-film/assets/
 assets/promo-bots/*.png
 assets/promo-bots/*.json
-assets/promo-vork/poster.png
-assets/promo-vork/shot1080.json
 shot*.json
 
 # renderer state
