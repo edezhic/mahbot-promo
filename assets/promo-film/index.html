@@ -1184,8 +1184,8 @@
       // extra ink lifted the cut frame by ~3 luma: the step fell from -12.7 to -9.4. 0.78 puts the
       // room's own drop back into the cut frame and leaves 0.22 to settle over four frames.
       tl.set("#bgn", { opacity: 0 }, 0);
-      tl.set("#bgn", { opacity: 0.78 }, 21.80);
-      tl.to("#bgn", { opacity: 1, duration: 0.14, ease: "sine.out" }, 21.80);
+      tl.set("#bgn", { opacity: 0.78 }, 21.8);
+      tl.to("#bgn", { opacity: 1, duration: 0.14, ease: "sine.out" }, 21.8);
       // 21.8: the sentence arrives as a stamp, not as a caption already in place: the line is
       // 26 % over its size on the cut frame and settles in 0.44 s, so the cut has an object
       // arriving instead of a fade (critique v25, fault 3).
@@ -1299,7 +1299,7 @@
       // A flat full-frame grade under the content. Each beat's mean luma is matched to the beat
       // before it, so a cut changes the picture without changing the exposure. No edge, no shape:
       // this is shot matching, not a scrim.
-      const BEAT_AT = [0, 3.0, 10.0, 15.4, 21.8, 25.8];
+      const BEAT_AT = [0, 3, 10, 15.4, 21.8, 25.8];
       // 21.8: the night is a grade now, not only a render. v35 removed the portrait's step to
       // soften the cut and the beat came out 5.4 luma light — "while you sleep" on a room 15 %
       // darker than the day (critique v35). The v36 plate is 0.63 of the day in the bench band,
@@ -1320,8 +1320,8 @@
       // value changed, it gets darker because the room does, starting on the cut.
       // v37: the switch is at 0.50 of the night and the rest follows in 0.14 s — at 0.35 the room
       // kept dimming for half a second after the picture had already changed (critique v36).
-      tl.to("#expo", { opacity: EXPO[4], duration: 0.14, ease: "sine.out" }, 21.80);
-      tl.to("#expo", { opacity: EXPO[5], duration: 0.20, ease: "sine.out" }, 25.80);
+      tl.to("#expo", { opacity: EXPO[4], duration: 0.14, ease: "sine.out" }, 21.8);
+      tl.to("#expo", { opacity: EXPO[5], duration: 0.20, ease: "sine.out" }, 25.8);
       // s2 now ends on the plate with no window over it, which is ~4.4 luma brighter than the
       // beat's own mean. The scrim closes under the exit, so the cut at 10.0 is not a step.
       tl.to("#expo", { opacity: 0.188, duration: 1.0, ease: "sine.inOut" }, 8.85);

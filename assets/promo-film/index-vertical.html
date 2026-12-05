@@ -1137,8 +1137,8 @@
       // room kept dimming for half a second after the picture had already changed (critique v36);
       // measured, the cut now carries -9.0 of a -23 luma drop and the drop is done 0.14 s later.
       tl.set("#bgn", { opacity: 0 }, 0);
-      tl.set("#bgn", { opacity: 0.78 }, 21.80);
-      tl.to("#bgn", { opacity: 1, duration: 0.14, ease: "sine.out" }, 21.80);
+      tl.set("#bgn", { opacity: 0.78 }, 21.8);
+      tl.to("#bgn", { opacity: 1, duration: 0.14, ease: "sine.out" }, 21.8);
       // 21.8: the sentence arrives as a stamp — 26 % over size on the cut frame, settling in 0.44 s
       tl.fromTo("#stats", { scale: 1.26 }, { scale: 1, duration: 0.44, ease: "power3.out" }, 21.8);
       // 21.8: no push. The v31 night was an 8 s loop with a static camera, and a 1.22 scale carried
@@ -1225,7 +1225,7 @@
       /* ---------- экспозиция по битам ---------- */
       // A flat full-frame grade under the content: each beat's mean luma is matched to the beat
       // before it, so a cut changes the picture without changing the exposure.
-      const BEAT_AT = [0, 3.0, 10.0, 15.4, 21.8, 25.8];
+      const BEAT_AT = [0, 3, 10, 15.4, 21.8, 25.8];
       // 21.8: the night is a grade now, not only a render. v35 removed the portrait's step to
       // soften the cut and the beat came out 5.4 luma light against v33 — "while you sleep" on a
       // room 15 % darker than the day (critique v35). The v36 plate is 0.63 of the day in the
@@ -1251,8 +1251,8 @@
       // value changed, it gets darker because the room does, starting on the cut. v37: half the
       // night is in on the cut frame and the rest follows in 0.14 s (critique v36: the room kept
       // dimming for half a second after the picture had changed).
-      tl.to("#expo", { opacity: EXPO[4], duration: 0.14, ease: "sine.out" }, 21.80);
-      tl.to("#expo", { opacity: EXPO[5], duration: 0.26, ease: "sine.out" }, 25.80);
+      tl.to("#expo", { opacity: EXPO[4], duration: 0.14, ease: "sine.out" }, 21.8);
+      tl.to("#expo", { opacity: EXPO[5], duration: 0.26, ease: "sine.out" }, 25.8);
       // s2 ends on the plate with no window over it, ~3.2 luma brighter than the beat's mean.
       tl.to("#expo", { opacity: 0.161, duration: 1.0, ease: "sine.inOut" }, 8.85);
 

@@ -178,6 +178,12 @@ import math
 import os
 import random
 import sys
+
+# The film's schedule and the plate's acting are one schedule: cuts, beats, plate
+# windows and each station's work windows live in ../../timings.json, which the
+# film compositions and the audio also read.
+TIMINGS = json.load(open(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "timings.json")))
 TEAL = [0.061, 0.768, 0.527]
 VIOLET = [0.328, 0.262, 1.0]
 INK = [0.86, 0.84, 0.82]
@@ -1635,12 +1641,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                    + wobble * math.sin(2 * math.pi * t / wob_period + 3.0 * phase))
             return MOD * (phi - math.floor(phi))
         return fn
-    WORK = {
-        "docs": [(4.90, 9.90), (10.10, 15.10), (17.80, 26.20)],
-        "code": [(16.00, 24.40)],
-        "media": [(18.50, 28.00)],
-        "net": [(16.00, 21.00), (23.00, 28.00)],
-    }
+    WORK = {k: [tuple(w) for w in wins] for k, wins in TIMINGS["work"].items()}
     def gated(kind):
         # The station's acting clock: module time inside a work window, standing
         # still outside it. The windows come from timings.json - the film's beats
@@ -4542,8 +4543,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="shot1080.json")
     ap.add_argument("--res", default="1920x1080")
-    ap.add_argument("--duration", type=float, default=8.0)
-    ap.add_argument("--fps", type=int, default=24)
+    ap.add_argument("--duration", type=float, default=None,
+                    help="plate length; timings.json's plate.duration by default")
+    ap.add_argument("--fps", type=int, default=None,
+                    help="timings.json's fps by default")
     ap.add_argument("--layout", default="landscape",
                     choices=sorted(LAYOUTS))
     ap.add_argument("--state", default="day", choices=("day", "night"),
@@ -4556,7 +4559,10 @@ def main():
     if args.selftest:
         raise SystemExit(selftest())
     w, h = (int(v) for v in args.res.lower().split("x"))
-    scene = build(res=(w, h), duration=args.duration, fps=args.fps,
+    duration = (float(TIMINGS["plate"]["duration"]) if args.duration is None
+                else args.duration)
+    fps = TIMINGS["fps"] if args.fps is None else args.fps
+    scene = build(res=(w, h), duration=duration, fps=fps,
                   layout=args.layout, state=args.state)
     if args.window:
         s0, s1 = args.window

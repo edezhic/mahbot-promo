@@ -1,0 +1,28 @@
+{
+  "fps": 30,
+
+  "film": {
+    "duration": 32.8,
+    "beats": [0, 3.0, 10.0, 15.4, 21.8, 25.8]
+  },
+
+  "plate": {
+    "duration": 40,
+    "day": {"start": 0, "duration": 32.8, "media_start": 0},
+    "night": {"start": 21.7, "duration": 4.1, "media_start": 0,
+              "render_window": [21.7, 26.6]},
+    "files": {
+      "landscape": {"day": "bots-v64.mp4", "night": "bots-v64n.mp4"},
+      "portrait": {"day": "bots-v69b-vertical.mp4", "night": "bots-v69bn-vertical.mp4"}
+    }
+  },
+
+  "audio": {"file": "bed-v53.wav", "start": 0, "duration": 32.8},
+
+  "work": {
+    "docs": [[4.9, 9.9], [10.1, 15.1], [17.8, 26.2]],
+    "code": [[16.0, 24.4]],
+    "media": [[18.5, 28.0]],
+    "net": [[16.0, 21.0], [23.0, 28.0]]
+  }
+}
