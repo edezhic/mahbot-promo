@@ -801,9 +801,9 @@ def cam_basis(c, t):
     return f, r, u
 def project_px(p, c, tgt, lens, w, h):
     """The screen pixel a world point lands on, with vork's 36 mm-on-the-long-side
-    sensor (frame_probe.py carries the derivation). Used by the generator itself
-    since v36: the panel link has to end where the film's HTML panel ends, and
-    that is a screen coordinate, not a room coordinate."""
+    sensor (frame_probe.py carries the derivation). The panel link has to end
+    where the film's HTML panel ends, and that is a screen coordinate, not a room
+    coordinate."""
     f, r, u = cam_basis(c, tgt)
     d = [p[i] - c[i] for i in range(3)]
     z = sum(d[i] * f[i] for i in range(3))
