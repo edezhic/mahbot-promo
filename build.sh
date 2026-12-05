@@ -91,9 +91,9 @@ overlap() {
 films() {
   overlap
   mkdir -p "$OUT"
-  node "$HYPERFRAMES" render "$FILM" -c index.html \
+  node "$HYPERFRAMES" render "$FILM" -c index.html -q delivery \
       -o "$OUT/mahbot-promo-$VERSION-1920x1080.mp4"
-  node "$HYPERFRAMES" render "$FILM" -c index-vertical.html \
+  node "$HYPERFRAMES" render "$FILM" -c index-vertical.html -q delivery \
       -o "$OUT/mahbot-promo-$VERSION-1080x1920.mp4"
 }
 
