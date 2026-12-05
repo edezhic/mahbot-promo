@@ -13,3 +13,4 @@ shot*.json
 
 # renderer state
 .hyperframes/
+build/
