@@ -35,7 +35,7 @@
  "css.dig.type": "",
  "css.dg.icon": "      #dig .dg { flex: 0 0 28px; width: 28px; height: 28px; display: block; position: relative; }",
  "css.chip.box": "        display: inline-block; padding: 8px 18px; border-radius: 999px;",
- "css.hint.rule": "      #input {\n        margin-top: auto; height: 78px; border-radius: 14px; box-sizing: border-box;\n        border: 1px solid rgba(255, 255, 255, 0.075); background: rgba(255, 255, 255, 0.026);\n        display: flex; align-items: center; padding: 0 20px; gap: 12px;",
+ "css.hint.rule": "      #input {\n        margin-top: auto; height: 78px; border-radius: 14px; box-sizing: border-box;\n        border: 1px solid rgba(255, 255, 255, 0.075); background: rgba(255, 255, 255, 0.026);\n        display: flex; align-items: center; padding: 0 20px; gap: 12px;\n      }",
  "css.hint.em": "      #input .caret { width: 2px; height: 34px; background: var(--teal); display: block; }\n      #input .draft {\n        position: relative;\n        font-size: 44px; line-height: 1.38; letter-spacing: 0.002em; color: #dfe3ea; opacity: 0;\n        white-space: nowrap;\n        padding: 12px 18px; margin: -12px -18px; border-radius: 10px;\n        border: 1px solid rgba(255, 255, 255, 0);\n        background-color: rgba(74, 73, 69, 0);\n      }",
  "css.acard.box": "        position: absolute; left: var(--mx); top: 620px; width: 780px; height: 140px; box-sizing: border-box;",
  "css.acard.border": "        border-radius: 28px; border: 1px solid rgba(255, 255, 255, 0.085);",
