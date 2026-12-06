@@ -303,9 +303,10 @@ THE AUDIT. `part_motion.py` beside this file reads the emitted tracks back and
 reports, per node, the largest single-frame turn and travel IN WORLD SPACE -
 local tracks can be dead still while a parent turns - the number of frames that
 step against both of their neighbours, and the longest stretch a palm or a body
-holds still. It exits non-zero on any of the three. `hand_speed.py` does the
-same for the eight palms and `move_profile.py` shapes each arm's moves. Run all
-three after touching anything in the rig.
+holds still. It exits non-zero on any of the three. `hand_speed.py` reports the
+same for the eight palms and `move_profile.py` the shape of each arm's moves;
+both print their readings and always exit zero, so read them. Nothing in the
+build runs any of the three. Run all three after touching anything in the rig.
 """
 import argparse
 import json

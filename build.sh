@@ -4,7 +4,9 @@
 #
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
 #   ./build.sh --check      fail on a generated file that differs or is absent,
-#                           or on a note, report or archive of a past round
+#                           on a note, report or archive of a past round, or on
+#                           a plate or record in the media folder that does not
+#                           belong to the current set
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 #   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
@@ -16,16 +18,23 @@
 # the current pair stays in generated/.
 #
 # The media folder (assets/promo-film/assets/) is not in the repository, so a
-# fresh checkout has none. plates() creates it and moves the rendered plates
-# into it, after checking that all four renders are there; a build that needs
-# media it cannot produce itself (the sound bed) names it and stops before the
-# long work, never in the middle of a render or inside the film renderer.
+# fresh checkout has none. plates() creates it, moves each rendered plate into
+# it together with the three render records vork wrote beside it (rewriting the
+# paths those records embed, so a record always names where its plate is), and
+# then removes the previous plate set and its records once all four new plates
+# are in place. --check names any plate or record in that folder the current
+# film does not play, and fails; it deletes nothing.
+#
+# A build that needs media it cannot produce itself (the sound bed) names it and
+# stops before the long work, never in the middle of a render or inside the
+# film renderer.
 #
 # A round's record belongs to its ticket, not to this folder: no notes, review
 # reports, ledgers or archives of past rounds are kept here. --check is what
 # keeps that rule alive - it names every such file it finds in the tree, one
 # line each, and fails. Build outputs (the manifest, build/, generated/, the
-# media folder, the renderer's own state) are not records and are left alone.
+# media folder, the renderer's own state) are not records and are left alone by
+# that scan; the media folder has its own scan, above.
 set -eu
 
 cd "$(dirname "$0")"
@@ -117,6 +126,11 @@ check() {
   python3 - "$MANIFEST" <<'EOF'
 import hashlib, os, sys
 
+# The media folder's bookkeeping lives beside this check so both agree on what
+# the current film plays and what a plate's render record is.
+sys.path.insert(0, os.path.join(os.getcwd(), "tools"))
+import media
+
 # A round's record belongs to its ticket, not to this folder. The check is what
 # keeps that rule alive after the round that wrote it: a note, report, review,
 # ledger or archive of a past round left in the tree is named here, one line
@@ -201,7 +215,10 @@ for path, got, want in differ:
 strays = stray_records()
 for path, why in strays:
     print(f"stray: {path} ({why})")
-if missing or differ or strays:
+media_bad = media.strays()
+for name, why in media_bad:
+    print(f"stray: {os.path.join(os.path.relpath(media.MEDIA), name)} ({why})")
+if missing or differ or strays or media_bad:
     summary = []
     if missing:
         summary.append(f"{len(missing)} file(s) missing")
@@ -209,16 +226,20 @@ if missing or differ or strays:
         summary.append(f"{len(differ)} file(s) differ")
     if strays:
         summary.append(f"{len(strays)} record(s) of a past round")
-    if strays and not (missing or differ):
-        action = "delete them - a round belongs to its ticket, not to this folder"
-    elif strays:
-        action = ("delete the records and run ./build.sh - a round belongs to "
-                  "its ticket, not to this folder")
-    else:
-        action = "run ./build.sh to rebuild them"
-    print(", ".join(summary) + "; " + action)
+    if media_bad:
+        summary.append(f"{len(media_bad)} plate(s) or record(s) that do not "
+                       "belong to the current set")
+    actions = []
+    if missing or differ:
+        actions.append("run ./build.sh to rebuild them")
+    if strays:
+        actions.append("delete the records - a round belongs to its ticket, "
+                       "not to this folder")
+    if media_bad:
+        actions.append("delete them, or run ./build.sh --plates to replace the set")
+    print(", ".join(summary) + "; " + "; ".join(actions))
     sys.exit(1)
-print("manifest matches")
+print("manifest matches; media holds only what the film plays")
 EOF
 }
 
@@ -244,13 +265,17 @@ plates() {
     echo "nothing was moved; the renders are in $OUT/plates" >&2
     exit 1
   fi
-  # The media folder is not in the repository, so a fresh checkout has none:
-  # create it here, at the point where the plates are placed into it.
-  mkdir -p "$FILM/assets"
-  # Move, not copy: the film reads the plate from assets/, and a second copy
-  # under generated/ would be a stale duplicate. The sidecars stay here.
-  mv -f "$OUT/plates/$day_l" "$OUT/plates/$night_l" \
-        "$OUT/plates/$day_p" "$OUT/plates/$night_p" "$FILM/assets/"
+  # Move each plate with its three render records, not the plate alone: a record
+  # embeds the output path it wrote, so place() rewrites it to the plate's new
+  # home and a record never names a place its plate is not. It moves nothing
+  # unless all four plates and all twelve records are present, and it creates
+  # the media folder, which is not in the repository.
+  python3 tools/media.py place "$OUT/plates" \
+      "$day_l" "$night_l" "$day_p" "$night_p"
+  # All four are in place: drop the previous plate set and its records. The
+  # keep-list is explicit (the four names above plus the sound bed), the files
+  # are listed before they go, and nothing is removed if a render failed above.
+  python3 tools/media.py prune
   # The step is done only when the film can read every plate.
   missing=
   for p in "$day_l" "$night_l" "$day_p" "$night_p"; do
