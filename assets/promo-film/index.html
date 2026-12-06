@@ -690,15 +690,17 @@
       tl.fromTo("#stats", { scale: 1.26 }, { scale: 1, duration: 0.44, ease: "power3.out" }, 21.8);
       tl.fromTo("#halo5", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 1.1, ease: "power2.out" }, 21.9);
       tl.to("#halo5", { scale: 1.07, duration: 1.85, yoyo: true, repeat: 1, ease: "sine.inOut", overwrite: "auto" }, 23.05);
+      // The two sheets rest on the plate's paper stack: each bottom edge sits on the pile's
+      // visible top surface (y 978..1002 at 24.4-25.8 s), never over its front faces.
       tl.fromTo("#s5", { scale: 1 }, { scale: 1.045, duration: 4.0, ease: "sine.inOut", immediateRender: false }, 21.8);
       tl.set("#sh5a", { x: 305, y: -134, scale: 1, rotation: 8, opacity: 0 }, 0);
       tl.set("#sh5b", { x: 322, y: -190, scale: 1, rotation: -7, opacity: 0 }, 0);
       tl.fromTo("#sh5a", { opacity: 0 }, { opacity: 1, duration: 0.10, ease: "sine.out" }, 22.90);
-      tl.to("#sh5a", { y: 905, rotation: -4, scale: 0.96, duration: 1.45, ease: "power1.in" }, 22.95);
-      tl.to("#sh5a", { y: 909, duration: 0.10, ease: "sine.out" }, 24.40);
+      tl.to("#sh5a", { y: 889, rotation: -4, scale: 0.96, duration: 1.45, ease: "power1.in" }, 22.95);
+      tl.to("#sh5a", { y: 893, duration: 0.10, ease: "sine.out" }, 24.40);
       tl.fromTo("#sh5b", { opacity: 0 }, { opacity: 1, duration: 0.10, ease: "sine.out" }, 23.05);
-      tl.to("#sh5b", { y: 889, rotation: 3, scale: 0.94, duration: 1.42, ease: "power1.in" }, 23.10);
-      tl.to("#sh5b", { y: 893, duration: 0.10, ease: "sine.out" }, 24.52);
+      tl.to("#sh5b", { y: 887, rotation: 3, scale: 0.94, duration: 1.42, ease: "power1.in" }, 23.10);
+      tl.to("#sh5b", { y: 891, duration: 0.10, ease: "sine.out" }, 24.52);
       tl.to("#stats", { y: -74, opacity: 0, duration: 0.58, ease: "power2.in" }, 25.12);
       tl.to("#halo5", { opacity: 0, duration: 0.42, ease: "power2.in" }, 25.12);
       tl.fromTo(["#bg1", "#bgn"], { scale: 1 }, { scale: 1.06, duration: 5.0, ease: "sine.inOut", immediateRender: false }, 26.2);
