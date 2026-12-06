@@ -8,38 +8,70 @@ hyperframes).
 ## Where things are
 
 ```
-timings.json               the schedule: cuts, beats, plate windows, work windows,
+timings.json               the schedule: beats, plate windows, work windows,
                            the audio, the overlay boxes the overlap check watches
 src/film.tmpl.html         the film: CSS, markup and timeline, written once
 src/cuts/<cut>.json        what a viewport decides: frame size, object positions,
                            the ids and shadows that differ, nothing else
 assets/promo-film/         index.html and index-vertical.html - GENERATED from the
-                           two files above; the audio bed and the plate files
-assets/promo-bots/         build_scene.py, the plate generator, and its scenes
+                           two files above
+assets/promo-film/assets/  the four live plates and bed-v53.wav
+assets/promo-bots/         build_scene.py, the plate generator, its four scenes and
+                           the movement probes (hand_speed.py, move_profile.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py
-notes/                     QA and review notes, one file per round
-archive/                   older notes, kept out of the way
+generated/                 deliveries: mahbot-promo-1920x1080.mp4 and
+                           -1080x1920.mp4; generated/plates/ holds plate sidecars
+scene-md5.txt              the proof that the picture did not move
 ```
+
+The plate files (`bots-v64.mp4`, `bots-v64n.mp4`, `bots-v69b-vertical.mp4`,
+`bots-v69bn-vertical.mp4`) and the sound bed (`bed-v53.wav`) carry numbers that
+look like versions. They are fixed identifiers, not rounds: the names are the
+ones `timings.json` points at, and they are not renamed.
 
 ## Build
 
 ```
 ./build.sh              scenes, compositions, scene-md5.txt (no render)
 ./build.sh --check      fail if a generated file differs from the manifest
-./build.sh --plates     also render the four plates (vork, ~50 min each)
+./build.sh --plates     also render the four plates (vork, ~2 h in all)
 ./build.sh --films      overlap check, then both films (hyperframes)
 ./build.sh --all        everything
 ```
 
-Nothing is rendered unless asked. `scene-md5.txt` is the proof that the picture
-did not move: the md5 of every generated scene and composition.
+Nothing is rendered unless asked. The two day plates take ~54 min each and the
+two night windows ~7 min each (~2 h for all four). `scene-md5.txt` is the proof
+that the picture did not move: the md5 of every generated scene and composition.
+`./build.sh` rewrites it, so compare it against a saved copy, not against itself.
+
+A delivery has stable names, `generated/mahbot-promo-1920x1080.mp4` and
+`generated/mahbot-promo-1080x1920.mp4`, and `--films` drops any delivery named
+after an older version, so only the current pair stays in `generated/`. The pair
+there today still carries a version in its name; the next `--films` writes the
+stable names and removes it. A plate is rendered into `generated/plates/` and
+moved into `assets/promo-film/assets/` (the copy the film reads); its sidecars
+stay behind, and no second copy of the plate is left.
+
+The generated scenes and compositions, and the overlap-check cache in `build/`,
+are build outputs: regenerable, never kept per version.
 
 ## Rules
 
 - Edit `src/film.tmpl.html` and `src/cuts/*.json`, never the generated
   `index.html` or `index-vertical.html`.
+- Media (plates, sound, renders) is not in the repository: `assets/promo-film/assets/`
+  and `generated/` are ignored, and `./build.sh --plates` puts the plates back.
 - A time that the film and the plate share lives in `timings.json` and nowhere
   else. A plate file name is a parameter of the cut.
-- Media (plates, audio, renders) is not in the repository: `assets/promo-film/assets/`
-  and `generated/` are ignored, and `./build.sh --plates` puts the plates back.
-- The sound is fixed: `assets/bed-v53.wav`, played as-is (see `notes/sound.md`).
+- The sound is fixed: `assets/promo-film/assets/bed-v53.wav`, played as-is from
+  0 to 32.8 s. There is no generator for it; it is not re-encoded at source.
+- A delivery is both versions, 984 frames, 32.800 s, 30 fps, H.264 with the bed
+  as AAC 48 kHz stereo, and a manifest that matches. A single version is not a
+  delivery.
+- Contact where bodies touch, none under anything floating.
+- Movement quality, checked with `assets/promo-bots/hand_speed.py` and
+  `move_profile.py` on an emitted scene: no frame faster than 6x the median of
+  its neighbours above 0.30 m/s; every move of 20 mm or more lasts at least
+  6 frames, anticipates by at least 2 mm, peaks at or after 0.30 of the move,
+  and does not stop dead (the last frame at most 0.6 of the peak speed).
+

@@ -4,17 +4,19 @@
 #
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
 #   ./build.sh --check      fail if a generated file differs from the manifest
-#   ./build.sh --plates     also render the four plates (~50 min each, vork)
+#   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 #   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
 #
-# Nothing is rendered unless asked: a plate render is 50 minutes and the JSON
-# check below proves the picture without it.
+# Nothing is rendered unless asked: the two day plates take ~54 min each and the
+# two night windows ~7 min each (~2 h for all four), and the JSON check below
+# proves the picture without it. Deliveries have stable names, so a
+# build never names an output after a version that no longer exists, and only
+# the current pair stays in generated/.
 set -eu
 
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-v70}"
 SCENES="assets/promo-bots"
 FILM="assets/promo-film"
 OUT="generated"
@@ -78,8 +80,10 @@ plates() {
   vork render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l"
   vork render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p"
   vork render "$SCENES/shot1080-vertical-night.json" --out "$OUT/plates/$night_p"
-  cp "$OUT/plates/$day_l" "$OUT/plates/$night_l" "$OUT/plates/$day_p" "$OUT/plates/$night_p" \
-     "$FILM/assets/"
+  # Move, not copy: the film reads the plate from assets/, and a second copy
+  # under generated/ would be a stale duplicate. The sidecars stay here.
+  mv -f "$OUT/plates/$day_l" "$OUT/plates/$night_l" \
+        "$OUT/plates/$day_p" "$OUT/plates/$night_p" "$FILM/assets/"
   echo "plates in $FILM/assets"
 }
 
@@ -91,10 +95,19 @@ overlap() {
 films() {
   overlap
   mkdir -p "$OUT"
+  # Render to temporary names, then move onto the stable delivery names:
+  # hyperframes does not overwrite an existing file, and a failed render must
+  # not leave a half-written delivery.
+  rm -f "$OUT/.mahbot-promo-1920x1080.tmp.mp4" "$OUT/.mahbot-promo-1080x1920.tmp.mp4"
   node "$HYPERFRAMES" render "$FILM" -c index.html -q delivery \
-      -o "$OUT/mahbot-promo-$VERSION-1920x1080.mp4"
+      -o "$OUT/.mahbot-promo-1920x1080.tmp.mp4"
   node "$HYPERFRAMES" render "$FILM" -c index-vertical.html -q delivery \
-      -o "$OUT/mahbot-promo-$VERSION-1080x1920.mp4"
+      -o "$OUT/.mahbot-promo-1080x1920.tmp.mp4"
+  mv -f "$OUT/.mahbot-promo-1920x1080.tmp.mp4" "$OUT/mahbot-promo-1920x1080.mp4"
+  mv -f "$OUT/.mahbot-promo-1080x1920.tmp.mp4" "$OUT/mahbot-promo-1080x1920.mp4"
+  # Only the current pair: drop deliveries named after an older version.
+  find "$OUT" -maxdepth 1 -type f -name 'mahbot-promo-*-*x*.mp4' -delete
+  echo "delivered $OUT/mahbot-promo-1920x1080.mp4 and $OUT/mahbot-promo-1080x1920.mp4"
 }
 
 # --check only compares what is on disk with the manifest; it builds nothing,

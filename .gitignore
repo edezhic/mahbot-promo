@@ -12,3 +12,5 @@ shot*.json
 # renderer state
 .hyperframes/
 build/
+.vork-output.lock
+*.lock

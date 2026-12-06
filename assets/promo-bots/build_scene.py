@@ -51,10 +51,24 @@ the hero - stands in front of them, facing the lens. Each station must read as
              system that is patched in. Nothing is drawn across the sky: every
              millimetre of cable is inside the station's own 0.4 m.
 
+MOTION IS CONTINUOUS, and that is a property of the rig, not of each beat. Every
+joint is sampled at the film's 30 fps, and no key may differ from its neighbour
+by more than the move itself allows. Two places need care: the code worker's
+hand must move between keys through floor + smoothstep, dwelling on a key and
+stepping quickly between - round() with a clamp flips at every half-cell and
+half a cell of travel happens in one frame, eight visible 15 px snaps over the
+typing beat, where the eased move reads as 4 px, 4 px, 3 px. And the two-bone
+solve picks one of two elbow solutions by proximity to the previous elbow, which
+flips when the target swings the plane the elbow rides in; when the chosen elbow
+lands more than 5 cm from the previous one the solve re-runs with the pole taken
+from that elbow, so the joint keeps its side.
+
 THE TOP OF THE FRAME IS EMPTY. The upper half is where the film puts its
 titles. What is left up there is the back wall, the stars the integrations bot
 connects to, and nothing else. The junction is the hero: every packet in the
-scene starts or ends at him.
+scene starts or ends at him. His antenna is the one asymmetric thing in the
+row - its bead is raked to his right so the film's request card can cross over
+his head without covering it (see ANT_ASSIST below for the measurement).
 
 What crosses the frame is of three kinds, and all of it is transient:
 
@@ -66,12 +80,15 @@ What crosses the frame is of three kinds, and all of it is transient:
     findings sheet, each from the station that does that work, each taken in
     the hero's hand and sent up. This is the one thing in the plate that rises
     out of the row's band, and it rises only under the film's own task cards.
-  - the panel link: two hairline filaments between his ANTENNA BEAD and the
-    film's chat window - the window is wired to the part of him that receives.
-    Its top end is anchored to the PANEL'S BOTTOM-LEFT CORNER in screen space,
-    so the film's window and the plate's wire stay one object while the camera
-    drifts under both. Same primitive as the integrations bot's wire, a third of
-    its width, and it dissolves rather than being reeled back.
+    The findings sheet ends the plate HELD: it lands in the open palm and stays
+    there, its top edge 30 px above the palm's bottom edge so the hand is in
+    front of the paper, its near face within 0.03 m of the palm's own. The push
+    that keeps a flying prop out of the hand fades out as the sheet lands, so
+    the sheet does not hang in front of the hand or slide across the chest (see
+    S6_OFF and clear_of_hand's `w`).
+  - no panel link: nothing is emitted from the hero's bead to the film's chat
+    window - no thread, line or beam runs from his antenna to the interface.
+    `panel_link` below is unused.
   - the drawn wire, for the integrations bot only: it grows out of its hand to
     a star on the far wall, bowed, holds, and is reeled back. Five single
     connections over forty seconds, and in the list beat a BUNDLE of three that
@@ -126,7 +143,7 @@ TWO STATES. `--state day` is the plate as the film uses it everywhere;
 ambient, for the night beat only. The night is a separate render windowed to the
 film's night beat (`plate.night` in `timings.json`), never a grade.
 
-INVARIANTS, in order of how often they have been broken:
+INVARIANTS, in order of how easily they break:
   1. No prop is ever in the air unheld, and no hand is ever inside a prop or a
      body. A grip is a contact point authored in world space, not a look.
   2. The two hands of a station never cross and never share a prop.
@@ -140,8 +157,9 @@ INVARIANTS, in order of how often they have been broken:
      solved against the camera path of their own cut, because a screen point
      moves in the room as the camera drifts.
 
-BUILD. `../../build.sh` generates the four scene JSONs, renders the plates and
-both films and writes the md5 manifest. The four commands, if run by hand, are:
+BUILD. `../../build.sh` generates the four scene JSONs and the md5 manifest;
+`--plates` also renders them with vork and `--films` renders both films with
+hyperframes. The four scene commands, if run by hand, are:
 
   python3 build_scene.py --layout landscape --res 1920x1080 --duration 40 \\
       --fps 30 --state day   --out shot1080.json
@@ -195,6 +213,38 @@ HEAD_R = 0.165
 BROW_TILT = {"docs": -0.045, "code": 0.030, "media": 0.055,
              "net": -0.030, "assist": 0.0}
 HEAD_Y = 0.52
+# The antenna every bot carries, in its head's own frame: the foot on the skull
+# and the centre of the bead. The hero's is raked to his right and raised, and
+# only his, for two things the film puts over his head:
+#   - the request card (portrait). It is 170 px wide and 40 px tall and sweeps
+#     from (141, 973) at 8.87 s to (628, 1227) at 9.17 s, so the bead that stood
+#     on his axis was inside the band for five frames - covered to 98 % on 272,
+#     clipped to 80 % and 72 % on its neighbours: the brightest object in the
+#     frame blinked for 33 ms. Below the band is his skull and above it the
+#     film's chat window (y 400-1062 for the whole of s2), so the bead has to go
+#     sideways, 193 px to the right, which is this rake.
+#   - the s1 tagline (landscape), whose caps line runs at y 661 through the bead
+#     at 646-673 and whose "Д" it covered. The bead sits 0.03 higher than that
+#     line, which puts its disc 2-4 px above the caps.
+# The two pull against each other: the portrait's chat window leaves 27 px of
+# headroom and the landscape's caps line needs 12, and the portrait is 1.47x the
+# landscape's pixels per metre, so a pure raise cannot satisfy both - hence the
+# slight rake to the left as well (x 0.22 -> 0.19), which buys room under the
+# text without spending the portrait's headroom. Checked with
+# tools/overlap_check.py on both cuts: no flicker anywhere, no note at all in
+# the portrait, and the bead's box never comes closer than 38 px to the card.
+#   - the panels that come down onto the bead from above. The s3 report
+#     card and the s6 call-to-action plate end at y 645 and 650, and the bead's
+#     top sits at 633-637 through those beats, so both edges would cut the disc
+#     in half - 12 px of it under the card for 1.3 s, 14 px under the plate for
+#     the whole finale. The bead cannot answer that: the s1 caps line is 2-4 px
+#     below it and the portrait's chat window 25 px above it, and one world
+#     position has to serve both cuts. The overlays sit 35 px higher instead
+#     (card bottom 610, plate bottom 615), which leaves the bead 22-29 px clear
+#     on the frames. Do not move this bead without re-measuring frames 440 and
+#     900 of the landscape film.
+ANT_DEFAULT = ((0.0, 0.142, 0.0), (0.0, 0.252, 0.0))
+ANT_ASSIST = ((0.0, 0.142, 0.0), (0.19, 0.29, 0.0))
 SHOULDER = (0.175, 0.33, 0.0)
 GRADE = """
 import vork;
@@ -801,9 +851,9 @@ def cam_basis(c, t):
     return f, r, u
 def project_px(p, c, tgt, lens, w, h):
     """The screen pixel a world point lands on, with vork's 36 mm-on-the-long-side
-    sensor (frame_probe.py carries the derivation). The panel link has to end
-    where the film's HTML panel ends, and that is a screen coordinate, not a room
-    coordinate."""
+    sensor: f_px = lens_mm * max(W, H) / 36. The screen-space anchors (the panel
+    corner, the s4 hand poses, the s6 anchor) are solved through this, because a
+    screen coordinate is not a room coordinate."""
     f, r, u = cam_basis(c, tgt)
     d = [p[i] - c[i] for i in range(3)]
     z = sum(d[i] * f[i] for i in range(3))
@@ -1360,12 +1410,19 @@ def chest_wordmark(name, cx, y0, z, h, mat):
         "materials": [mat],
     })
     return nodes
-def bot_head(name, pos, yaw, tip_mat=None, brow_tilt=0.0):
+def bot_head(name, pos, yaw, tip_mat=None, brow_tilt=0.0, ant=None):
     group = {"type": "node", "name": name,
              "translation": [round(c, 4) for c in pos],
              "rotation": {"euler": [0.0, round(math.radians(yaw), 5), 0.0]},
              "children": []}
     c = group["children"]
+    ant = ant or ANT_DEFAULT
+    foot, tip = ant
+    d = [tip[i] - foot[i] for i in range(3)]
+    ln = math.sqrt(sum(v * v for v in d)) or 1.0
+    # The rod stops 14 mm short of the bead's centre, i.e. inside it: a rod that
+    # ended on the surface would show its own cap through the bead's shell.
+    rod_end = [tip[i] - d[i] / ln * 0.014 for i in range(3)]
     c.append(sphere(f"{name}Shell", HEAD_R, [0.0, 0.0, 0.0], SHELL_HEAD,
                     segments=32, rings=20))
     for side in (-1, 1):
@@ -1388,9 +1445,9 @@ def bot_head(name, pos, yaw, tip_mat=None, brow_tilt=0.0):
         c.append(rbox(f"{name}{nm}", [0.073, 0.030, 0.016],
                       [0.049 * sgn, 0.072, 0.136], GLASS, radius=0.006,
                       segments=4, rotation=[0.0, 0.0, brow_tilt]))
-    c.append(rod(f"{name}Ant", [0.0, 0.142, 0.0], [0.0, 0.238, 0.0], 0.006,
+    c.append(rod(f"{name}Ant", foot, rod_end, 0.006,
                  SHELL_DARK, 8))
-    c.append(sphere(f"{name}Tip", 0.022, [0.0, 0.252, 0.0], tip_mat or ANTENNA,
+    c.append(sphere(f"{name}Tip", 0.022, list(tip), tip_mat or ANTENNA,
                     segments=12, rings=8))
     return group
 def arm_hand_local(side):
@@ -1485,7 +1542,7 @@ class ArmRig:
                                                  prev_aim, prev_elbow)
                 prev_aim = (e_arm[0], e_elbow[0])
                 d_el = euler_rot(e_arm, up_arm)
-                prev_elbow = [sh[i] + c for i, c in enumerate(d_el)]
+                prev_elbow = [sh[i] + c for i, c in enumerate(euler_rot(e_arm, up_arm))]
                 dn = math.sqrt(sum(c * c for c in d_el)) or 1e-9
                 pole_cur = [POLE_BLEND * d_el[k] / dn
                             + (1.0 - POLE_BLEND) * self.pole[k]
@@ -1546,8 +1603,12 @@ STATION_ORDER = ("docs", "code", "media", "net")
 # moved onto its slot by place(), so a re-frame is a translation, not a re-pose.
 LAYOUTS = {
     "landscape": {
-        "place": {"docs": (-2.05, 0.0, -0.45), "code": (-0.72, 0.0, -0.45),
-                  "media": (0.72, 0.0, -0.45), "net": (2.05, 0.0, -0.45)},
+        # The two workers beside the hero stand outboard (0.90): the hero's own
+        # body would cover their inner 35 px and the inner 16-25 px of their
+        # heads; at 0.90 the gap between his silhouette (759-1153) and theirs is
+        # 24 px on each side.
+        "place": {"docs": (-2.05, 0.0, -0.45), "code": (-0.90, 0.0, -0.45),
+                  "media": (0.90, 0.0, -0.45), "net": (2.05, 0.0, -0.45)},
         "mark_y": 2.25,
         "s4_recv": {-1: (-0.596, 0.037, -0.631), 1: (-0.779, -0.074, -0.374)},
         "s4_lift": {-1: (-0.845, -0.121, -0.786), 1: (-1.015, -0.024, -0.530)},
@@ -1567,8 +1628,13 @@ LAYOUTS = {
         "push": (0.12, 0.03, -0.34),
     },
     "portrait": {
+        # The coder stands back and outboard (-1.22/-2.75) so the media worker's
+        # head does not cover his: at a nearer slot the two head boxes overlap by
+        # 72-92 px of his 137 px and the media head is the one in front. Here they
+        # graze by 0-7 px at the four sampled times. His terminal moves with him
+        # and stays 62 px inside the frame; the media worker is untouched.
         "place": {"media": (-0.56, 0.0, -0.85), "docs": (0.86, 0.0, -1.45),
-                  "code": (-0.92, 0.0, -2.30), "net": (1.38, 0.0, -3.70)},
+                  "code": (-1.22, 0.0, -2.75), "net": (1.38, 0.0, -3.70)},
         "mark_y": 2.35,
         "stars": [(1.45, 0.95, -3.2), (1.62, 1.45, -4.6), (1.30, 1.75, -5.6),
                   (1.48, 0.45, -2.6), (1.10, 2.05, -5.0), (1.38, 0.55, -7.0)],
@@ -2280,10 +2346,11 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return [-0.585 + r[0], BENCH_TOP + r[1], 0.10 + r[2]]
     def code_right(t):
         cx = cursor_x(t)
-        k0 = key_pt(int(round(cx)))
-        k1 = key_pt(min(N_CELLS - 1, int(round(cx)) + 1))
-        u = cx - int(round(cx))
-        u = max(0.0, min(1.0, u))
+        i0 = int(math.floor(cx))
+        k0 = key_pt(max(0, min(N_CELLS - 1, i0)))
+        k1 = key_pt(max(0, min(N_CELLS - 1, i0 + 1)))
+        u = cx - i0
+        u = u * u * (3.0 - 2.0 * u)   # dwell on the key, quick step to the next
         return code_world([k0[0] + (k1[0] - k0[0]) * u,
                            k0[1] + (k1[1] - k0[1]) * u
                            + 0.042 + 0.030 * (1.0 - press(t)),
@@ -3161,7 +3228,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     abody["children"] += chest_wordmark("assistMb", 0.0, 0.212, 0.1335, 0.047,
                                         CHEST_MB)
     agrp["children"].append(bot_head("assistHead", [0.0, HEAD_Y, 0.0], 0,
-                                     tip_mat="ASSIST_TIP"))
+                                     tip_mat="ASSIST_TIP", ant=ANT_ASSIST))
     aarms = {}
     for side in (-1, 1):
         n, parts = bot_arm(f"arm_assist_{side}",
@@ -3634,11 +3701,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             if sep > best:
                 best = sep
         return best
-    def clear_of_hand(p, half, q, t, side, gap=0.004, reach=0.30):
+    def clear_of_hand(p, half, q, t, side, gap=0.004, reach=0.30, w=1.0):
         """Push a prop along the view ray until it sits in front of the hero's
         hand. Returns p untouched when the two do not overlap along the ray, or
         when the prop is nowhere near the hand. `side` may be a tuple: a sheet
-        thrown from the left hand passes the right one on its way out."""
+        thrown from the left hand passes the right one on its way out. `w`
+        fades the push: a sheet that ENDS in the hand must not be pushed out of
+        it, so the weight goes to zero as the sheet lands."""
         sides = (side,) if isinstance(side, int) else tuple(side)
         eye = cam_at(t)
         f = norm([CAM["target"][k] - eye[k] for k in range(3)])
@@ -3660,7 +3729,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                         s_hand = s
         if s_page <= s_hand - gap:
             return p
-        shift = (s_page - (s_hand - gap)) * near
+        shift = (s_page - (s_hand - gap)) * near * w
         return [p[k] - f[k] * shift for k in range(3)]
     WINDOW_PT = [0.02, 0.62, 0.36]
     flight("ansUp", a_hand(8.20, 1), WINDOW_PT, 8.16, 8.74, arc=0.05)
@@ -4051,8 +4120,30 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     S6_SQUARE = 0.20 if layout == "landscape" else 0.25
     S6_SCALE = 1.16 if layout == "portrait" else 1.0
     S6_SCALE_END = S6_SCALE * (1.0 if layout == "portrait" else 1.0)
-    S6_OFF = ((0.017, -0.072, -0.012) if layout == "landscape"
-              else (-0.030, -0.080, -0.009))
+    # Where the sheet ends up, relative to the open palm it is held in. The push
+    # out of the hand (clear_of_hand) fades out over the landing, so the sheet
+    # does not hang 0.4 m in FRONT of the palm - its near face 3.44 against the
+    # palm's 3.89 in the portrait - without touching the hand. These offsets put
+    # the sheet IN the palm: near faces within 0.03 m, the sheet's top edge
+    # 30 px above the palm's bottom edge so the hand is in front of the paper,
+    # and the sheet's left edge on the palm's left edge (portrait x0 482 against
+    # the palm's 482).
+    S6_OFF = ((0.013, -0.019, 0.008) if layout == "landscape"
+              else (0.027, -0.079, 0.070))
+    if layout == "portrait":
+        # The flight's last keys ARE the held position: landing 40 px right of
+        # the palm and 0.4 m in front of it would make the blend to the hand
+        # slide the sheet 47 px left across the chest over 0.35 s while the hand
+        # stood still. Landing on the palm removes the slide: from 31.75 s the
+        # sheet is where it is held.
+        _hold = [a_hand(31.75, -1)[k] + S6_OFF[k] for k in range(3)]
+        _hx, _hy, _hd = s6_view(_hold, 31.75)
+        S6K = [k for k in S6K if k[0] < 31.70]
+        S6K += [(31.75, _hx, _hy, _hd), (32.30, _hx, _hy, _hd),
+                (33.20, _hx, _hy, _hd), (40.00, _hx, _hy, _hd)]
+        S6_T_SX = [(k[0], k[1]) for k in S6K]
+        S6_T_SY = [(k[0], k[2]) for k in S6K]
+        S6_T_D = [(k[0], k[3]) for k in S6K]
     S6_LAND = 31.55 if layout == "landscape" else 31.75
     _smp = rig_docs_r.samples
     def docs_hand(t):
@@ -4096,28 +4187,30 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                  + 3 * v * (u ** 2) * _C2[k] + (u ** 3) * _P3[k]
                  for k in range(3)]
             tilt = 0.62 + (0.16 - 0.62) * s6_ease(u)
-            spin = 0.50 * math.sin(math.pi * u)
+            spin = 0.35 * math.sin(math.pi * u)
         elif t <= S6_HOLD_END:
             u = (t - S6_CATCH) / (S6_HOLD_END - S6_CATCH)
             p = s6_palm(t)
             tilt = 0.16 + 0.04 * math.sin(math.pi * u)
         elif t <= S6_TURN_END:
+            # No turn-over here: a 180 deg spin in 0.4 s shows the blank back
+            # for two beats while the silhouette barely moves - a flip of the
+            # content, not a turn of the sheet. The gesture is what the flip
+            # stood in for: the page rises 16 mm and nods 2.3 deg, the hero
+            # showing what he is holding.
             u = s6_ease((t - S6_HOLD_END) / (S6_TURN_END - S6_HOLD_END))
-            spin = math.pi * u
             p = s6_palm(t)
             p[2] += 0.016 * math.sin(math.pi * u)
             tilt = 0.16 + 0.04 * math.sin(math.pi * u)
         elif t <= S6_REL[0]:
             p = s6_palm(t)
             tilt = 0.16
-            spin = math.pi
         elif layout == "landscape":
             u = smoothstep(S6_REL[0], S6_REL[0] + 0.65, t)
             h1 = s6_palm(t)
             h2 = [a_hand(t, -1)[k] + S6_OFF[k] for k in range(3)]
             p = [h1[k] + (h2[k] - h1[k]) * u for k in range(3)]
             sq = s6_ease(min(1.0, (t - S6_REL[0]) / S6_SQUARE))
-            spin = math.pi + math.pi * sq
             tilt = 0.16 - 0.14 * sq
         elif t <= S6_REL[1]:
             sx = kf_c1(t, S6_T_SX, loop=False)
@@ -4126,7 +4219,6 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             p = screen_world(sx, sy, cam_at(t), CAM["target"], CAM["lens"],
                              res[0], res[1], dep)
             sq = s6_ease(min(1.0, (t - S6_REL[0]) / S6_SQUARE))
-            spin = math.pi + math.pi * sq
             tilt = 0.16 - 0.14 * sq
         else:
             sx = kf_c1(t, S6_T_SX, loop=False)
@@ -4135,11 +4227,19 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             p = screen_world(sx, sy, cam_at(t), CAM["target"], CAM["lens"],
                              res[0], res[1], dep)
             tilt = 0.02
-            spin = 2.0 * math.pi
         if layout == "portrait" and t > S6_LAND:
             uu = smoothstep(S6_LAND, S6_LAND + 0.30, t)
             hh = [a_hand(t, -1)[k] + S6_OFF[k] for k in range(3)]
             p = [p[k] + (hh[k] - p[k]) * uu for k in range(3)]
+        if S6_REL[0] < t < S6_REL[0] + 0.30:
+            # The flight is authored as a screen point plus a depth, and a
+            # screen point does not round-trip to the palm's own z (4.20 against
+            # the palm's 4.02), so without this blend the page jumps 0.44 m
+            # toward the camera on the first frame of the release. Blend out of
+            # the palm instead.
+            _u = smoothstep(S6_REL[0], S6_REL[0] + 0.30, t)
+            _pp = s6_palm(t)
+            p = [_pp[k] + (p[k] - _pp[k]) * _u for k in range(3)]
         if S6_REL[0] < t < S6_REL[0] + 0.65:
             _d = (t - S6_REL[0]) / 0.65
             p[1] -= 0.055 * math.sin(math.pi * _d)
@@ -4159,11 +4259,20 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         if spin:
             cs, sn = math.cos(spin), math.sin(spin)
             n = [n[0] * cs + n[2] * sn, n[1], -n[0] * sn + n[2] * cs]
-        kr.append([round(t, 4), [round(c, 6) for c in
-                                 quat_from_basis(n, [0.0, -1.0, 0.0])]])
+        # The page's own down is the SCREEN's down, not the world's. With the
+        # world down as the hint the text rolls with the tilt - 10 deg at
+        # 30.6 s, where the hand lifts the page - because the projection of a
+        # vertical vector onto a tipped plane leans. The screen down keeps the
+        # text level however far the sheet is tipped back.
+        _cup = cam_basis(cam_at(t), CAM["target"])[2]
+        _hint = [-_cup[0], -_cup[1], -_cup[2]]
+        _q = quat_from_basis(n, _hint)
+        kr.append([round(t, 4), [round(c, 6) for c in _q]])
         if sc > 0.9:
-            p = clear_of_hand(p, [0.080 * sc, 0.0055 * sc, 0.105 * sc],
-                              quat_from_basis(n, [0.0, -1.0, 0.0]), t, (-1, 1))
+            _push = 1.0 - smoothstep(S6_LAND - 0.40, S6_LAND, t)
+            if _push > 0.0:
+                p = clear_of_hand(p, [0.080 * sc, 0.0055 * sc, 0.105 * sc],
+                                  _q, t, (-1, 1), w=_push)
         kp.append([round(t, 4), [round(c, 5) for c in p]])
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "translation"],
                              "keys": kp, "interpolation": "LINEAR"}]})
@@ -4356,8 +4465,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def net_watch_page(t):
         """The integrations bot turns its head to the page as it crosses the row
         and follows it to the plate. It is the only head turn in s6, and it has
-        its cause in frame - which is what the brief's background rule asks of
-        every moving thing."""
+        its cause in frame: every moving thing in the plate does."""
         origin = [bases["net"][0], bases["net"][1] + HEAD_Y, bases["net"][2]]
         w = (smoothstep(S6_LIFT[0] - 0.10, S6_LIFT[0] + 0.55, t)
              * (1.0 - smoothstep(S6_LAND - 0.10, S6_LAND + 0.60, t)))

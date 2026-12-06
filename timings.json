@@ -150,13 +150,6 @@
     }
   ],
   "overlap": {
-    "known": [
-      {
-        "object": "assistHeadTip",
-        "overlay": "#draft",
-        "frame": 272,
-        "why": "accepted at v69 (notes/qa-v69.md): the request card crosses the hero's antenna bead for one frame, 98% of the bead's box. The bead sits in the corridor the card must cross; the note's own conclusion is that it cannot be routed around without moving the bead in 3D."
-      }
-    ]
+    "known": []
   }
 }

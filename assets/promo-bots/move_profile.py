@@ -2,19 +2,18 @@
 """Per-move speed profile of every arm: does each move ease in, anticipate, peak mid-way?
 
 `hand_speed.py` answers "is any single frame an order of magnitude faster than its
-neighbours" - a spike detector. It cannot see the fault the critic measured on
-`arm_net_1` at 4.57 s: 0.91 -> 2.85 -> 2.54 m/s is smooth frame to frame, but the
-peak sits on the *second* frame of a ten-frame move and nothing moves backwards
-first. That is R11's failure: no anticipation, peak at the start, i.e. the hand
-leaves from rest at full speed.
+neighbours" - a spike detector. It cannot see a move that is smooth frame to
+frame but leaves from rest at full speed: 0.91 -> 2.85 -> 2.54 m/s has its peak
+on the *second* frame of a ten-frame move and nothing moves backwards first.
+That is the movement rule's failure: no anticipation, peak at the start.
 
 This script segments each arm's speed series into moves (runs above a floor,
 bridged across short gaps) and reports, per move:
 
   start   first frame of the move, in seconds
-  frames  how long it lasts (R11 floor: 6 frames at 30 fps)
+  frames  how long it lasts (floor: 6 frames at 30 fps)
   ant     how far the hand travels *against* the move before it commits, in mm
-  peak    where the peak speed sits inside the move, 0..1 (R11: near 0.5)
+  peak    where the peak speed sits inside the move, 0..1 (want near 0.5)
   vmax    peak speed
   vend    speed on the last frame of the move (a dead stop is a high vend)
 
@@ -116,7 +115,7 @@ def main(path, fps=30.0):
             micro = m["dist_mm"] < 20.0
             if m["frames"] < 6 and not micro:
                 faults.append("short")
-            # R11's anticipation is a property of a *reach*: a finger that moves
+            # Anticipation is a property of a *reach*: a finger that moves
             # 3 mm between two keystrokes has nothing to wind up. Moves shorter
             # than 20 mm are therefore held to the symmetric-profile part of the
             # rule only, and are counted separately below.
@@ -133,7 +132,7 @@ def main(path, fps=30.0):
                   f"  ant {m['ant_mm']:5.1f}mm  peak {m['peak']:4.2f}"
                   f"  vmax {m['vmax']:5.2f}  vend {m['vend']:5.2f}"
                   f"  {('!! ' + ','.join(faults)) if faults else 'ok'}")
-    print(f"\n{total} moves ({micro_n} micro), {bad} with an R11 fault")
+    print(f"\n{total} moves ({micro_n} micro), {bad} with a movement fault")
 
 
 if __name__ == "__main__":

@@ -11,9 +11,12 @@ the scene JSON that will be rendered), and intersects them.
 
 It runs before the film render, on the day scene and the composition, and says
 which frame, which object and which overlay. Coverage is the share of the
-object's own box the overlay covers; the default threshold is 0.5, which is the
-point where a head or a bead stops reading as itself. A one-frame graze below
-that is reported as a note, not a failure.
+object's own box the overlay covers. A run of coverage at or above
+`--min-coverage` (default 0.85) that lasts no longer than `--max-frames`
+(default 3) is a failure: the object flashes out of the picture for a few
+frames. A longer steady run is a note, because that is composition - a tagline
+sitting over the hero's bead for its whole beat. Overlaps within `--tolerance`
+(default 2.0 px) at the edges are ignored.
 """
 import argparse
 import json
@@ -143,7 +146,7 @@ def main():
                       "coverage": round(cov0, 3), "frames": len(run),
                       "object_box": list(run[0][3])}
             (failures if flicker else notes).append(record)
-    # Cases the owner and QA have already accepted are reported, not failed.
+    # Cases listed in timings.json overlap.known are reported, not failed.
     known = TIMINGS.get("overlap", {}).get("known", [])
     for r in list(failures):
         if any(k["object"] == r["object"] and k["overlay"] == r["overlay"]

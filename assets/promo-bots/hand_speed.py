@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Per-frame hand speed of every arm, read out of an emitted scene.
 
-The owner's complaint is that a hand *jerks*. A jerk is a single frame whose
-speed is an order of magnitude above its neighbours, so the number that matters
-is not the mean but the ratio of the worst frame to the median one, and how many
-frames exceed 6x. Sampling the tracks the renderer will actually play (LINEAR
-between keys) rather than the authored functions means this measures the
-deliverable, not the intent.
+A hand *jerks* when a single frame's speed is an order of magnitude above its
+neighbours, so the number that matters is not the mean but the ratio of the
+worst frame to the median one, and how many frames exceed 6x. Sampling the
+tracks the renderer will actually play (LINEAR between keys) rather than the
+authored functions means this measures the deliverable, not the intent.
 
 Hand world position = arm.translation + R_arm * (elbow_local + R_elbow * fore_local)
 """
@@ -48,7 +47,7 @@ def sample(keys, t):
     return keys[-1][1]
 
 
-def main(path, fps=24.0):
+def main(path, fps=30.0):
     scene = json.load(open(path))
     nodes = {}
 
@@ -115,4 +114,4 @@ def main(path, fps=24.0):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 24.0)
+    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 30.0)
