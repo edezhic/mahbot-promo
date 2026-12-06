@@ -50,18 +50,108 @@ the hero - stands in front of them, facing the lens. Each station must read as
              the plate four cords hang across the panel: the picture of a
              system that is patched in. Nothing is drawn across the sky: every
              millimetre of cable is inside the station's own 0.4 m.
+             Before the first plug is pulled it has a SERVICE ROUND (NET_SERVICE):
+             a hand lifts, crosses to a socket, presses it twice and comes back,
+             the socket flashing under the press, the body leaning a degree and
+             a half toward the hand that is working and the head following it
+             down. Without it this station stood still for the first sixteen
+             seconds of the plate - the longest freeze in the row - while the
+             film played its opening over it.
 
 MOTION IS CONTINUOUS, and that is a property of the rig, not of each beat. Every
 joint is sampled at the film's 30 fps, and no key may differ from its neighbour
-by more than the move itself allows. Two places need care: the code worker's
-hand must move between keys through floor + smoothstep, dwelling on a key and
-stepping quickly between - round() with a clamp flips at every half-cell and
-half a cell of travel happens in one frame, eight visible 15 px snaps over the
-typing beat, where the eased move reads as 4 px, 4 px, 3 px. And the two-bone
-solve picks one of two elbow solutions by proximity to the previous elbow, which
-flips when the target swings the plane the elbow rides in; when the chosen elbow
-lands more than 5 cm from the previous one the solve re-runs with the pole taken
-from that elbow, so the joint keeps its side.
+by more than the move itself allows. What that costs, in the order it was
+learned:
+
+  - the two-bone solve used to aim a limb with a (pitch, swing, 0) euler, which
+    cannot point a limb along a direction whose y component is larger than the
+    limb's own yz radius - and an elbow hanging straight down is exactly such a
+    direction. The aim then silently missed by up to 39 cm and the hand lurched
+    as the target moved. It is a shortest-arc rotation now (quat_aim), all three
+    euler components are emitted, and the worst hand-to-target error in the
+    whole scene is 3.8 mm (the generator prints it as `aim:` when it is worse
+    than 1.5 mm; --selftest proves the solve on reachable targets).
+  - the euler that comes out of that aim carries a roll, and near a straight arm
+    the roll is ill-conditioned: it flipped 150 deg between two frames while the
+    palm moved 9 mm. The swing is rate-limited to MAX_SWING_STEP, and the elbow
+    keeps its side by continuity with the previous elbow.
+  - a head is not a servo. It follows its look target through a lag and neither
+    its speed nor its CHANGE of speed is free (see `follow_rate`): a head that
+    accelerates into a glance and settles out of it. A rate clamp alone gives a
+    trapezoid - full speed on the second frame of a turn and zero on the last -
+    which is a snap at both ends, and that is what the integrations worker's 27
+    deg in a tenth of a second at 21.2 s and the hero's 24 deg in three frames
+    at 18.70 s were. The look target itself is a weighted blend of every gesture
+    in flight, not the first match, and the body's lean follows the weighted
+    mean of the sides: an argmax flipped the sign inside one frame. The hero's
+    head runs through the same follower as the stations', off a table, so
+    bead_pt() and the emitted track agree frame for frame.
+  - a BODY is sampled at 30 fps and is periodic in MOD. Both were wrong: at
+    15 Hz a turn that took two frames became a two-frame linear ramp with a
+    corner at each end (a 16 mm step of the integrations worker's head and both
+    shoulders at 21.8 s), and `idle()`'s periods did not divide MOD, so every
+    wrap of the acting clock stepped the media worker's body 12 mm - the largest
+    single-frame body step in the plate. limit_rot() applies the same rate guard
+    to any track that is emitted straight from a keyed pose - the hero's head, a
+    prop's turn.
+  - the WRIST's local track is not the wrist. Its local rotation is the inverse
+    of the arm chain, so it turns exactly as fast as the shoulder and the elbow
+    do together, while the palm - which is what the eye reads - is authored to
+    hold one orientation in the world. Clamping the local track bounded a number
+    and broke the picture: the clamp saturated for half a second while the arm
+    swung, dragged the palm round with it, and let it snap back, so the sheet in
+    the docs worker's hand wobbled by up to 14 deg inside one frame at 27.70 s
+    in the portrait cut. The world orientation is authored now and the local
+    track is whatever compensation it takes; every station palm turns slower
+    than 6.2 deg a frame (was 14), and the joint that holds it still - the
+    forearm-to-palm angle - swings with the arm, which is what a wrist does (up
+    to 16.7 deg a frame at the arm's fastest swing, ramped, and the palm does
+    not move while it does).
+  - A MOVE EASES IN AND OUT, and that is a property of its timing, not of its
+    path (see `ease_moves`). A keyed target travels at a constant speed between
+    two keys, so a move that leaves a dwell leaves at full speed and stops dead
+    at the far end. Every move - a hump of travel between two dips, not a whole
+    run of them - is re-sampled through a raised cosine blended with the
+    authored timing, which keeps both endpoints exactly (no contact moves, no
+    arrival time changes) and puts the speed in the middle of the move.
+  - the arm never works at full stretch (REACH_MARGIN, 96.5 % of its reach):
+    near the end of a two-bone arm the elbow angle is hypersensitive, and a
+    millimetre of hand travel turns the joint several degrees.
+  - a free hand winds up and never quite stops (see `enliven`): a few frames of
+    travel against the coming move, a millimetre of drift while it waits, a hair
+    of overshoot as it arrives. A hand that is holding something winds up too,
+    by less: a pen or a blade hops before it starts a stroke. The wind-up is
+    deliberately small - a pull-back big enough to stay above the rest floor
+    before every keystroke measured as six new hand-speed jerks in the row.
+  - a hand with NO move at all still has to be alive. The wind-up only fires at
+    the start of a move, so the coder's left hand - which never travelled at all
+    - and the media worker's right stayed statues. Where a hand's path is still
+    for longer than 1.8 s it re-grips: it lifts a centimetre, shifts and settles
+    back onto the same point, so nothing it rests on is slid along and no
+    contact moves. A gripping hand gets a smaller one after a longer stillness,
+    so a stroke is never interrupted.
+  - the HERO's hands are keyed poses, not solved targets, so they never went
+    through enliven(): his right hand held one pose for 7.4 s at the start of
+    the plate and for another 5.5 s from 10.1. hero_life() puts the same
+    re-grips on his pose, inside a_pose(), so the palm and everything it carries
+    (the report, the page) move with it and no grip contact is broken.
+  - the hero's two hands receive three cards in 1.8 s, and two of them arrive
+    0.5 s apart. Keyed event by event, a "back to the waiting pose" key landed
+    0.01 s before the next card's catch key and the hand covered 26 cm in one
+    frame. The s4 keys are one monotone schedule with a minimum gap now, and a
+    card that arrives while the hand is still holding the previous one makes the
+    hand dip and come back. The head's s4 keys are grouped the same way: two
+    cards half a second apart are one look.
+  - a prop is never pushed by the clearance test while it is in the air. The
+    push that keeps a held prop in front of the hero's hand ramps in over 0.12 m
+    of approach, which a sheet crossing the frame at 2 m/s covers in two frames:
+    the s6 page lurched 86 mm sideways mid-flight and the s2 slip 0.36 m. Both
+    are gated off until the prop has landed.
+  - the code worker's hand moves between keys through floor + smoothstep,
+    dwelling on a key and stepping quickly between: round() with a clamp flips
+    at every half-cell and half a cell of travel happens in one frame, eight
+    visible 15 px snaps over the typing beat, where the eased move reads as
+    4 px, 4 px, 3 px.
 
 THE TOP OF THE FRAME IS EMPTY. The upper half is where the film puts its
 titles. What is left up there is the back wall, the stars the integrations bot
@@ -97,18 +187,31 @@ What crosses the frame is of three kinds, and all of it is transient:
 
 THE PLATE'S CLOCK. The plate is ONE continuous performance of `duration`
 seconds and the film plays it straight through, so a cut changes the graphics
-and nothing else. Two clocks make that possible without rewriting every
-station:
+and nothing else.
 
-  - the WORK clock, per station, is the module's own time gated by that
-    station's windows: inside a window it runs at the module's rate, outside it
-    stands still. The windows live in `timings.json` (`work`), not in this file,
-    because the film's beats and the plate's acting are one schedule. Each
-    window is about as long as the module it plays, because a window much
-    shorter than the module runs it visibly faster and the row looks wound up.
-  - the HEAD clock, per station, is ungated: a worker whose hands are waiting
-    still looks around, and a head frozen at one angle for thirty seconds is a
-    statue. Only the acting is gated.
+  - the ACTING clock, per station, is continuous: the station's 8 s module
+    always advances. Inside a work window (`timings.json` -> `work`) it advances
+    at the module's own rate, so the authored moves play at the speed they were
+    authored at; between windows it advances at HANDLING_RATE (0.62), which is
+    what keeps the row alive - the bot keeps handling its props, slowly, instead
+    of turning to stone. The rate changes over RATE_RAMP seconds, so no move is
+    played at two speeds in two adjacent frames.
+    It used to be gated instead: the module ran only inside a window and stood
+    still outside it, and because a window is shorter than the module it also
+    ran faster inside one (1.6x for the 5 s windows). That is where the frozen
+    arms and the replayed-at-the-wrong-speed moves came from. Measured on the
+    emitted scenes, the longest stretch in which no part of a station moves a
+    pixel in a frame is 1.7 s (the integrations worker between two plugs, where
+    it waits for the next cord); before, code was frozen 15.6 s, docs 12.9 s,
+    media 12.0 s of the 40. The hero's own still stretch - 6.2 s in the middle
+    of the film, under the whole s5 beat - is 0.8 s now: he re-grips, comes up
+    off the pose and glances at the core and at the worker bringing his page.
+  - the work windows now say WHEN a station's task is under way; they no longer
+    gate the motion. One phase anchor per station (PHASE_AT) pins the module
+    phase at one plate time - docs at the hand-over, the others at their first
+    window.
+  - the HEAD clock, per station, is ungated and has always been: a worker whose
+    hands are waiting still looks around.
 
 `MOD` is the length of one module (8 s). `PERIOD`, `PHASE` and `WOBBLE` give
 each station a different tempo and phase so the four never beat in unison.
@@ -188,7 +291,21 @@ ENGINE. vork 0.6.3, API v2. Metres, seconds, radians; lens and sensor in mm;
 every colour is linear Rec.709. `composition.view` is the display curve and
 `composition.compositor` the graph; a composition states its space ("3d" = a
 world). This build of the renderer has no participating media, so the air over
-the bench is empty by construction.
+the bench is empty by construction, and it has no skinning or morph targets, so
+a sheet is one rigid rounded box: paper is read by how the hand holds it and by
+its angle trailing its travel (PAPER_LAG), not by deforming it. A cylinder is
+rotationally symmetric, so a cable's segments carry no roll: their aim is built
+from a fixed reference (quat_aim_y) rather than as the shortest arc from +Y,
+which is singular exactly where a hanging cable points - straight down - and
+used to flip a segment 130 deg between two frames.
+
+THE AUDIT. `part_motion.py` beside this file reads the emitted tracks back and
+reports, per node, the largest single-frame turn and travel IN WORLD SPACE -
+local tracks can be dead still while a parent turns - the number of frames that
+step against both of their neighbours, and the longest stretch a palm or a body
+holds still. It exits non-zero on any of the three. `hand_speed.py` does the
+same for the eight palms and `move_profile.py` shapes each arm's moves. Run all
+three after touching anything in the rig.
 """
 import argparse
 import json
@@ -350,6 +467,44 @@ def quat_from_y(d):
     s = math.sin(angle / 2)
     return [round(axis[0] * s, 6), round(axis[1] * s, 6), round(axis[2] * s, 6),
             round(math.cos(angle / 2), 6)]
+def quat_aim_y(d, ref=(0.0, 0.0, 1.0)):
+    """A continuous aim of local +Y along d, rolled about a fixed reference.
+
+    quat_from_y takes the shortest arc from +Y, and that arc is singular when d
+    points at -Y: the axis is cross(+Y, d), which spins through 180 degrees as d
+    crosses straight down. A hanging cord does exactly that - its segments point
+    down - so the track jumped 46 to 134 degrees between two frames while the
+    cable itself moved a millimetre. Building the whole frame from a reference
+    axis that is never near d has no such point.
+    """
+    y = norm(d)
+    r = list(ref)
+    if abs(sum(y[k] * r[k] for k in range(3))) > 0.98:
+        r = [1.0, 0.0, 0.0]
+    x = norm([y[1] * r[2] - y[2] * r[1], y[2] * r[0] - y[0] * r[2],
+              y[0] * r[1] - y[1] * r[0]])
+    z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2],
+         x[0] * y[1] - x[1] * y[0]]
+    # rotation matrix with columns x, y, z -> quaternion
+    m00, m01, m02 = x[0], y[0], z[0]
+    m10, m11, m12 = x[1], y[1], z[1]
+    m20, m21, m22 = x[2], y[2], z[2]
+    tr = m00 + m11 + m22
+    if tr > 0.0:
+        s = math.sqrt(tr + 1.0) * 2.0
+        q = [(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25 * s]
+    elif m00 > m11 and m00 > m22:
+        s = math.sqrt(1.0 + m00 - m11 - m22) * 2.0
+        q = [0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]
+    elif m11 > m22:
+        s = math.sqrt(1.0 + m11 - m00 - m22) * 2.0
+        q = [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s]
+    else:
+        s = math.sqrt(1.0 + m22 - m00 - m11) * 2.0
+        q = [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s]
+    if q[3] < 0.0:
+        q = [-c for c in q]
+    return [round(c, 6) for c in q]
 def rod(name, p0, p1, radius, material, segments=10):
     """A cylinder from p0 to p1: rotated so its local +Y runs along the segment."""
     length = math.dist(p0, p1)
@@ -645,8 +800,8 @@ def smile(name, events, wide=1.22, rise=0.12, hold=0.55, fall=0.30):
     keys.sort(key=lambda k: k[0])
     return {"tracks": [{"path": ["nodes", name, "scale"], "keys": keys,
                         "interpolation": "LINEAR"}]}
-def smile_bend(prefix, events, lift=0.0052, ang=0.60, rise=0.12, hold=0.55,
-               fall=0.30, duration=8.0, steps=48, rest=(-0.058, 0.1505)):
+def smile_bend(prefix, events, lift=0.0052, ang=0.60, rise=0.24, hold=0.55,
+               fall=0.36, duration=8.0, steps=48, rest=(-0.058, 0.1505)):
     def env(t):
         v = 0.0
         for t0 in events:
@@ -809,35 +964,104 @@ def euler_from_quat(q):
         ex = math.atan2(-2.0 * (y * z - x * w), 1.0 - 2.0 * (x * x + z * z))
         ez = 0.0
     return [ex, ey, ez]
-def aim_euler(local_vec, world_dir, prev_pitch=None):
+def follow_rate(targets, vmax, amax, k):
+    """Follow a per-frame target with a bounded speed AND a bounded change of speed.
+
+    A rate clamp alone produces a trapezoid: the part is at full speed on the
+    second frame of a move and at zero on the last, so the move starts and stops
+    inside a frame - which is the 0.8 -> 7.3 deg/frame flick the hero's head made
+    at 18.70 s, and the 27 deg the integrations worker's head turned in a tenth
+    of a second at 21.2 s. A head or a hand accelerates into a turn and eases out
+    of it, so the *speed* has to be continuous, not merely bounded. This is a
+    first-order follower on position (gain k per frame, which sets the lag) whose
+    velocity is itself ramped by at most `amax` per frame.
+    """
+    if not targets:
+        return []
+    out = []
+    x = targets[0]
+    v = 0.0
+    for tg in targets:
+        vd = max(-vmax, min(vmax, k * (tg - x)))
+        v += max(-amax, min(amax, vd - v))
+        x += v
+        out.append(x)
+    return out
+def unwrap_series(vals):
+    """Make a sequence of angles continuous: no 2*pi jumps between neighbours."""
+    if not vals:
+        return []
+    out = [vals[0]]
+    for v in vals[1:]:
+        out.append(out[-1] + (v - out[-1] + math.pi) % (2.0 * math.pi) - math.pi)
+    return out
+def limit_rot(keys, max_step):
+    """Clamp a rotation track so no frame turns further than max_step radians.
+
+    The joints of the rig are rate-limited where they are solved, but a track
+    that is emitted straight from a keyed pose - the hero's head, a prop's
+    turn - has no such guard. This walks the keys and slerps each one back
+    toward the previous frame when the step is too large, which rounds a snap
+    into two or three frames without moving the pose at either end of it.
+    """
+    out = []
+    prev = None
+    for k in keys:
+        v = k[1]
+        q = quat_from_euler(v["euler"]) if isinstance(v, dict) else list(v)
+        if prev is not None:
+            dot = sum(q[i] * prev[i] for i in range(4))
+            if dot < 0.0:
+                q = [-c for c in q]
+                dot = -dot
+            ang = 2.0 * math.acos(max(-1.0, min(1.0, dot)))
+            if ang > max_step:
+                u = max_step / ang
+                q = [(1.0 - u) * prev[i] + u * q[i] for i in range(4)]
+                n = math.sqrt(sum(c * c for c in q)) or 1.0
+                q = [c / n for c in q]
+        prev = q
+        if isinstance(v, dict):
+            out.append([k[0], {"euler": [round(c, 5)
+                                         for c in euler_from_quat(q)]}])
+        else:
+            out.append([k[0], [round(c, 6) for c in q]])
+    return out
+def quat_aim(u, t):
+    """The shortest-arc rotation that takes unit vector u onto unit vector t."""
+    d = max(-1.0, min(1.0, sum(u[i] * t[i] for i in range(3))))
+    if d > 1.0 - 1e-12:
+        return [0.0, 0.0, 0.0, 1.0]
+    if d < -1.0 + 1e-9:
+        ax = cross(u, [1.0, 0.0, 0.0])
+        if sum(c * c for c in ax) < 1e-9:
+            ax = cross(u, [0.0, 1.0, 0.0])
+        n = math.sqrt(sum(c * c for c in ax)) or 1.0
+        return [ax[0] / n, ax[1] / n, ax[2] / n, 0.0]
+    c = cross(u, t)
+    w = 1.0 + d
+    n = math.sqrt(sum(v * v for v in c) + w * w) or 1.0
+    return [c[0] / n, c[1] / n, c[2] / n, w / n]
+def aim_euler(local_vec, world_dir, prev=None):
+    """Euler that aims `local_vec` along `world_dir`, continuous with `prev`.
+
+    This used to be solved as (pitch, swing, 0), which cannot point the limb
+    along a direction whose y component is larger than the limb's own yz radius
+    - and an elbow hanging straight down is exactly such a direction. The aim
+    then silently missed by up to a few centimetres and the hand lurched as the
+    target moved. A shortest-arc rotation reaches every direction, and the roll
+    it leaves the limb with is invisible: the hand's own orientation is keyed
+    separately, from the wrist.
+    """
     ln = math.sqrt(sum(c * c for c in local_vec)) or 1e-9
     u = [c / ln for c in local_vec]
     tn = math.sqrt(sum(c * c for c in world_dir)) or 1e-9
     t = [c / tn for c in world_dir]
-    A, B = u[1], -u[2]
-    R = math.hypot(A, B)
-    if R < 1e-6:
-        pitch = 0.0
-        got = u
-        swing = math.atan2(got[2], got[0]) - math.atan2(t[2], t[0])
-        return [pitch, swing, 0.0]
-    phi = math.atan2(B, A)
-    delta = math.acos(max(-1.0, min(1.0, t[1] / R)))
-    cands = []
-    for p in (phi + delta, phi - delta):
-        got = rx(p, u)
-        swing = math.atan2(got[2], got[0]) - math.atan2(t[2], t[0])
-        res = euler_rot([p, swing, 0.0], u)
-        err = max(abs(res[i] - t[i]) for i in range(3))
-        cands.append((err, p, swing, got))
-    if prev_pitch is None:
-        pick = min(cands, key=lambda c: c[0] + (0.0 if c[3][2] > 0.0 else 0.6))
-    else:
-        best_err = min(c[0] for c in cands)
-        ok = [c for c in cands if c[0] <= best_err + 1e-3]
-        pick = min(ok, key=lambda c: abs(math.atan2(math.sin(c[1] - prev_pitch),
-                                                    math.cos(c[1] - prev_pitch))))
-    return [pick[1], pick[2], 0.0]
+    e = euler_from_quat(quat_aim(u, t))
+    if prev is not None:
+        e = [e[i] + 2.0 * math.pi * round((prev[i] - e[i]) / (2.0 * math.pi))
+             for i in range(3)]
+    return e
 def cam_basis(c, t):
     """The camera's forward / right / up axes, built exactly as vork builds them."""
     f = [t[i] - c[i] for i in range(3)]
@@ -876,6 +1100,23 @@ HAND_LOCAL = (0.075, -0.340, 0.175)
 LEN_UPPER = math.sqrt(sum(c * c for c in UPPER_ARM))
 LEN_FORE = math.dist(HAND_LOCAL, UPPER_ARM)
 POLE_BLEND = 0.75
+# rad per 30 fps frame: 15 deg. A hand can flick faster than that; a joint
+# whose euler flips cannot be allowed to.
+MAX_SWING_STEP = 0.26
+# the arm works inside this fraction of its own reach (see ArmRig.run)
+REACH_MARGIN = 0.965
+# and the guard that binds on any rotation track emitted straight from a keyed
+# pose: 9 deg a frame, whichever way the part turns
+MAX_HEAD_STEP = 0.16
+# A head is not a servo. Its speed is bounded, and so is the *change* in that
+# speed, so a glance accelerates into the turn and settles out of it instead of
+# starting and stopping inside a frame (see follow_rate). The gain is the lag:
+# a head that arrives a tenth of a second after the eyes is a head.
+HEAD_VMAX_YAW = 0.100
+HEAD_VMAX_PITCH = 0.070
+HEAD_AMAX_YAW = 0.028
+HEAD_AMAX_PITCH = 0.020
+HEAD_FOLLOW_K = 0.42
 def upper_arm_vec(side):
     return [UPPER_ARM[0] * side, UPPER_ARM[1], UPPER_ARM[2]]
 def forearm_vec(side):
@@ -1494,6 +1735,238 @@ def bot_arm(name, shoulder, yaw, pitch_at, duration, side, hand_scale=1.0):
     node["children"].append(elbow_node)
     return node, {"wrist": f"{name}Wrist", "elbow": f"{name}ElbowNode",
                   "jaw": (f"{name}Jaw0", f"{name}Jaw1")}
+EASE_FLOOR = 0.12      # m/s: below this a hand is resting (same floor move_profile uses)
+EASE_GAP = 2           # rest frames tolerated inside one move
+EASE_BLEND = 0.62      # 0 = keep the authored timing, 1 = full raised cosine
+EASE_MIN_FRAMES = 4    # a 3-frame flick is already a single frame of travel
+EASE_SPLIT = 0.55      # a dip below this fraction of the hump's peak ends it
+
+
+def moves_of(sp):
+    """Split a speed series into moves: humps of travel between two dips.
+
+    A *run* of travel is not a move. A busy hand is above the rest floor most of
+    the time, so a run can span three reaches, and easing a whole run would
+    stretch one raised cosine over all three. A move ends where the speed dips
+    well below the hump it belongs to, which is exactly the moment a hand slows
+    into a corner before the next reach.
+    """
+    n = len(sp)
+    out = []
+    i = 1
+    while i < n:
+        if sp[i] <= EASE_FLOOR:
+            i += 1
+            continue
+        a = i
+        peak = sp[i]
+        j = i
+        while j + 1 < n:
+            if sp[j + 1] > EASE_FLOOR:
+                j += 1
+                if sp[j] > peak:
+                    peak = sp[j]
+                continue
+            # a dip: bridge it only if it is short, and end the move if it is deep
+            k = j + 1
+            while k + 1 < n and sp[k + 1] <= EASE_FLOOR:
+                k += 1
+            if k - j > EASE_GAP or k >= n - 1:
+                break
+            if sp[j + 1] < EASE_SPLIT * peak:
+                # A dip only ends a move if a new hump follows it. Every move
+                # decelerates into its own end, and that tail is far below the
+                # hump's peak - cutting there would ease only the front half of
+                # the move and leave the hand's arrival exactly as abrupt.
+                _m = j + 1
+                _rise = max(sp[_m + 1:min(n, _m + 14)] or [0.0])
+                if _rise < 2.2 * sp[_m]:
+                    break
+            j = k
+        out.append((a, j))
+        i = j + 1
+    return out
+
+
+def ease_moves(tg, fps):
+    """Re-time the inside of every move so a hand leaves and arrives at rest.
+
+    A keyed target path travels at a constant speed between two keys, so a move
+    that begins after a dwell begins at full speed on its first frame and stops
+    dead on its last. That is the loudest puppet tell in the whole plate and it
+    is a *timing* fault, not a path fault: the points are where the hand has to
+    be, the speed between them is nobody's decision.
+
+    So the path is kept and only the clock along it is changed. Every move is
+    re-sampled through a raised cosine blended with the original timing: the
+    first and last frames of the move travel at a fraction of the average, the
+    middle carries the speed. Both endpoints stay exactly where they were, so no
+    prop contact moves and no arrival time changes.
+    """
+    n = len(tg)
+    if n < 8:
+        return [list(p) for p in tg]
+    sp = [0.0] * n
+    for i in range(1, n):
+        sp[i] = math.dist(tg[i], tg[i - 1]) * fps
+    out = [list(p) for p in tg]
+    for i, j in moves_of(sp):
+        if j - i + 1 < EASE_MIN_FRAMES:
+            continue
+        span = float(j - i)
+        for q in range(i, j + 1):
+            u = (q - i) / span
+            s = ((1.0 - EASE_BLEND) * u
+                 + EASE_BLEND * (0.5 - 0.5 * math.cos(math.pi * u)))
+            x = i + s * span
+            a = int(math.floor(x))
+            b = min(j, a + 1)
+            f = x - a
+            out[q] = [tg[a][k] + (tg[b][k] - tg[a][k]) * f for k in range(3)]
+    return out
+
+
+def enliven(frames, grip_fn, fps):
+    """Give a target path the two things a list of target points cannot say.
+
+    A hand that is free does two things the module's own keys do not author:
+
+      - it winds up: a small, quick move *against* the direction it is about to
+        go, two frames before it commits. Without it a reach leaves from rest at
+        full speed, which reads as a puppet rather than a body.
+      - it never quite stops: a waiting hand drifts a millimetre or two on a
+        slow cycle, and a hand that has just arrived overshoots by a hair and
+        settles back. A dead-still hand is the loudest tell that a rig is
+        keyed rather than alive.
+
+    Both are gated on the grip: a hand that is holding something is carrying a
+    load, the load is the follow-through, and its contact must not move.
+    """
+    n = len(frames)
+    raw = [list(f[2]) for f in frames]
+    tg = ease_moves(raw, fps)
+    sp = [0.0] * n
+    raw_sp = [0.0] * n
+    for i in range(1, n):
+        sp[i] = math.dist(tg[i], tg[i - 1]) * fps
+        raw_sp[i] = math.dist(raw[i], raw[i - 1]) * fps
+    off = [[0.0, 0.0, 0.0] for _ in range(n)]
+    DWELL, MIN_DWELL = 0.06, 3
+
+    def add(i, u, amp):
+        if 0 <= i < n:
+            for k in range(3):
+                off[i][k] += u[k] * amp
+
+    # A move starts where the hand leaves a slow stretch, not only where it
+    # leaves a full stop: a hand that was drifting at 8 cm/s and then commits
+    # to a reach still draws back first. Detecting dwells alone left most of the
+    # plate's moves (110 of 162) with no anticipation at all.
+    starts = [a for (a, _b) in moves_of(sp) if a > 0]
+    _winds = 0
+    for a0 in starts:
+        if a0 >= n - 4:
+            continue
+        e = a0
+        while e + 1 < n and sp[e + 1] > 0.03:
+            e += 1
+        look = min(n - 1, e + 3)
+        d = [tg[look][k] - tg[a0][k] for k in range(3)]
+        ln = math.sqrt(sum(c * c for c in d))
+        if ln < 0.020:
+            continue
+        # A hand that is holding something still winds up: a pen or a blade
+        # hops 2-3 mm off the surface before it starts a stroke, and a hand
+        # carrying a sheet pulls back before it commits. The wind-up used to be
+        # skipped entirely whenever the hand gripped anything, which left every
+        # tool hand in the plate with no anticipation at all (110 of 162 moves).
+        # The amplitude is what the grip buys: a loaded hand moves less.
+        #
+        # It is deliberately small. A pull-back big enough to stay above the
+        # speed floor - about 6 mm in two frames - is a visible backward hop
+        # before every keystroke, and it measured as six new hand-speed jerks
+        # in the row; a 4-5 mm draw-back that the hand makes while it is still
+        # settling into the move reads as a preparation and costs nothing.
+        _g = min(grip_fn(frames[q][0]) for q in range(a0, e + 1))
+        u = [c / ln for c in d]
+        if _g > 0.45:
+            a = max(0.0034, min(0.0044, 0.10 * ln))
+        else:
+            a = max(0.0045, min(0.0080, 0.20 * ln))
+        _winds += 1
+        add(a0 - 2, u, 0.0)
+        add(a0 - 1, u, -0.35 * a)
+        add(a0, u, -a)
+        add(a0 + 1, u, -1.7 * a)
+        add(a0 + 2, u, -0.9 * a)
+        add(a0 + 3, u, 0.0)
+        b = max(0.0012, min(0.0030, 0.10 * ln))
+        add(e, u, 0.0)
+        add(e + 1, u, b)
+        add(e + 2, u, 0.30 * b)
+        add(e + 3, u, 0.0)
+    # A HAND WITH NO MOVE AT ALL STILL HAS TO BE ALIVE. The wind-up above only
+    # fires at the start of a move, so a hand that has no move - the coder's
+    # left hand, which never travels at all (0.05 mm a frame for the whole
+    # clip), and the media worker's right, which rests on its strip for the last
+    # nine seconds - stayed a statue. Where the path is still for longer than
+    # STILL_MIN the hand re-grips: it lifts, shifts and settles back onto the
+    # same point, so nothing it rests on is slid along, and it ends where it
+    # began, so no contact moves.
+    #
+    # A hand that is holding something gets one too, smaller and only after a
+    # longer stillness: a hand that has not moved for three seconds with a pen
+    # in it is resting, not drawing, and a resting hand re-seats its grip. The
+    # hands that are actually working never qualify - they are never still that
+    # long - so no stroke is interrupted.
+    STILL_SPD, STILL_MIN, STILL_MIN_GRIP = 0.030, 1.8, 2.6
+    _gs = 0
+    i = 0
+    while i < n:
+        if sp[i] > STILL_SPD:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and sp[j + 1] <= STILL_SPD:
+            j += 1
+        span = (j - i) / fps
+        _g = max(grip_fn(frames[q][0]) for q in range(i, j + 1))
+        if span >= (STILL_MIN_GRIP if _g >= 0.45 else STILL_MIN):
+            lift, shift = (0.009, 0.007) if _g >= 0.45 else (0.016, 0.010)
+            k = 1 if span < 4.2 else int(round(span / 2.6))
+            for m in range(k):
+                t0 = frames[i][0] + span * (m + 0.5) / k - 0.31
+                d = 1.0 if (m + _gs) % 2 == 0 else -1.0
+                for q in range(i, j + 1):
+                    u = (frames[q][0] - t0) / 0.62
+                    if 0.0 < u < 1.0:
+                        w = math.sin(math.pi * u) ** 2
+                        off[q][1] += lift * w
+                        off[q][0] += shift * d * w
+                        off[q][2] += 0.4 * shift * d * w
+            _gs += 1
+        i = j + 1
+    # the waiting hand: a slow drift, different on every arm, never a pose
+    ph = sum(ord(c) for c in (frames[0][1].__repr__() or "")) * 0.017
+    per = 7.3
+    for i in range(n):
+        t = frames[i][0]
+        # Even a hand that is holding something is alive: a fraction of a
+        # millimetre, well under a pixel, but it keeps a waiting station from
+        # reading as a statue. A free hand gets the full drift.
+        amp = 1.0 if grip_fn(t) < 0.45 else 0.34
+        w = amp * (0.0018 * math.sin(2 * math.pi * t / per + ph)
+                   + 0.0009 * math.sin(2 * math.pi * t / (per * 0.53) + 2.1 * ph))
+        off[i][1] += w
+        off[i][0] += 0.6 * w * math.sin(2 * math.pi * t / (per * 1.31) + ph)
+    if os.environ.get("ENLIVENDEBUG"):
+        print("  enliven: %d moves, %d winds, %d free frames"
+              % (sum(1 for x in sp if x > DWELL), _winds,
+                 sum(1 for f in frames if grip_fn(f[0]) < 0.45)), file=sys.stderr)
+    return [(frames[i][0], frames[i][1],
+             [tg[i][k] + off[i][k] for k in range(3)]) for i in range(n)]
+
+
 class ArmRig:
     """One station arm solved from a hand target in world space.
 
@@ -1513,6 +1986,9 @@ class ArmRig:
         self.samples = []
         self.tracks = []
         self.clip = 0.0
+        self.clip_t = 0.0
+        self.err = 0.0
+        self.err_t = 0.0
     def shoulder_at(self, bob, pitch, yaw_extra, roll):
         e_body = [pitch, math.radians(self.yaw) + yaw_extra, roll]
         off = euler_rot(e_body, self.sh_local)
@@ -1527,6 +2003,8 @@ class ArmRig:
             bob, pitch, yaw_extra, roll = body_fn(t)
             frames.append((t, self.shoulder_at(bob, pitch, yaw_extra, roll),
                            target_fn(t)))
+        frames = enliven(frames, grip_fn,
+                         float(self.steps) / max(1e-9, self.duration))
         pole_cur = list(self.pole)
         up_arm = upper_arm_vec(self.side)
         prev_aim = None
@@ -1536,24 +2014,67 @@ class ArmRig:
             kr, kp, kw, ke = [], [], [], []
             ja, jb, smp = [], [], []
             for t, sh, tgt in frames:
-                self.clip = max(self.clip,
-                                math.dist(sh, tgt) - (LEN_UPPER + LEN_FORE))
+                # NEVER AT FULL STRETCH. Near the end of a two-bone arm's
+                # reach the elbow angle is hypersensitive: a millimetre of hand
+                # travel turns the joint several degrees, which is where the
+                # 17-deg-a-frame elbow steps came from. The target is pulled in
+                # to 96 % of the reach when it goes past that, by at most 1 cm.
+                _d = math.dist(sh, tgt)
+                _reach = LEN_UPPER + LEN_FORE
+                if _d > REACH_MARGIN * _reach:
+                    _k = REACH_MARGIN * _reach / _d
+                    tgt = [sh[i] + (tgt[i] - sh[i]) * _k for i in range(3)]
+                _over = math.dist(sh, tgt) - (LEN_UPPER + LEN_FORE)
+                if _over > self.clip:
+                    self.clip, self.clip_t = _over, t
                 e_arm, e_elbow, hand = arm_solve(sh, tgt, self.side, pole_cur,
                                                  prev_aim, prev_elbow)
-                prev_aim = (e_arm[0], e_elbow[0])
+                # THE SWING IS RATE-LIMITED. When a target is just out of the
+                # arm's reach the aim is ill-conditioned: the forearm's roll
+                # about its own axis is free, and it flips by 140 deg between
+                # two frames while the palm moves 9 mm - the hand turns over.
+                # No wrist rolls that fast, so the swing may not either.
+                if prev_aim is not None:
+                    for _e, _i in ((e_arm, 0), (e_elbow, 1)):
+                        _d = _e[1] - prev_aim[_i][1]
+                        _d = (_d + math.pi) % (2.0 * math.pi) - math.pi
+                        if abs(_d) > MAX_SWING_STEP:
+                            _e[1] = prev_aim[_i][1] + math.copysign(
+                                MAX_SWING_STEP, _d)
+                prev_aim = (list(e_arm), list(e_elbow))
                 d_el = euler_rot(e_arm, up_arm)
                 prev_elbow = [sh[i] + c for i, c in enumerate(euler_rot(e_arm, up_arm))]
                 dn = math.sqrt(sum(c * c for c in d_el)) or 1e-9
                 pole_cur = [POLE_BLEND * d_el[k] / dn
                             + (1.0 - POLE_BLEND) * self.pole[k]
                             for k in range(3)]
+                _err = math.dist(hand, tgt)
+                if _err > self.err:
+                    self.err, self.err_t = _err, t
                 q = quat_mul(quat_from_euler(e_arm), quat_from_euler(e_elbow))
                 smp.append((t, hand, q, sh))
+                # all three components: a shortest-arc aim carries a roll, and
+                # dropping it here put the rendered hand where the solver had
+                # not put it - an 11 cm jump in one frame at the arm's reach.
                 kr.append([round(t, 4), {"euler": [round(e_arm[0], 5),
-                                                   round(e_arm[1], 5), 0.0]}])
+                                                   round(e_arm[1], 5),
+                                                   round(e_arm[2], 5)]}])
                 ke.append([round(t, 4), {"euler": [round(e_elbow[0], 5),
-                                                   round(e_elbow[1], 5), 0.0]}])
+                                                   round(e_elbow[1], 5),
+                                                   round(e_elbow[2], 5)]}])
                 kp.append([round(t, 4), [round(c, 5) for c in sh]])
+                # THE PALM'S WORLD ORIENTATION IS THE TRACK; ITS LOCAL ANGLE IS
+                # NOT. A wrist's local rotation is the inverse of the arm chain,
+                # so it turns exactly as fast as the shoulder and the elbow do
+                # together - up to 16 deg a frame - while the palm is authored
+                # to hold one orientation in the world. Clamping the LOCAL track
+                # (as this used to) does not bound what is seen: the clamp
+                # saturates for half a second, the arm drags the palm round and
+                # the palm snaps back - the sheet in the docs worker's hand
+                # wobbled by up to 14 deg in a single frame at 27.70 s, and by
+                # 4-7 deg through the whole swing. The world orientation is what
+                # the eye reads, so that is what is authored, and the local
+                # track is whatever compensation it takes to hold it.
                 w = quat_conj(q)
                 if wrist_yaw_fn is not None:
                     w = quat_mul(w, quat_from_euler([0.0, wrist_yaw_fn(t), 0.0]))
@@ -1576,9 +2097,15 @@ class ArmRig:
         self.tracks.append({"tracks": [{"path": ["nodes", self.parts["elbow"],
                                                  "rotation"],
                                         "keys": ke, "interpolation": "LINEAR"}]})
+        # The wrist's local rotation is the inverse of the arm chain, so its own
+        # step is the *sum* of the shoulder's and the elbow's: bounding each of
+        # those does not bound this - and bounding it here would drag the palm
+        # round with the arm (see above). What is emitted is the palm's world
+        # orientation, which moves at the speed of the authored turn only.
         self.tracks.append({"tracks": [{"path": ["nodes", self.parts["wrist"],
                                                  "rotation"],
-                                        "keys": kw, "interpolation": "LINEAR"}]})
+                                        "keys": kw,
+                                        "interpolation": "LINEAR"}]})
         for name, keys in ((self.parts["jaw"][0], ja), (self.parts["jaw"][1], jb)):
             self.tracks.append({"tracks": [{"path": ["nodes", name, "translation"],
                                             "keys": keys,
@@ -1708,23 +2235,55 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             return MOD * (phi - math.floor(phi))
         return fn
     WORK = {k: [tuple(w) for w in wins] for k, wins in TIMINGS["work"].items()}
-    def gated(kind):
-        # The station's acting clock: module time inside a work window, standing
-        # still outside it. The windows come from timings.json - the film's beats
-        # and the plate's acting are one schedule.
-        wins = WORK[kind]
+    # THE ACTING CLOCK IS CONTINUOUS. It used to be gated: the module ran only
+    # inside a work window and stood still outside it, and because a window is
+    # shorter than the module the module was also played faster inside one
+    # (1.6x for the 5 s windows). Both faults are structural, not cosmetic: an
+    # arm froze in the middle of a move at every window edge and the same
+    # authored move was played at two speeds in two different windows.
+    #
+    # Now the module always advances. Inside a work window it advances at the
+    # module's own rate, so the authored moves play at the speed they were
+    # authored at; between windows it advances at HANDLING_RATE, which is what
+    # keeps the row alive - the bot keeps handling its props, slowly, instead of
+    # turning to stone. The rate changes over RATE_RAMP seconds, so no move is
+    # ever played at two speeds in two adjacent frames.
+    HANDLING_RATE = 0.62
+    RATE_RAMP = 0.75
+    CLOCK_HZ = 240
+    def _rate(kind, t):
+        w = 0.0
+        for a, b in WORK[kind]:
+            w = max(w, smoothstep(a - RATE_RAMP, a + RATE_RAMP, t)
+                       * (1.0 - smoothstep(b - RATE_RAMP, b + RATE_RAMP, t)))
+        return HANDLING_RATE + (1.0 - HANDLING_RATE) * w
+    def _clock_table(kind):
+        n = int(round(duration * CLOCK_HZ)) + 2
+        tab = [0.0]
+        for i in range(1, n):
+            t0, t1 = (i - 1) / CLOCK_HZ, i / CLOCK_HZ
+            tab.append(tab[-1] + _rate(kind, 0.5 * (t0 + t1)) * (t1 - t0))
+        return tab
+    _CTAB = {k: _clock_table(k) for k in PERIOD}
+    def _raw_clock(kind, t):
+        tab = _CTAB[kind]
+        x = max(0.0, t) * CLOCK_HZ
+        i = min(int(x), len(tab) - 2)
+        u = x - i
+        return tab[i] + (tab[i + 1] - tab[i]) * u
+    # One phase anchor per station: the module phase that must sit at a given
+    # plate time. docs is anchored at the hand-over (the page is taken from the
+    # rack sheet's own corner, so the module has to be at its top at 26.20 s);
+    # the others at the start of their first window, as before.
+    PHASE_AT = {"docs": 26.20, "code": 16.00, "media": 17.60, "net": 0.0}
+    _PHASE_OFF = {k: (-_raw_clock(k, PHASE_AT[k])) % MOD for k in PERIOD}
+    def acting_clock(kind):
         def fn(t):
-            m = 0.0
-            for a, b in wins:
-                if t >= b:
-                    m += MOD
-                elif t > a:
-                    m += MOD * (t - a) / (b - a)
-            return m % MOD
+            return (_raw_clock(kind, t) + _PHASE_OFF[kind]) % MOD
         return fn
     LCLK = {k: clock(PERIOD[k], PHASE[k], WOBBLE[k], WOBBLE_T[k])
             for k in PERIOD}
-    CLK = {k: gated(k) for k in PERIOD}
+    CLK = {k: acting_clock(k) for k in PERIOD}
     def wt(kind, fn):
         """A station function (module time) lifted onto the plate's clock."""
         c = CLK[kind]
@@ -1843,8 +2402,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     BODY, LOOK = {}, {}
     def emit_body(kind, fn):
         kr, kt = [], []
-        for i in range(STEPS // 2 + 1):
-            t = duration * i / float(STEPS // 2)
+        # Sampled at the frame rate. At 15 Hz a body turn that took two frames
+        # became a two-frame linear ramp with a corner at each end - which is
+        # how the integrations worker's 4 deg yaw step at 21.8 s read as a
+        # 16 mm teleport of its head and both shoulders.
+        for i in range(STEPS + 1):
+            t = duration * i / float(STEPS)
             bob, pitch, yaw_extra, roll = fn(t)
             kr.append([round(t, 4), {"euler": [round(pitch, 5),
                                                round(math.radians(yaws[kind]) + yaw_extra, 5),
@@ -1874,8 +2437,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return mp, my, mr
     def emit_head(kind, body_fn, look_fn):
         kr, kt = [], []
-        n = 120
-        n = STEPS // 2
+        n = STEPS
+        # A HEAD IS NOT A SERVO. The look target is a point, and a point can
+        # jump: the integrations worker's target hands over between a base
+        # direction and a cord's plug, and a direction that swings behind the
+        # head's own axis turns the yaw by 35 deg between two keys. The head
+        # therefore follows its target through a lag, and neither its speed nor
+        # its change of speed is free. The lag is also the life: a head that
+        # arrives a tenth of a second after the eyes is a head.
+        rows = []
         for i in range(n + 1):
             t = duration * i / float(n)
             bob, pitch, yaw_extra, roll = body_fn(t)
@@ -1892,10 +2462,26 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             rel = max(-0.85, min(0.85, rel))
             yaw = math.radians(yaws[kind]) + rel
             p_ang = max(-0.65, min(0.65, -math.atan2(d[1], horiz)))
+            rows.append((t, hp, yaw, p_ang))
+        # The two angles follow the target through the accel-limited follower,
+        # so a target that jumps is a turn that starts slowly and settles, not
+        # a trapezoid with a corner at each end.
+        yaw_s = follow_rate(unwrap_series([r[2] for r in rows]),
+                            HEAD_VMAX_YAW, HEAD_AMAX_YAW, HEAD_FOLLOW_K)
+        pit_s = follow_rate([r[3] for r in rows],
+                            HEAD_VMAX_PITCH, HEAD_AMAX_PITCH, HEAD_FOLLOW_K)
+        prev_e = None
+        for (t, hp, _yaw, _p), yaw_f, pit_f in zip(rows, yaw_s, pit_s):
             mp, my, mr = mime(kind, t)
-            kr.append([round(t, 4), {"euler": [round(p_ang + mp, 5),
-                                               round(yaw + my, 5),
-                                               round(mr, 5)]}])
+            _e = [pit_f + mp, yaw_f + my, mr]
+            # LINEAR between keys, so the three euler numbers have to be
+            # continuous: unwrap each against the previous frame.
+            if prev_e is not None:
+                _e = [_e[k] + 2.0 * math.pi * round((prev_e[k] - _e[k])
+                                                    / (2.0 * math.pi))
+                      for k in range(3)]
+            prev_e = _e
+            kr.append([round(t, 4), {"euler": [round(c, 5) for c in _e]}])
             kt.append([round(t, 4), [round(c, 5) for c in hp]])
         anim.append({"tracks": [{"path": ["nodes", f"head_{kind}", "rotation"],
                                  "keys": kr, "interpolation": "LINEAR"}]})
@@ -1905,8 +2491,20 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         """Roll the wrist so the fingers close across the object's thickness."""
         return math.radians(90.0)
     def idle(t, per, ph, amp=1.0):
-        return amp * (0.012 * math.sin(2 * math.pi * t / per + ph)
-                      + 0.006 * math.sin(2 * math.pi * t / (per * 0.43) + 1.7 * ph))
+        """A slow wobble, as a harmonic of the module so the loop is seamless.
+
+        The acting clock wraps at MOD every 8 s of module time. Any term that is
+        not periodic in MOD jumps at the wrap, and this one was not: its 11.7 s
+        and 5.0 s periods turned into an 11 mm step of the media worker's body
+        every time the clock came round - the largest single-frame body step in
+        the plate. The period is therefore snapped to a whole number of cycles
+        per module; only the phase is free, which is what desynchronises the
+        stations anyway.
+        """
+        k1 = max(1, int(round(MOD / per)))
+        k2 = max(2, int(round(k1 / 0.43)))
+        return amp * (0.012 * math.sin(2 * math.pi * k1 * t / MOD + ph)
+                      + 0.006 * math.sin(2 * math.pi * k2 * t / MOD + 1.7 * ph))
     docs_start = mark()
     def contact_under(parent, name, cx, cz, r):
         for k, (rr, cc) in enumerate(zip((r, r * 0.82, r * 0.64, r * 0.47, r * 0.30),
@@ -1971,20 +2569,30 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return math.radians(kf_c1(t, [
             (0.00, 60.0), (0.75, 60.0), (1.55, 74.0),
             (2.55, 74.0), (3.60, 88.0), (4.90, 88.0),
-            (5.95, 88.0), (6.65, 60.0), (8.00, 60.0)], duration=MOD))
+            (5.95, 88.0), (6.90, 60.0), (8.00, 60.0)], duration=MOD))
     def docs_centre(t):
         return kf_c1(t, [
             (0.00, C_RACK), (0.75, C_RACK), (1.55, C_HI),
             (2.55, C_HI), (3.60, C_DISP), (5.95, C_DISP),
-            (6.65, C_RACK), (8.00, C_RACK)], duration=MOD)
+            (6.90, C_RACK), (8.00, C_RACK)], duration=MOD)
     def docs_yaw_extra(t):
         return math.radians(-31.0) * (smoothstep(1.55, 2.55, t)
-                                      - smoothstep(5.95, 6.65, t))
+                                      - smoothstep(5.95, 6.90, t))
+    PAPER_LAG = 0.075
     def docs_pose(t):
-        """World centre and euler of the handled sheet at time t."""
+        """World centre and euler of the handled sheet at time t.
+
+        The sheet's angle trails its own travel by 75 ms: a held sheet turns
+        after the hand does, not with it. The hand is solved against this same
+        pose, so the grip stays exactly on the sheet's corner - the lag is in
+        the paper, not in the contact.
+        """
         c = docs_centre(t)
-        return docs_world(c), [docs_tilt(t),
-                               math.radians(DOCS_YAW) + docs_yaw_extra(t), 0.0]
+        tl = t - PAPER_LAG
+        if tl < 0.0:
+            tl += MOD
+        return docs_world(c), [docs_tilt(tl),
+                               math.radians(DOCS_YAW) + docs_yaw_extra(tl), 0.0]
     def sheet_point(t, g):
         c, e = docs_pose(t)
         off = euler_rot(e, g)
@@ -2033,21 +2641,30 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                       lambda f, t: in_rot_fn(f, CLK["docs"](t)), duration,
                       steps=STEPS, interp="LINEAR"))
     def docs_right(t):
-        if t >= 7.75:
-            a0 = in_corner(7.75)
-            b0 = sheet_point(7.90, G_R)
-            u = min(1.0, (t - 7.75) / 0.15)
+        if t >= 7.25:
+            # Back to the rack sheet. This was a 0.15 s blend - 11 cm of travel
+            # in four frames, a snap at the end of every module. It is now
+            # 0.73 s, and it starts while the hand is still on the second sheet.
+            a0 = in_corner(7.25)
+            b0 = sheet_point(7.98, G_R)
+            u = min(1.0, (t - 7.25) / 0.73)
             u = u * u * (3.0 - 2.0 * u)
             return [a0[i] + (b0[i] - a0[i]) * u for i in range(3)]
-        if t >= 4.70:
-            if t <= 4.90:
-                a0, b0 = REST_R, in_corner(4.90)
-                u = (t - 4.70) / 0.20
+        if t >= 4.55:
+            if t <= 4.95:
+                # The same fault at the other end, and a seam to go with it:
+                # the blend used to start from REST_R while the tap sequence
+                # left the hand 9 cm away, so the hand jumped on one frame at
+                # 4.55. It now starts where the tap left it.
+                a0, b0 = docs_tap(4.55), in_corner(4.95)
+                u = (t - 4.55) / 0.40
                 u = u * u * (3.0 - 2.0 * u)
                 return [a0[i] + (b0[i] - a0[i]) * u for i in range(3)]
             return in_corner(t)
         if t <= 2.10:
             return sheet_point(t, G_R)
+        return docs_tap(t)
+    def docs_tap(t):
         tap = tap_point(t)
         hover = [tap[0], tap[1] + 0.030, tap[2] - 0.010]
         press = [tap[0], tap[1] + 0.001, tap[2] - 0.002]
@@ -2078,7 +2695,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return 1.0
     def docs_load(t):
         """0..1: how much the arms are carrying, for the trunk to sag under."""
-        up = smoothstep(0.75, 1.55, t) - smoothstep(4.90, 6.65, t)
+        up = smoothstep(0.75, 1.55, t) - smoothstep(4.90, 6.90, t)
         return up
     def docs_body(t):
         load = docs_load(t)
@@ -2094,7 +2711,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         p = sheet_point(t, [0.0, 0.0, 0.0])
         return p
     BODY["docs"], LOOK["docs"] = wt("docs", docs_body), wtl("docs", docs_look)
-    HO_A, HO_GRIP, HO_REL, HO_B = 26.20, 26.70, 26.98, 28.05
+    HO_A, HO_GRIP, HO_REL, HO_B = 26.02, 26.70, 26.98, 28.05
     HO_SEAM = sheet_point(0.0, G_R)
     HO_PAGE = docs_world([PILE_X, PILE_TOP + 0.009, PILE_Z])
     HO_GRASP = docs_world([PILE_X + 0.015, PILE_TOP + 0.070, PILE_Z + 0.015])
@@ -2115,34 +2732,64 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     HO_STEP = [(HO_REL_P[k] - HO_GRASP[k]) for k in range(3)]
     def ho_off(f):
         return [HO_GRASP[k] + HO_STEP[k] * f for k in range(3)]
+    # THE HAND-OVER. It used to overshoot the release point by 55 % of the
+    # carry - 0.36 m past the palm, further than the arm can reach - and an
+    # unreachable target is what made the shoulder and elbow swing 140 deg in a
+    # single frame while the palm moved 9 mm. The path is now inside the arm's
+    # reach at every key, with a dip before the reach (anticipation), a touch
+    # down that settles under the page's weight, and a follow-through that
+    # relaxes inward instead of pushing further out.
     HO_KEYS = [
         (HO_A, list(HO_SEAM)),
-        (26.32, [HO_SEAM[0], HO_SEAM[1] + 0.035, HO_SEAM[2] - 0.025]),
-        (26.50, [HO_GRASP[0], HO_GRASP[1] + 0.030, HO_GRASP[2]]),
-        (26.60, list(HO_GRASP)),
-        (26.74, list(HO_GRASP)),
-        (26.80, ho_off(0.0625)),
-        (26.86, ho_off(0.25)),
-        (26.92, ho_off(0.5625)),
+        (26.12, [HO_SEAM[0], HO_SEAM[1] - 0.016, HO_SEAM[2] - 0.006]),
+        (26.28, [HO_SEAM[0] + 0.062, HO_SEAM[1] + 0.018, HO_SEAM[2] + 0.028]),
+        (26.45, [HO_GRASP[0] - 0.010, HO_GRASP[1] + 0.036, HO_GRASP[2] - 0.008]),
+        (26.58, list(HO_GRASP)),
+        (26.68, [HO_GRASP[0], HO_GRASP[1] - 0.004, HO_GRASP[2]]),
+        (26.75, [HO_GRASP[0], HO_GRASP[1] + 0.012, HO_GRASP[2]]),
+        (26.87, ho_off(0.58)),
         (HO_REL, list(HO_REL_P)),
-        (27.04, ho_off(1.30)),
-        (27.35, ho_off(1.55)),
-        (HO_B, list(HO_SEAM)),
+        (27.08, [HO_REL_P[0] + 0.014, HO_REL_P[1] - 0.034,
+                 HO_REL_P[2] - 0.012]),
+        (27.34, [HO_REL_P[0] - 0.006, HO_REL_P[1] - 0.058,
+                 HO_REL_P[2] - 0.030]),
+        (27.70, list(REST_R)),
+        (HO_B, list(REST_R)),
     ]
-    HO_GRIP_KEYS = [(HO_A, 0.0), (26.58, 0.0), (26.70, 1.0), (26.94, 1.0),
-                    (27.04, 0.0), (HO_B, 0.0)]
+    HO_GRIP_KEYS = [(HO_A, 0.0), (26.60, 0.0), (26.72, 1.0), (26.96, 1.0),
+                    (27.08, 0.0), (HO_B, 0.0)]
     def ho_target(t):
-        """The documents worker's right hand, plate time, for the hand-over."""
+        """The documents worker's right hand, plate time, for the hand-over.
+
+        It joins the module's own path at both ends instead of cutting to it:
+        the module phase at 26.20 s is anchored to the rack sheet, but by
+        28.05 s the clock has moved on, so the last stretch is a blend back
+        into whatever the station is doing then. No seam, whatever the clock.
+        """
+        mod = docs_right(CLK["docs"](t))
         if t <= HO_A or t >= HO_B:
-            return docs_right(CLK["docs"](t))
-        return kf_c1(t, HO_KEYS, loop=False)
+            return mod
+        p = kf_c1(t, HO_KEYS, loop=False)
+        # Blend IN from the module at the start and OUT to it at the end: the
+        # two factors multiply. Taking their max hands the whole middle of the
+        # hand-over back to the module, which is how the reach to the pile
+        # disappeared while the page was still thrown.
+        w = smoothstep(HO_A, HO_A + 0.32, t) * (1.0 - smoothstep(HO_B - 0.40,
+                                                                HO_B, t))
+        return [p[i] + (mod[i] - p[i]) * (1.0 - w) for i in range(3)]
     def ho_grip(t):
         if t <= HO_A or t >= HO_B:
             return docs_grip_r(CLK["docs"](t))
         return kf_c1(t, HO_GRIP_KEYS, loop=False)
-    rig_docs_r.run(ho_target, wt("docs", docs_body), ho_grip, WRIST_ACROSS)
+    # THE WRIST TURNS WITH THE SHEET. A constant roll carried every sheet like a
+    # tray: the sheet turned -31 deg to be read and the hand holding its corner
+    # did not. The palm now follows the sheet it holds, so the grip stays put
+    # relative to the paper and the hand reads as holding it, not balancing it.
+    def docs_wrist(t):
+        return math.radians(90.0) + 0.92 * docs_yaw_extra(t)
+    rig_docs_r.run(ho_target, wt("docs", docs_body), ho_grip, docs_wrist)
     rig_docs_l.run(wt("docs", docs_left), wt("docs", docs_body),
-                   wt("docs", docs_grip_l), WRIST_ACROSS)
+                   wt("docs", docs_grip_l), docs_wrist)
     if os.environ.get("DOCSDEBUG"):
         _pile = [PLACED["docs"][i] + rot_y([PILE_X, PILE_TOP + 0.009, PILE_Z],
                                            yaws["docs"])[i] for i in range(3)]
@@ -2373,8 +3020,11 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     BODY["code"], LOOK["code"] = wt("code", code_body), wtl("code", code_look)
     rig_code_r = ArmRig("code", bases["code"], CODE_YAW, 1, duration, steps=STEPS)
     rig_code_l = ArmRig("code", bases["code"], CODE_YAW, -1, duration, steps=STEPS)
+    def code_wrist(t):
+        # the palm rolls a few degrees into each key press and out of it
+        return math.radians(90.0) + 0.16 * press(t) - 0.05
     rig_code_r.run(wt("code", code_right), wt("code", code_body),
-                   wt("code", code_grip_r))
+                   wt("code", code_grip_r), code_wrist)
     rig_code_l.run(wt("code", code_left), wt("code", code_body),
                    wt("code", code_grip_l))
     nodes.append(rig_code_r.node)
@@ -2549,19 +3199,34 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                       lambda f, t: pen_pos(f, CLK["media"](t)), duration,
                       steps=STEPS, interp="LINEAR"))
     def bar_down(t):
-        return kf(t, [(0.00, 0.0), (5.10, 0.0), (5.24, 0.55, "in"),
-                      (5.40, 1.04, "out3"), (5.50, 0.99),
-                      (5.78, 1.00), (6.05, 0.0, "out"), (8.00, 0.0)])
+        # The cut is a firm press, not a flick: at 0.16 s the handle covered its
+        # 85 mm in five frames and the hand peaked at 0.93 m/s against a
+        # neighbourhood of 0.12 - the loudest single-frame hand speed left in
+        # the plate, and the one the probe kept reporting. Spread over 0.48 s
+        # the blade still comes down decisively and the hand no longer spikes.
+        return kf(t, [(0.00, 0.0), (4.98, 0.0), (5.14, 0.55, "in"),
+                      (5.46, 1.04, "out3"), (5.58, 0.99),
+                      (5.82, 1.00), (6.10, 0.0, "out"), (8.00, 0.0)])
     def bar_test(t):
-        """0..1: the two shallow presses before the cut."""
+        """0..1: the two shallow presses before the cut.
+
+        A raised cosine, not a parabola: a parabola that is cut off at its
+        window ends at zero with a non-zero slope, so the blade started and
+        stopped inside a single frame - the hand jumped from 0.003 m/s to
+        0.56 m/s between two frames. A cosine arrives and leaves at rest.
+        """
         v = 0.0
         for tc in (1.70, 3.50):
             d = abs(t - tc)
             if d < 0.34:
-                v = max(v, 0.22 * (1.0 - (d / 0.34) ** 2))
+                v = max(v, 0.11 * (1.0 + math.cos(math.pi * d / 0.34)))
         return v
     def bar_total(t):
-        return min(1.0, bar_down(t) + bar_test(t))
+        # NOT CLIPPED AT 1.0. The handle's press overshoots to 1.04 and settles
+        # back - that overshoot is the follow-through - and clamping it cut the
+        # move off at the top, so the hand arrived and stopped dead inside a
+        # frame. The clamp only guards against the two gestures summing.
+        return min(1.12, bar_down(t) + bar_test(t))
     BAR_TOP, BAR_THROW = 0.252, 0.082
     def bar_pos(f, t):
         d = bar_total(t)
@@ -2641,10 +3306,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     BODY["media"], LOOK["media"] = wt("media", media_body), wtl("media", media_look)
     rig_media_r = ArmRig("media", bases["media"], MEDIA_YAW, 1, duration, steps=STEPS)
     rig_media_l = ArmRig("media", bases["media"], MEDIA_YAW, -1, duration, steps=STEPS)
+    def media_wrist_r(t):
+        return math.radians(90.0) + 0.34 * bar_total(t)
+    def media_wrist_l(t):
+        p = tip_at(t)
+        return math.radians(90.0) + 2.4 * (p[0] - p[1])
     rig_media_r.run(wt("media", media_right), wt("media", media_body),
-                    wt("media", media_grip_r), WRIST_ACROSS)
+                    wt("media", media_grip_r), media_wrist_r)
     rig_media_l.run(wt("media", media_left), wt("media", media_body),
-                    wt("media", media_grip_l), WRIST_ACROSS)
+                    wt("media", media_grip_l), media_wrist_l)
     nodes.append(rig_media_r.node)
     nodes.append(rig_media_l.node)
     anim.extend(rig_media_r.tracks)
@@ -2689,6 +3359,63 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         (1, [0.155, 0.118, 0.225], [0.185, 0.070, 0.225], 1, 19.15, 19.90),
         (-1, [-0.155, 0.118, 0.225], [-0.185, 0.070, 0.225], 3, 23.45, 24.20),
     ]
+    # THE BOARD IS WORKED, NOT WATCHED. Before the first plug is pulled the
+    # integrations worker has a service round: it lifts a hand, crosses to a
+    # socket, presses it twice and comes back. Without it the station stood
+    # still for the first sixteen seconds of the plate - the longest freeze in
+    # the row - while the film played its opening over it.
+    NET_SERVICE = [
+        (1, 1, 1.50), (-1, 2, 3.30), (1, 3, 5.10), (-1, 0, 6.90),
+        (1, 0, 8.70), (-1, 3, 10.50), (1, 2, 12.30), (-1, 1, 14.10),
+        (1, 1, 20.95), (-1, 0, 25.00), (1, 1, 26.90), (-1, 2, 28.80),
+        (1, 3, 30.70),
+    ]
+    NET_SRV_LEN = 1.75
+    def net_service(u, port, side):
+        """Local hand point during one service press, u in seconds from its start."""
+        px = NET_PORT_X[port]
+        rest = REST_NET[side]
+        over = [px, NET_PLUG_Y + NET_PALM_UP + 0.034, NET_PORT_Z]
+        press = [px, NET_PLUG_Y + NET_PALM_UP - 0.009, NET_PORT_Z]
+        lift = [px, NET_PLUG_Y + NET_PALM_UP + 0.017, NET_PORT_Z]
+        keys = [(0.00, rest),
+                (0.18, [rest[0] + (px - rest[0]) * 0.10, rest[1] + 0.013,
+                        rest[2] + 0.002]),
+                (0.40, over), (0.58, press), (0.72, lift),
+                (0.90, press), (1.04, over),
+                (1.24, [rest[0] + (px - rest[0]) * 0.30, rest[1] + 0.028,
+                        rest[2] + 0.003]),
+                (1.54, [rest[0], rest[1] + 0.004, rest[2]]),
+                (NET_SRV_LEN, rest)]
+        return kf_c1(max(0.0, min(NET_SRV_LEN, u)), keys, loop=False)
+    def _srv_env(d):
+        """0 -> 1 -> 0 across one service gesture, with no corner at either end.
+
+        The old shape was sin(pi*d/L)**0.55, whose slope at d=0 is infinite: the
+        body's lean and the head's look both started on a discontinuity.
+        """
+        if d <= 0.0 or d >= NET_SRV_LEN:
+            return 0.0
+        return (smoothstep(0.0, 0.32, d)
+                * (1.0 - smoothstep(NET_SRV_LEN - 0.32, NET_SRV_LEN, d)))
+    def net_service_env(t):
+        """How far into a service press the worker is, and which way it leans.
+
+        The lean follows the hand that is working, so it is the *weighted mean*
+        of the gestures in flight and not the sign of whichever is largest: an
+        argmax flips the sign inside one frame when one gesture hands over to
+        the next, which yawed the whole body 4 deg in a frame at 21.8 s and
+        moved the head and both shoulders 16 mm.
+        """
+        w_sum, s_sum = 0.0, 0.0
+        for (sd, _port, t0) in NET_SERVICE:
+            w = _srv_env(t - t0)
+            if w > 0.0:
+                w_sum += w
+                s_sum += w * sd
+        if w_sum <= 1e-9:
+            return 0.0, 0.0
+        return min(1.0, w_sum), s_sum / w_sum
     def net_port_pos(i):
         return [NET_PORT_X[i], NET_PLUG_Y, NET_PORT_Z]
     def cord_plug(ci, t):
@@ -2729,7 +3456,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         a, b = pts[j], pts[j + 1]
         L = math.dist(a, b)
         mid = [(a[k] + b[k]) * 0.5 for k in range(3)]
-        return mid, quat_from_y([b[k] - a[k] for k in range(3)]), max(1e-4, L)
+        return mid, quat_aim_y([b[k] - a[k] for k in range(3)]), max(1e-4, L)
     for _ci in range(len(NET_CORDS)):
         _side, _anch, _park, _pi, _take, _seat = NET_CORDS[_ci]
         _plug = {"type": "node", "name": f"netPlug{_ci}",
@@ -2769,10 +3496,19 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     nodes.append(net)
     def net_port_lum(i):
         """A socket comes on when its plug is seated, and stays on: the panel
-        records what the bot has connected, the way the stars do."""
+        records what the bot has connected, the way the stars do. A service
+        press flashes it twice, so the gesture has a result on screen."""
         _t0 = [c[5] for c in NET_CORDS if c[3] == i][0]
+        _press = [(t0, sd) for (sd, port, t0) in NET_SERVICE if port == i]
         def fn(f, t):
-            return 0.07 + 0.85 * smoothstep(_t0 - 0.04, _t0 + 0.16, t)
+            v = 0.07 + 0.85 * smoothstep(_t0 - 0.04, _t0 + 0.16, t)
+            for (t0, _sd) in _press:
+                for u in (0.58, 0.90):
+                    d = t - (t0 + u)
+                    if -0.03 < d < 0.55:
+                        v += 0.55 * math.exp(-max(0.0, d) / 0.22) * smoothstep(
+                            -0.03, 0.03, d)
+            return v
         return fn
     NET_SEAT = [c[5] for c in NET_CORDS]
     NET_STAR = (2, 0, 4, 6)
@@ -2797,12 +3533,18 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         for (_side, _anch, _park, _pi, take, seat) in NET_CORDS:
             live = max(live, smoothstep(take - 0.45, take - 0.05, t)
                        * (1.0 - smoothstep(seat + 0.05, seat + 0.55, t)))
+        # The body follows the hand that is working: it leans a degree and a
+        # half toward the socket being pressed and settles back. Without it the
+        # station's only motion between gestures was a 0.4 mm breath, which is
+        # a tenth of a pixel - the bot read as a statue with moving arms.
+        srv, sgn = net_service_env(t)
         bob = (0.010 * math.sin(2 * math.pi * t / 12.9 + 1.9) - 0.016 * live
-               + idle(t, 8.3, 3.9))
-        pitch = 0.07 * live
-        yaw = math.radians(3.0) * live
+               + idle(t, 8.3, 3.9)
+               + 0.004 * math.sin(2 * math.pi * t / 3.4 + 0.7) - 0.011 * srv)
+        pitch = 0.07 * live + 0.030 * srv
+        yaw = math.radians(3.0) * live + math.radians(2.2) * srv * sgn
         roll = (0.012 * math.sin(2 * math.pi * t / 15.1 + 0.9)
-                + 0.6 * idle(t, 8.3, 3.9))
+                + 0.6 * idle(t, 8.3, 3.9) + 0.020 * srv * sgn)
         return bob, pitch, yaw, roll
     def arc_path(side, p_from, p_to, t_from, t_to, n=4, bulge=0.05):
         sh = net_shoulder(side, net_body(0.5 * (t_from + t_to)))
@@ -2836,6 +3578,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         keys = [(0.0, rest)]
         def up(p):
             return [p[0], p[1] + NET_PALM_UP, p[2]]
+        for (sd, port, t0) in NET_SERVICE:
+            if sd != side:
+                continue
+            for u in (0.00, 0.18, 0.40, 0.58, 0.72, 0.90, 1.04, 1.24,
+                      1.54, NET_SRV_LEN):
+                keys.append((t0 + u, net_world(net_service(u, port, side))))
         for ci, (sd, _anch, _park, _pi, take, seat) in enumerate(NET_CORDS):
             if sd != side:
                 continue
@@ -2863,6 +3611,27 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def net_target_hand(t):
         base = [NET_X - 0.05, BENCH_TOP + 0.62, 0.10 + 0.55]
         origin = [bases["net"][0], bases["net"][1] + HEAD_Y, bases["net"][2]]
+        # A service press is looked at: the head turns down onto the socket the
+        # hand is working, which is most of what makes the gesture read as work
+        # rather than as an arm waving at a board. Two gestures in flight are
+        # blended as points, not picked between: returning the first match made
+        # the look jump from one socket to the other inside a frame.
+        acc, w_sum = [0.0, 0.0, 0.0], 0.0
+        for (sd, port, t0) in NET_SERVICE:
+            d = t - t0
+            if -0.22 < d < NET_SRV_LEN + 0.30:
+                w = (smoothstep(-0.22, 0.16, d)
+                     * (1.0 - smoothstep(NET_SRV_LEN - 0.30, NET_SRV_LEN + 0.30,
+                                         d)))
+                if w > 0.0:
+                    p = net_world([NET_PORT_X[port], NET_PLUG_Y + 0.030,
+                                   NET_PORT_Z])
+                    for k in range(3):
+                        acc[k] += p[k] * w
+                    w_sum += w
+        if w_sum > 0.0:
+            p = [acc[k] / w_sum for k in range(3)]
+            return blend_dir(base, p, 0.92 * min(1.0, w_sum), origin)
         for ci, (side, _anch, _park, _pi, take, seat) in enumerate(NET_CORDS):
             if take - 0.45 <= t <= seat + 0.45:
                 p = blend_dir(base, net_world(cord_plug(ci, t)),
@@ -3259,6 +4028,18 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             (20.15, SWEEP_R),
             (20.50, (-0.68, 0.24, -0.38)),
             (21.10, REST),
+            # THE HERO IS NOT A STATUE WHILE HE WAITS. Between the last card he
+            # collects and the page he is handed there are 4.8 s in which the
+            # hands used to hold one exact pose: the longest still stretch in
+            # the film, and it sits under the whole s5 beat. He now re-grips
+            # twice and comes up off the pose before the page arrives, which is
+            # also the anticipation the hand-over never had.
+            (21.80, (-0.700, 0.150, -0.400)),
+            (22.20, (-0.706, 0.140, -0.410)),
+            (22.95, (-0.730, 0.035, -0.490)),
+            (23.35, (-0.742, 0.062, -0.468)),
+            (24.05, (-0.735, 0.050, -0.478)),
+            (24.85, (-0.752, 0.085, -0.460)),
             (25.90, REST),
             (26.60, (-0.66, 0.16, -0.40)),
             (27.60, (-0.95, 0.32, -0.70)), (29.70, (-0.93, 0.30, -0.72)),
@@ -3287,9 +4068,24 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
              (19.95, (-0.62, -0.40, -0.26)),
              (20.40, (-0.66, -0.30, -0.34)),
              (21.10, REST),
+             (22.40, (-0.742, -0.040, -0.487)),
+             (23.15, (-0.706, -0.075, -0.470)),
+             (23.90, (-0.735, -0.025, -0.492)),
+             (24.60, (-0.728, -0.038, -0.486)),
              (25.90, REST),
              (26.60, (-0.66, -0.16, -0.40)),
-             (27.20, (-0.95, -0.32, -0.70)), (29.60, (-0.93, -0.30, -0.72)),
+             # THE HAND ARRIVES WITH THE SHEET. It used to be parked in the
+             # receiving pose at 27.20 s and wait a full second while the sheet
+             # glided across the row, then stop dead when the sheet touched it.
+             # Now it reaches as the sheet comes, arrives four frames before it
+             # lands (28.22), and gives 2.5 cm as it takes the weight, so the
+             # arrival is absorbed over six frames by the hand instead of
+             # stopping the sheet on one.
+             (27.60, (-0.86, -0.25, -0.61)),
+             (28.10, (-0.945, -0.315, -0.695)),
+             (28.36, (-0.985, -0.335, -0.712)),
+             (28.74, (-0.930, -0.300, -0.720)),
+             (29.60, (-0.93, -0.30, -0.72)),
              (30.90, (-1.42, -0.80, -1.35)),
              (31.30, (-1.02, -0.34, -0.88)),
              (32.10, REST), (40.00, REST)],
@@ -3315,27 +4111,56 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return -1 if PLACED[station][0] < LAY["assist"]["pos"][0] else 1
     S4_RECV = {sd: tuple(v) for sd, v in LAY["s4_recv"].items()}
     S4_LIFT = {sd: tuple(v) for sd, v in LAY["s4_lift"].items()}
+    # THE TWO HANDS RECEIVE THREE CARDS IN 1.8 s, and two of them arrive 0.5 s
+    # apart. Keying every event independently put a "back to the waiting pose"
+    # key 0.01 s before the next card's catch key, and the hand covered 26 cm in
+    # a single frame - the portrait cut's worst teleport, at 18.57 s. The keys
+    # are one monotone schedule with a minimum gap now, and a card that arrives
+    # while the hand is still holding the previous one makes the hand dip and
+    # come back rather than flick out and in.
     for _side in (-1, 1):
-        _ev = [(l, r) for (k, st, a, l, r, g) in S4_PLAN
+        _ev = [(l, r, g) for (k, st, a, l, r, g) in S4_PLAN
                if s4_side(st) == _side]
         _keys = [k for k in A_POSE[_side] if not (15.30 <= k[0] <= 21.20)]
         _rest = tuple(REST)
         _recv = tuple(S4_RECV[_side])
         _lift = tuple(S4_LIFT[_side])
-        _add = [(15.60,) + _rest]
-        for _i, (_l, _r) in enumerate(_ev):
-            if _i == 0:
-                _add += [(_l - 0.55,) + _rest, (_l - 0.30,) + _recv]
+        _dip = tuple(0.25 * _recv[k] + 0.75 * _lift[k] for k in range(3))
+        _add, _last = [(15.60,) + _rest], [15.60]
+
+        def _push(t, pose, force=False):
+            if t - _last[0] < 0.12:
+                if not force:
+                    return
+                t = _last[0] + 0.12
+            _add.append((t,) + pose)
+            _last[0] = t
+        for _i, (_l, _r, _g) in enumerate(_ev):
+            if _l - _last[0] > 0.85:
+                _push(_l - 0.30, _recv)
             else:
-                _add += [(_l - 0.12,) + _recv]
-            _add += [(_l + 0.10,) + _recv, (_r,) + _lift, (_r + 0.06,) + _lift]
-        _add += [(_ev[-1][1] + 0.55,) + _rest, (21.10,) + _rest]
+                _push(_last[0] + 0.14, _dip)
+            _push(_l + 0.06, _lift, True)
+            _push(min(_g, _l + 0.30), _lift)
+        _push(_ev[-1][2] + 0.45, _rest, True)
+        _push(21.10, _rest)
         A_POSE[_side] = sorted(_keys + _add, key=lambda k: k[0])
-    S4_HEAD = [(S4_PLAN[0][2] - 0.05, 0.02, 0.26 * s4_side(S4_PLAN[0][1]))]
-    for _kind, _st, _launch, _land, _rel, _gone in S4_PLAN:
+    # The head watches the cards arrive. Two cards half a second apart are one
+    # look, not two: keyed separately they turned the head 24 deg in three
+    # frames at 18.70 s.
+    _groups = []
+    for (_k, _st, _launch, _land, _rel, _gone) in S4_PLAN:
         _sd = s4_side(_st)
-        S4_HEAD += [(_land + 0.04, 0.22, 0.18 * _sd),
-                    (_rel + 0.05, -0.18, 0.06 * _sd)]
+        if _groups and _land - _groups[-1][0] < 0.60:
+            _groups[-1][1].append((_land, _rel, _sd))
+        else:
+            _groups.append([_land, [(_land, _rel, _sd)]])
+    S4_HEAD = [(S4_PLAN[0][2] - 0.22, 0.02, 0.20 * s4_side(S4_PLAN[0][1]))]
+    for _land0, _evs in _groups:
+        _sdm = sum(e[2] for e in _evs) / float(len(_evs))
+        _relm = max(e[1] for e in _evs)
+        S4_HEAD += [(_land0 + 0.10, 0.20, 0.16 * _sdm),
+                    (_relm + 0.10, -0.14, 0.04 * _sdm)]
     S4_HEAD += [(20.10, 0.00, 0.00)]
     TAKE = tuple((land + 0.02, s4_side(st))
                  for (kind, st, launch, land, rel, gone) in S4_PLAN)
@@ -3379,7 +4204,16 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                  (12.30, 0.18, -0.20), (13.20, 0.12, -0.16),
                  (14.00, 0.00, -0.06), (14.60, -0.02, 0.00),
                  *S4_HEAD,
-                 (21.90, 0.02, 0.00), (25.60, 0.02, 0.00),
+                 # The wait has a look in it: up to the core, across to the
+                 # documents worker who is bringing the page, then front. A
+                 # head that holds one angle for 3.7 s is the thing that made
+                 # the hero read as switched off in the middle of the film.
+                 (21.90, 0.02, 0.00),
+                 (22.55, 0.10, 0.17), (23.05, 0.06, 0.21),
+                 (23.66, 0.00, 0.05),
+                 (24.30, 0.06, -0.19), (24.86, 0.04, -0.13),
+                 (25.36, -0.06, 0.02),
+                 (25.60, 0.02, 0.00),
                  (26.40, -0.16, 0.00), (27.40, -0.18, 0.00),
                  (29.00, -0.10, 0.00), (29.30, -0.22, 0.00),
                  (30.20, -0.12, 0.00), (31.60, -0.04, 0.00),
@@ -3387,7 +4221,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     HEAD_ROLL = [(0.00, 0.0), (3.06, 0.0), (3.32, 0.055), (3.62, 0.02),
                  (3.92, 0.0), (6.32, 0.0), (6.56, -0.045), (6.80, 0.0),
                  (7.10, 0.0), (40.00, 0.0)]
-    def head_pose(t):
+    def head_pose_raw(t):
         """(pitch, yaw, roll) of the hero's head at time t, drag included."""
         tl = max(0.0, t - 0.10)
         p = kf_c1(tl, [(k[0], k[1]) for k in HEAD_KEYS], loop=False)
@@ -3396,6 +4230,33 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         for t0, sd in TAKE:
             r += (-0.075 if sd == 1 else 0.075) * take_env(tl - t0 - 2 / 30.0)
         return p, y, r
+    # The hero's head obeys the same rule as the stations': the keyed poses are
+    # a target, and the head reaches them through the accel-limited follower, so
+    # a glance cannot start or stop inside a frame. Its keys are spaced 0.1 s
+    # apart where two cards arrive together, which used to turn the head 24 deg
+    # in three frames at 18.70 s. The table is built once and sampled linearly,
+    # so bead_pt() and the emitted track agree frame for frame.
+    _head_tab = []
+    def _head_build():
+        n = STEPS
+        raw = [head_pose_raw(duration * i / float(n)) for i in range(n + 1)]
+        return list(zip(
+            follow_rate([r[0] for r in raw], HEAD_VMAX_PITCH,
+                        HEAD_AMAX_PITCH, HEAD_FOLLOW_K),
+            follow_rate(unwrap_series([r[1] for r in raw]), HEAD_VMAX_YAW,
+                        HEAD_AMAX_YAW, HEAD_FOLLOW_K),
+            follow_rate([r[2] for r in raw], HEAD_VMAX_YAW, HEAD_AMAX_YAW,
+                        HEAD_FOLLOW_K)))
+    def head_pose(t):
+        if not _head_tab:
+            _head_tab.extend(_head_build())
+        n = STEPS
+        x = max(0.0, min(float(n), t * n / duration))
+        i = min(n - 1, int(x))
+        u = x - i
+        a, b = _head_tab[i], _head_tab[i + 1]
+        return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u,
+                a[2] + (b[2] - a[2]) * u)
     HEAD_ORIGIN = [LAY["assist"]["pos"][0],
                    BENCH_TOP + HEAD_Y * LAY["assist"]["scale"],
                    LAY["assist"]["pos"][2]]
@@ -3404,11 +4265,37 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         p, y, r = head_pose(t)
         v = euler_rot([p, y, r], [0.0, 0.252 * LAY["assist"]["scale"], 0.0])
         return [HEAD_ORIGIN[i] + v[i] for i in range(3)]
-    def a_hand(t, side):
-        """World position of the assistant's hand, from the same keys the arm
-        node is animated with. A prop that is meant to sit in the hand is keyed
-        to this, so it cannot drift off the palm - the same rule the stations
-        follow with their solved rigs."""
+    # THE HERO'S HANDS ARE NEVER STATUES. His arms are keyed poses, not solved
+    # targets, so they never went through enliven(): his right hand held one
+    # pose for 7.4 s at the start of the plate and for another 5.5 s from 10.1,
+    # and his left for 4 s. A hand that is waiting is not a hand that is off: it
+    # lifts a few millimetres, shifts and settles. The overlay goes on the pose,
+    # so the palm and everything it carries (the report, the page) move with it
+    # and no contact is broken. The windows are authored, not inferred, so a
+    # gesture can never land inside a take.
+    HERO_LIFE = {
+        1: [(1.20, 1), (3.40, -1), (5.60, 1), (7.00, -1),
+            (11.30, 1), (12.70, -1), (14.20, 1)],
+        -1: [(6.80, -1), (8.20, 1), (14.95, -1), (21.60, 1)],
+    }
+    LIFE_LEN = 0.70
+    def hero_life(t, side):
+        dp = dy = de = 0.0
+        for (t0, sd) in HERO_LIFE.get(side, ()):
+            u = (t - t0) / LIFE_LEN
+            if 0.0 < u < 1.0:
+                w = math.sin(math.pi * u) ** 2
+                dp += 0.042 * w
+                dy += 0.026 * sd * w
+                de -= 0.030 * w
+        ph = 0.7 if side > 0 else 2.3
+        dp += 0.0045 * math.sin(2 * math.pi * t / 5.3 + ph)
+        dy += 0.0035 * math.sin(2 * math.pi * t / 7.1 + 1.7 * ph)
+        return dp, dy, de
+    def a_pose(t, side):
+        """The hero's hand pose at t: the authored keys, the take pulse and the
+        waiting hand's life. Everything that needs the hand goes through here,
+        so the arm, the palm and the props it carries cannot disagree."""
         keys = A_POSE[side]
         p_ = kf_c1(t, [(k[0], k[1]) for k in keys], loop=False)
         y_ = kf_c1(t, [(k[0], k[2]) for k in keys], loop=False)
@@ -3416,6 +4303,14 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         tk, ts = take(t, side)
         p_ -= TAKE_SHOULDER * ts
         e_ -= TAKE_ELBOW * tk
+        lp, ly, le = hero_life(t, side)
+        return p_ + lp, y_ + ly, e_ + le
+    def a_hand(t, side):
+        """World position of the assistant's hand, from the same pose the arm
+        node is animated with. A prop that is meant to sit in the hand is keyed
+        to this, so it cannot drift off the palm - the same rule the stations
+        follow with their solved rigs."""
+        p_, y_, e_ = a_pose(t, side)
         sh = [SHOULDER[0] * side, SHOULDER[1], SHOULDER[2]]
         d_up = euler_rot([p_, y_, 0.0], upper_arm_vec(side))
         elb = [sh[i] + d_up[i] for i in range(3)]
@@ -3531,13 +4426,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
              + s * s * s * ez)
         return s, y, z
     def a_solve(t, side):
-        keys = A_POSE[side]
-        pitch = kf_c1(t, [(k[0], k[1]) for k in keys], loop=False)
-        yaw = kf_c1(t, [(k[0], k[2]) for k in keys], loop=False)
-        elb = kf_c1(t, [(k[0], k[3]) for k in keys], loop=False)
-        tk, ts = take(t, side)
-        pitch -= TAKE_SHOULDER * ts
-        elb -= TAKE_ELBOW * tk
+        pitch, yaw, elb = a_pose(t, side)
         qa = quat_mul(quat_from_euler([pitch, yaw, 0.0]),
                       quat_from_euler([elb, 0.0, 0.0]))
         up = kf_c1(t, WRIST_UP[side], loop=False)
@@ -3547,8 +4436,11 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         if abs(roll) > 1e-9:
             qt = quat_mul(qt, quat_from_euler([0.0, roll, 0.0]))
         wq = quat_mul(quat_conj(qa), qt)
-        if wq[3] < 0.0:
-            wq = [-c for c in wq]
+        # Do NOT force wq[3] >= 0 here. That normalisation picks the short way
+        # round, so the moment the needed twist passes 180 deg the axis flips
+        # sign and a fractional twist (wq^w) jumps by 2*pi*w - the hand turned
+        # over 97 deg in one frame at 31.2 s. wq is continuous in t as it is;
+        # taking the long way round is continuous too, and it is slow.
         ang = 2.0 * math.acos(max(-1.0, min(1.0, wq[3])))
         w = kf_c1(t, WRIST_AIM[side], loop=False)
         if ang > 1e-6:
@@ -3591,7 +4483,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         anim.append({"tracks": [{"path": ["nodes", parts["elbow"], "rotation"],
                                  "keys": ke, "interpolation": "LINEAR"}]})
         anim.append({"tracks": [{"path": ["nodes", parts["wrist"], "rotation"],
-                                 "keys": kw, "interpolation": "LINEAR"}]})
+                                 "keys": limit_rot(kw, MAX_HEAD_STEP),
+                                 "interpolation": "LINEAR"}]})
     GRIP_EVENTS = tuple(
         (land + 0.02, s4_side(st), 0.10, rel - land - 0.19, 0.14)
         for (kind, st, launch, land, rel, gone) in S4_PLAN) + (
@@ -3636,11 +4529,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         """World position of the hero's elbow - the near end of the forearm.
         The clearance needs it: a sheet held at the wrist is 0.04 m from a limb
         37 mm in radius that the palm's own box does not cover."""
-        keys = A_POSE[side]
-        p_ = kf_c1(t, [(k[0], k[1]) for k in keys], loop=False)
-        y_ = kf_c1(t, [(k[0], k[2]) for k in keys], loop=False)
-        tk, ts = take(t, side)
-        p_ -= TAKE_SHOULDER * ts
+        p_, y_, _e = a_pose(t, side)
         sh = [SHOULDER[0] * side, SHOULDER[1], SHOULDER[2]]
         d_up = euler_rot([p_, y_, 0.0], upper_arm_vec(side))
         elb = [sh[i] + d_up[i] for i in range(3)]
@@ -3712,9 +4601,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         eye = cam_at(t)
         f = norm([CAM["target"][k] - eye[k] for k in range(3)])
         near = 0.0
+        # The ramp is the width of the approach: a prop that crosses the hand's
+        # box in two frames turns the push on in two frames.
+        _hi = 0.15
         for sd in sides:
             for c, hh, hq in hero_hand_boxes(t, sd):
-                near = max(near, 1.0 - smoothstep(0.03, 0.15,
+                near = max(near, 1.0 - smoothstep(0.03, _hi,
                                                   _box_gap(p, half, q, c, hh, hq)))
         if near <= 0.0:
             return p
@@ -4166,7 +5058,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     _C1 = [_P0[k] + 0.30 * (_P3[k] - _P0[k]) + (0.120 if k == 1 else 0.0)
            + (0.5 * _CX if k == 0 else 0.0) + (0.5 * _CZy if k == 2 else 0.0)
            for k in range(3)]
-    _C2 = [_P0[k] + 0.82 * (_P3[k] - _P0[k]) + (0.045 if k == 1 else 0.0)
+    _C2 = [_P0[k] + 0.95 * (_P3[k] - _P0[k]) + (0.022 if k == 1 else 0.0)
            + (_CX if k == 0 else 0.0) + (_CZy if k == 2 else 0.0)
            for k in range(3)]
     kp, kr, ks, k_s6s = [], [], [], []
@@ -4179,7 +5071,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         elif t <= S6_THROW:
             p = [docs_hand(t)[k] + S6_HAND_OFF[k] for k in range(3)]
             u = (t - S6_GRIP) / (S6_THROW - S6_GRIP)
-            tilt = 8.0 + (0.62 - 8.0) * s6_ease(min(1.0, u * 1.45))
+            tilt = 8.0 + (0.62 - 8.0) * s6_ease(u)
         elif t <= S6_CATCH:
             u = (t - S6_THROW) / (S6_CATCH - S6_THROW)
             v = 1.0 - u
@@ -4188,6 +5080,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                  for k in range(3)]
             tilt = 0.62 + (0.16 - 0.62) * s6_ease(u)
             spin = 0.35 * math.sin(math.pi * u)
+            # Paper does not fly like a stone: it flutters, and the flutter
+            # damps as the sheet slows. Ramped in over the first 0.12 of the
+            # flight so the release has no velocity kick of its own.
+            _fl = smoothstep(0.0, 0.12, u) * (1.0 - 0.55 * u)
+            spin += 0.075 * _fl * math.sin(2 * math.pi * 2.6 * u)
+            p[1] += 0.007 * _fl * math.sin(2 * math.pi * 3.1 * u)
         elif t <= S6_HOLD_END:
             u = (t - S6_CATCH) / (S6_HOLD_END - S6_CATCH)
             p = s6_palm(t)
@@ -4270,6 +5168,16 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         kr.append([round(t, 4), [round(c, 6) for c in _q]])
         if sc > 0.9:
             _push = 1.0 - smoothstep(S6_LAND - 0.40, S6_LAND, t)
+            # NO PUSH WHILE THE SHEET IS IN THE AIR. The push keeps a prop out
+            # of the hero's hand, but a sheet that is being thrown toward that
+            # hand is approaching it at 60 mm a frame, and the push's 0.12 m
+            # ramp therefore completed inside two frames - the sheet lurched
+            # 86 mm sideways in the middle of its flight, at 27.8 s. From the
+            # catch on the sheet IS the palm's own position, so the push is
+            # zero there by construction and nothing is lost by turning it off
+            # for the flight.
+            if t < S6_CATCH + 0.10:
+                _push = 0.0
             if _push > 0.0:
                 p = clear_of_hand(p, [0.080 * sc, 0.0055 * sc, 0.105 * sc],
                                   _q, t, (-1, 1), w=_push)
@@ -4277,7 +5185,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "translation"],
                              "keys": kp, "interpolation": "LINEAR"}]})
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "rotation"],
-                             "keys": kr,
+                             "keys": limit_rot(kr, 0.14),
                              "interpolation": "LINEAR"}]})
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "scale"],
                              "keys": k_s6s,
@@ -4367,7 +5275,6 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         else:
             _su = min(1.0, (t - S2_SC0) / (S2_SC1 - S2_SC0))
             _s2c = max(0.001, 1.0 - _su * _su * (3.0 - 2.0 * _su))
-        _s2sc = _s2c
         if t <= S6_REL[0]:
             sc = 1.0
         elif t <= S6_REL[0] + 0.70:
@@ -4382,9 +5289,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         n = norm([cd[0] + yaw * cd[2], cd[1] + tilt, cd[2] - yaw * cd[0]])
         kr.append([round(t, 4), [round(c, 6) for c in
                                  quat_from_basis(n, [0.0, -1.0, 0.0])]])
-        if _s2sc > 0.9:
-            p = clear_of_hand(p, [0.064 * _s2sc, 0.0055 * _s2sc, 0.046 * _s2sc],
-                              quat_from_basis(n, [0.0, -1.0, 0.0]), t, (-1, 1))
+        # NO clear_of_hand ON THE SLIP. The push exists to keep a held prop in
+        # front of the hand, but this slip sits a fixed 0.32 m in front of the
+        # palm for the whole time it is held, so the push never fired there. It
+        # fired only twice, in the two flights, where it shoved the slip 0.36 m
+        # sideways inside one frame (at 3.47 s) and 0.26 m inside another (at
+        # 4.60 s) and let go again - a stutter in both cuts.
         kp.append([round(t, 4), [round(c, 5) for c in p]])
         ks.append([round(t, 4), [round(_s2c, 5)] * 3])
     anim.append({"tracks": [{"path": ["nodes", "s2Slip", "translation"],
@@ -4458,7 +5368,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         anim.append({"tracks": [{"path": ["nodes", nm, "translation"],
                                  "keys": kp, "interpolation": "LINEAR"}]})
         anim.append({"tracks": [{"path": ["nodes", nm, "rotation"],
-                                 "keys": kr, "interpolation": "LINEAR"}]})
+                                 "keys": limit_rot(kr, 0.20),
+                                 "interpolation": "LINEAR"}]})
         anim.append({"tracks": [{"path": ["nodes", nm, "scale"],
                                  "keys": ks, "interpolation": "LINEAR"}]})
     _net_links_look = LOOK["net"]
@@ -4481,13 +5392,22 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         p, y, r = head_pose(t)
         kh.append([round(t, 4), {"euler": [round(p, 5), round(y, 5),
                                            round(r, 5)]}])
+    # The hero's head is keyed straight from his look poses, so it needs the
+    # same speed guard the stations' heads get: at 18.77 s it turned 12.8 deg
+    # in one frame while taking a new target.
+    kh = limit_rot(kh, MAX_HEAD_STEP)
     anim.append({"tracks": [{"path": ["nodes", "assistHead", "rotation"],
                              "keys": kh, "interpolation": "LINEAR"}]})
     kb, kr2 = [], []
-    for i in range(STEPS // 4 + 1):
-        t = duration * i / float(STEPS // 4)
-        bobv = 0.006 * math.sin(2 * math.pi * t / 9.7)
-        leanv = 0.035 * math.sin(2 * math.pi * t / 13.3 + 0.4)
+    # Sampled at the frame rate, not a quarter of it: a body keyed at 10 fps
+    # steps once every three frames, which is a stair, not a weight shift.
+    for i in range(STEPS + 1):
+        t = duration * i / float(STEPS)
+        bobv = (0.006 * math.sin(2 * math.pi * t / 9.7)
+                + 0.0035 * math.sin(2 * math.pi * t / 3.6 + 1.1)
+                - 0.004 * math.sin(2 * math.pi * t / 6.1 + 0.3))
+        leanv = (0.035 * math.sin(2 * math.pi * t / 13.3 + 0.4)
+                 + 0.026 * math.sin(2 * math.pi * t / 6.4 + 2.2))
         kb.append([round(t, 4), [0.0, round(bobv, 5), 0.0]])
         kr2.append([round(t, 4), {"euler": [0.0, 0.0, round(leanv, 5)]}])
     anim.append({"tracks": [{"path": ["nodes", "assistBody", "translation"],
@@ -4533,7 +5453,10 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     for kind, side, rig in rigs:
         if rig.clip > 0.004:
             print(f"  reach: {kind} arm {side:+d} falls short by "
-                  f"{rig.clip * 1000:.0f} mm")
+                  f"{rig.clip * 1000:.0f} mm at t={rig.clip_t:.2f}")
+        if rig.err > 0.0015:
+            print(f"  aim: {kind} arm {side:+d} misses its target by "
+                  f"{rig.err * 1000:.1f} mm at t={rig.err_t:.2f}")
     CAM = LAY["camera"]
     nodes.append({
         "type": "camera", "name": "cam",

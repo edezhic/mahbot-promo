@@ -17,15 +17,16 @@ assets/promo-film/         index.html and index-vertical.html - GENERATED from t
                            two files above
 assets/promo-film/assets/  the four live plates and bed-v53.wav
 assets/promo-bots/         build_scene.py, the plate generator, its four scenes and
-                           the movement probes (hand_speed.py, move_profile.py)
+                           the movement probes (hand_speed.py, move_profile.py,
+                           part_motion.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py
 generated/                 deliveries: mahbot-promo-1920x1080.mp4 and
                            -1080x1920.mp4; generated/plates/ holds plate sidecars
 scene-md5.txt              the proof that the picture did not move
 ```
 
-The plate files (`bots-v64.mp4`, `bots-v64n.mp4`, `bots-v69b-vertical.mp4`,
-`bots-v69bn-vertical.mp4`) and the sound bed (`bed-v53.wav`) carry numbers that
+The plate files (`bots-v80.mp4`, `bots-v80n.mp4`, `bots-v80-vertical.mp4`,
+`bots-v80n-vertical.mp4`) and the sound bed (`bed-v53.wav`) carry numbers that
 look like versions. They are fixed identifiers, not rounds: the names are the
 ones `timings.json` points at, and they are not renamed.
 
@@ -69,9 +70,12 @@ are build outputs: regenerable, never kept per version.
   as AAC 48 kHz stereo, and a manifest that matches. A single version is not a
   delivery.
 - Contact where bodies touch, none under anything floating.
-- Movement quality, checked with `assets/promo-bots/hand_speed.py` and
-  `move_profile.py` on an emitted scene: no frame faster than 6x the median of
-  its neighbours above 0.30 m/s; every move of 20 mm or more lasts at least
-  6 frames, anticipates by at least 2 mm, peaks at or after 0.30 of the move,
-  and does not stop dead (the last frame at most 0.6 of the peak speed).
+- Movement quality, checked with `assets/promo-bots/hand_speed.py`,
+  `move_profile.py` and `part_motion.py` on an emitted scene: no frame faster
+  than 6x the median of its neighbours above 0.30 m/s; every move of 20 mm or
+  more lasts at least 6 frames, anticipates by at least 2 mm, peaks at or after
+  0.30 of the move, and does not stop dead (the last frame at most 0.6 of the
+  peak speed). `part_motion.py` is the same audit for every other node - heads,
+  wrists, cords, sheets - and reports the worst single-frame turn and travel of
+  each.
 
