@@ -34,7 +34,7 @@ ones `timings.json` points at, and they are not renamed.
 
 ```
 ./build.sh              scenes, compositions, scene-md5.txt (no render)
-./build.sh --check      fail if a generated file differs from the manifest
+./build.sh --check      fail on a generated file that differs or is absent
 ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 ./build.sh --films      overlap check, then both films (hyperframes)
 ./build.sh --all        everything
@@ -44,6 +44,9 @@ Nothing is rendered unless asked. The two day plates take ~54 min each and the
 two night windows ~7 min each (~2 h for all four). `scene-md5.txt` is the proof
 that the picture did not move: the md5 of every generated scene and composition.
 `./build.sh` rewrites it, so compare it against a saved copy, not against itself.
+`--check` reports a generated file that is absent as `missing: <path>` and one
+that has changed as `differs: <path>`, and fails on either; a missing manifest
+is a plain message, not a traceback.
 
 A delivery has stable names, `generated/mahbot-promo-1920x1080.mp4` and
 `generated/mahbot-promo-1080x1920.mp4`, and `--films` drops any delivery named
@@ -51,7 +54,11 @@ after an older version, so only the current pair stays in `generated/`. The pair
 there today still carries a version in its name; the next `--films` writes the
 stable names and removes it. A plate is rendered into `generated/plates/` and
 moved into `assets/promo-film/assets/` (the copy the film reads); its sidecars
-stay behind, and no second copy of the plate is left.
+stay behind, and no second copy of the plate is left. All four renders are
+checked before any of them moves, and the media folder - which is not in the
+repository - is created by that step, so `--plates` works from a fresh checkout.
+The sound bed has no generator, so a build that reaches the film render names
+whatever media is missing, plates and bed alike, before it starts the long work.
 
 The generated scenes and compositions, and the overlap-check cache in `build/`,
 are build outputs: regenerable, never kept per version.

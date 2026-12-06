@@ -3,7 +3,7 @@
 # and the manifest that proves the scenes reproduce.
 #
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
-#   ./build.sh --check      fail if a generated file differs from the manifest
+#   ./build.sh --check      fail on a generated file that differs or is absent
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 #   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
@@ -13,6 +13,12 @@
 # proves the picture without it. Deliveries have stable names, so a
 # build never names an output after a version that no longer exists, and only
 # the current pair stays in generated/.
+#
+# The media folder (assets/promo-film/assets/) is not in the repository, so a
+# fresh checkout has none. plates() creates it and moves the rendered plates
+# into it, after checking that all four renders are there; a build that needs
+# media it cannot produce itself (the sound bed) names it and stops before the
+# long work, never in the middle of a render or inside the film renderer.
 set -eu
 
 cd "$(dirname "$0")"
@@ -24,6 +30,53 @@ MANIFEST="scene-md5.txt"
 HYPERFRAMES="$HOME/.mahbot/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs"
 
 night_window=$(python3 -c "import json;print(*json.load(open('timings.json'))['plate']['night']['render_window'])")
+
+# The four plate file names the film reads, in render order: landscape day,
+# landscape night, portrait day, portrait night. timings.json is the only place
+# a plate name lives.
+plate_names() {
+  python3 - <<'EOF'
+import json
+files = json.load(open("timings.json"))["plate"]["files"]
+for cut in ("landscape", "portrait"):
+    for state in ("day", "night"):
+        print(files[cut][state])
+EOF
+}
+
+# The sound bed has no generator, so the name comes from the schedule too.
+bed_name() {
+  python3 -c "import json;print(json.load(open('timings.json'))['audio']['file'])"
+}
+
+# Fail before any long work if the film render cannot read what it needs.
+# Neither the plates nor the sound bed is produced by the film step. The
+# argument says whether to check the plates too: plates() renders them itself,
+# so a build that runs it must not demand them beforehand. Each missing file is
+# named with what puts it back.
+require_media() {
+  need_plates=$1
+  missing_plates=
+  if [ "$need_plates" -eq 1 ]; then
+    for name in $(plate_names); do
+      [ -f "$FILM/assets/$name" ] || missing_plates="$missing_plates $name"
+    done
+  fi
+  bed=$(bed_name)
+  missing_bed=
+  [ -f "$FILM/assets/$bed" ] || missing_bed=" $bed"
+  if [ -n "$missing_plates" ] || [ -n "$missing_bed" ]; then
+    [ -z "$missing_plates" ] || {
+      echo "missing plates in $FILM/assets:$missing_plates" >&2
+      echo "  ./build.sh --plates renders and places them" >&2
+    }
+    [ -z "$missing_bed" ] || {
+      echo "missing sound bed in $FILM/assets:$missing_bed" >&2
+      echo "  no step produces it; it has to be put back by hand" >&2
+    }
+    exit 1
+  fi
+}
 
 scenes() {
   python3 "$SCENES/build_scene.py" --layout landscape --res 1920x1080 \
@@ -55,35 +108,90 @@ EOF
 
 check() {
   python3 - "$MANIFEST" <<'EOF'
-import hashlib, sys
-bad = 0
-for line in open(sys.argv[1]):
+import hashlib, os, sys
+# A missing generated file is not a difference: it is a file that has to be
+# rebuilt, and it is named as such. A missing or unreadable manifest, or a
+# listed path that is a directory, is a plain message, never a traceback.
+manifest = sys.argv[1]
+try:
+    with open(manifest) as fh:
+        lines = fh.readlines()
+except OSError as e:
+    sys.exit(f"cannot read the manifest {manifest}: {e.strerror}; rebuild it with ./build.sh")
+missing, differ = [], []
+for line in lines:
     if line.startswith('#') or not line.strip():
         continue
-    want, path = line.split()
-    got = hashlib.md5(open(path, 'rb').read()).hexdigest()
-    if got != want:
-        print(f"{path}: {got} != {want}")
-        bad += 1
-print("manifest matches" if not bad else f"{bad} file(s) differ")
-sys.exit(1 if bad else 0)
+    parts = line.split()
+    if len(parts) != 2:
+        sys.exit(f"{manifest}: cannot parse line {line.strip()!r}; rebuild it with ./build.sh")
+    want, path = parts
+    if os.path.isdir(path):
+        sys.exit(f"{path}: is a directory, not a generated file; rebuild it with ./build.sh")
+    try:
+        with open(path, "rb") as fh:
+            got = hashlib.md5(fh.read()).hexdigest()
+    except FileNotFoundError:
+        missing.append(path)
+    except OSError as e:
+        sys.exit(f"{path}: cannot read: {e.strerror}; rebuild it with ./build.sh")
+    else:
+        if got != want:
+            differ.append((path, got, want))
+for path in missing:
+    print(f"missing: {path}")
+for path, got, want in differ:
+    print(f"differs: {path} ({got} != {want})")
+if missing or differ:
+    summary = []
+    if missing:
+        summary.append(f"{len(missing)} file(s) missing")
+    if differ:
+        summary.append(f"{len(differ)} file(s) differ")
+    print(", ".join(summary) + "; run ./build.sh to rebuild them")
+    sys.exit(1)
+print("manifest matches")
 EOF
 }
 
 plates() {
   mkdir -p "$OUT/plates"
-  day_l=$(python3 -c "import json;print(json.load(open('timings.json'))['plate']['files']['landscape']['day'])")
-  night_l=$(python3 -c "import json;print(json.load(open('timings.json'))['plate']['files']['landscape']['night'])")
-  day_p=$(python3 -c "import json;print(json.load(open('timings.json'))['plate']['files']['portrait']['day'])")
-  night_p=$(python3 -c "import json;print(json.load(open('timings.json'))['plate']['files']['portrait']['night'])")
+  set -- $(plate_names)
+  day_l=$1
+  night_l=$2
+  day_p=$3
+  night_p=$4
   vork render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l"
   vork render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l"
   vork render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p"
   vork render "$SCENES/shot1080-vertical-night.json" --out "$OUT/plates/$night_p"
+  # All four renders must be there before anything moves: moving them one by one
+  # would leave a mix of moved and stranded plates if one output were absent.
+  missing=
+  for p in "$day_l" "$night_l" "$day_p" "$night_p"; do
+    [ -f "$OUT/plates/$p" ] || missing="$missing $p"
+  done
+  if [ -n "$missing" ]; then
+    echo "plates missing after render:$missing" >&2
+    echo "nothing was moved; the renders are in $OUT/plates" >&2
+    exit 1
+  fi
+  # The media folder is not in the repository, so a fresh checkout has none:
+  # create it here, at the point where the plates are placed into it.
+  mkdir -p "$FILM/assets"
   # Move, not copy: the film reads the plate from assets/, and a second copy
   # under generated/ would be a stale duplicate. The sidecars stay here.
   mv -f "$OUT/plates/$day_l" "$OUT/plates/$night_l" \
         "$OUT/plates/$day_p" "$OUT/plates/$night_p" "$FILM/assets/"
+  # The step is done only when the film can read every plate.
+  missing=
+  for p in "$day_l" "$night_l" "$day_p" "$night_p"; do
+    [ -f "$FILM/assets/$p" ] || missing="$missing $p"
+  done
+  if [ -n "$missing" ]; then
+    echo "plates did not land in $FILM/assets:$missing" >&2
+    exit 1
+  fi
   echo "plates in $FILM/assets"
 }
 
@@ -117,15 +225,39 @@ if [ "$#" -eq 1 ] && [ "$1" = "--check" ]; then
   exit $?
 fi
 
+# Read the options before building anything, so a typo costs nothing and an
+# unknown option cannot leave a half-done build behind.
+do_plates=0
+do_films=0
+for arg in "$@"; do
+  case "$arg" in
+    --plates) do_plates=1 ;;
+    --films)  do_films=1 ;;
+    --all)    do_plates=1; do_films=1 ;;
+    --check)  echo "--check compares only; run it on its own" >&2; exit 2 ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+# Whatever the film render will read has to be here before any work starts: the
+# plates only if this build does not render them itself, the sound bed always,
+# because no step produces it. Both live in a folder that is not in the
+# repository, so a fresh checkout has neither.
+if [ "$do_films" -eq 1 ]; then
+  if [ "$do_plates" -eq 1 ]; then
+    require_media 0
+  else
+    require_media 1
+  fi
+fi
+
 python3 tools/build_film.py
 scenes
 manifest
 
-for arg in "$@"; do
-  case "$arg" in
-    --plates) plates ;;
-    --films)  films ;;
-    --all)    plates; films ;;
-    *) echo "unknown option: $arg" >&2; exit 2 ;;
-  esac
-done
+if [ "$do_plates" -eq 1 ]; then
+  plates
+fi
+if [ "$do_films" -eq 1 ]; then
+  films
+fi
