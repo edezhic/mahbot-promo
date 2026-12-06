@@ -1,5 +1,6 @@
 {
   "fps": 30,
+  "settle": 28.2,
   "film": {
     "duration": 32.8,
     "beats": [
@@ -29,12 +30,12 @@
     },
     "files": {
       "landscape": {
-        "day": "bots-v80.mp4",
-        "night": "bots-v80n.mp4"
+        "day": "bots-v81.mp4",
+        "night": "bots-v81n.mp4"
       },
       "portrait": {
-        "day": "bots-v80-vertical.mp4",
-        "night": "bots-v80n-vertical.mp4"
+        "day": "bots-v81-vertical.mp4",
+        "night": "bots-v81n-vertical.mp4"
       }
     }
   },

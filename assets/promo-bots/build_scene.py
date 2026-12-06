@@ -170,12 +170,11 @@ What crosses the frame is of three kinds, and all of it is transient:
     findings sheet, each from the station that does that work, each taken in
     the hero's hand and sent up. This is the one thing in the plate that rises
     out of the row's band, and it rises only under the film's own task cards.
-    The findings sheet ends the plate HELD: it lands in the open palm and stays
-    there, its top edge 30 px above the palm's bottom edge so the hand is in
-    front of the paper, its near face within 0.03 m of the palm's own. The push
-    that keeps a flying prop out of the hand fades out as the sheet lands, so
-    the sheet does not hang in front of the hand or slide across the chest (see
-    S6_OFF and clear_of_hand's `w`).
+    The findings sheet is the one object that does NOT leave its station: it is
+    the top sheet of the documents pile from the first frame to the last and is
+    never gripped, never thrown, never in a hand. The finale is a gesture
+    instead - the hero points at the site address the film prints above him -
+    and a sheet held up in front of him only competed with the words.
   - no panel link: nothing is emitted from the hero's bead to the film's chat
     window - no thread, line or beam runs from his antenna to the interface.
     `panel_link` below is unused.
@@ -205,11 +204,12 @@ and nothing else.
     it waits for the next cord); before, code was frozen 15.6 s, docs 12.9 s,
     media 12.0 s of the 40. The hero's own still stretch - 6.2 s in the middle
     of the film, under the whole s5 beat - is 0.8 s now: he re-grips, comes up
-    off the pose and glances at the core and at the worker bringing his page.
+    off the pose and glances at the core and across the row.
   - the work windows now say WHEN a station's task is under way; they no longer
     gate the motion. One phase anchor per station (PHASE_AT) pins the module
-    phase at one plate time - docs at the hand-over, the others at their first
-    window.
+    phase at one plate time - docs at 26.20 s, where the hand-over used to be
+    (the reach went with the sheet; the anchor stayed, so nothing before it
+    moved), the others at their first window.
   - the HEAD clock, per station, is ungated and has always been: a worker whose
     hands are waiting still looks around.
 
@@ -256,9 +256,31 @@ INVARIANTS, in order of how easily they break:
      a graphics change and nothing else.
   5. Night appears only inside its window; the day render is the same
      performance at the same frame times.
-  6. Screen-space anchors (the panel link, the s4 hand poses, the mark) are
-     solved against the camera path of their own cut, because a screen point
-     moves in the room as the camera drifts.
+  6. Screen-space anchors (the panel link, the s4 hand poses, the mark, the
+     point's hand path) are solved against the camera path of their own cut,
+     because a screen point moves in the room as the camera drifts.
+
+THE FINALE. The hero points at the site address the film prints above him, and
+that gesture is the only thing in the plate aimed at the DOM. Four rules hold
+it together, and they are all measured, not eyeballed:
+
+  - the arm cannot reach the address: 0.40 m of arm from a shoulder 0.47 m above
+    the bench tops out about 170 px under the address's ink box in the landscape
+    cut and 350 px under it in the portrait. So the hand does not arrive at the
+    address - the LINE of the hand does. `point_deg` in LAYOUTS is the angle from
+    vertical the address sits at from a fingertip the arm can actually reach, and
+    the hand's world orientation is authored along it (point_q), palm turned down
+    and off the lens so the hand is read on its edge rather than flat-on.
+  - the hand stays below the film's button and out of both of its boxes: no
+    frame of the beat has the palm under `#site` or `#sub2 .plate`, the nearest
+    the fingertip comes to the button is 73 px (landscape) and 218 px (portrait),
+    and the nearest it comes to the address's ink box is 167 px and 342 px.
+  - the arm never crosses the hero's own face: the head is 94 px of radius in the
+    landscape cut and 151 in the portrait, the hand is staged off its left edge,
+    and the fingertip keeps about 75 px and 125 px clear of the silhouette.
+  - `settle` in timings.json is when the point has arrived (28.2 s, when the
+    film's button entrance finishes). It is the one time the plate and the film
+    share inside the beat, so it is written once and read by both.
 
 BUILD. `../../build.sh` generates the four scene JSONs and the md5 manifest;
 `--plates` also renders them with vork and `--films` renders both films with
@@ -284,8 +306,7 @@ is interpolated across the cut.
 
 `--selftest` checks the rig numerically: every station's acting is authored as
 world points, so a solve that is a few millimetres out shows up there rather
-than as a hand hovering beside a sheet on screen. `S6DEBUG=1` prints the hero's
-left wrist in screen space from 30.6 to 32.4.
+than as a hand hovering beside a sheet on screen.
 
 ENGINE. vork 0.6.3, API v2. Metres, seconds, radians; lens and sensor in mm;
 every colour is linear Rec.709. `composition.view` is the display curve and
@@ -307,6 +328,13 @@ holds still. It exits non-zero on any of the three. `hand_speed.py` reports the
 same for the eight palms and `move_profile.py` the shape of each arm's moves;
 both print their readings and always exit zero, so read them. Nothing in the
 build runs any of the three. Run all three after touching anything in the rig.
+
+AUTHORING AIDS. Two env vars make the finale's pose measurable instead of
+guessed, and neither prints anything unless asked: `POINT_PROBE=25.9,28.2,...`
+prints, per frame, where the hand, the fingertips, the elbow, the head and the
+bead land on screen and how far the fingertip is from the film's address and
+button boxes; `POINT_SOLVE=t,x,y,elbow_deg;...` prints the solved pose for a
+screen point. Both exit without writing a scene.
 """
 import argparse
 import json
@@ -2156,8 +2184,20 @@ LAYOUTS = {
         "bundle_stars": [((1862, 706), -2.6)],
         "panel_corner": (397, 632), "panel_corner_depth": 8.0,
         "star_px": {2: ((1690, 268), -5.0), 5: ((1354, 534), -5.9)},
-        "s6_anchor": ((803, 698), 6.0),
-        "s6_bow": -0.090,
+        "s6_addr": (869, 491, 1049, 512),
+        "s6_btn": (722, 533, 1198, 603),
+        # The point, in this cut's pixels: the rise as (t, x, y, elbow deg), then
+        # the pose it settles into. The settle's TIME is not here: it is the one
+        # time the plate and the film share (`settle` in timings.json), so the
+        # film's first pulse can be cued by it and neither file writes it twice.
+        # The hand comes up beside the head and off the address line; 35 deg from
+        # vertical is where the address sits from a fingertip this arm can
+        # actually reach - it tops out 173 px under the address's ink box and
+        # 78 px under the button - so the line of the hand does the pointing.
+        "point": {"rise": [(26.55, 772, 995, -32), (27.10, 790, 900, -22),
+                           (27.60, 795, 800, -16)],
+                  "settle": (795, 735, -14)},
+        "point_deg": 35.0,
         "riser": None,
         "assist": {"pos": (-0.05, BENCH_TOP, 0.75), "scale": 1.42},
         "camera": {"pos": (-0.30, 1.14, 7.90), "target": (0.0, 0.78, -0.20),
@@ -2184,8 +2224,18 @@ LAYOUTS = {
         "bundle_bow": [-0.060],
         "panel_corner": (130, 1058), "panel_corner_depth": 5.6,
         "star_px": {2: ((950, 800), -5.0), 5: ((838, 1059), -5.9)},
-        "s6_anchor": ((330, 961), 4.8),
-        "s6_bow": 0.030,
+        "s6_addr": (427, 765, 651, 792),
+        "s6_btn": (267, 830, 813, 913),
+        # The portrait point. The head stands between the hand and the address
+        # and is 300 px wide, so the hand is offset to the head's left, in the
+        # dark pocket above the media worker's head, and the direction is
+        # carried by the hand: 26 deg from vertical is where the address sits
+        # from a fingertip this arm can reach - 352 px under the address box and
+        # 224 px under the button.
+        "point": {"rise": [(26.55, 250, 1655, -32), (27.10, 258, 1470, -20),
+                           (27.60, 300, 1320, -13)],
+                  "settle": (322, 1235, -10)},
+        "point_deg": 26.0,
         "palm_l": (-0.80, 0.40, -0.20),
         "palm_r": (-0.40, -0.39, -0.72),
         "s4_recv": {-1: (-0.469, 0.141, -0.529), 1: (-0.666, -0.099, -0.290)},
@@ -2324,10 +2374,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return screen_world(PANEL_CORNER[0], PANEL_CORNER[1], cam_at(t),
                             CAM["target"], CAM["lens"], res[0], res[1],
                             CORNER_DEPTH)
-    S6_PX, S6_DEPTH = LAY["s6_anchor"]
-    def s6_anchor(t):
-        return screen_world(S6_PX[0], S6_PX[1], cam_at(t), CAM["target"],
-                            CAM["lens"], res[0], res[1], S6_DEPTH)
+    def s6_view(p, t):
+        """(screen x, screen y, depth) of a world point at time t."""
+        f, r, u = cam_basis(cam_at(t), CAM["target"])
+        fp = CAM["lens"] * max(res[0], res[1]) / 36.0
+        d = [p[k] - cam_at(t)[k] for k in range(3)]
+        dep = sum(d[k] * f[k] for k in range(3))
+        return (res[0] / 2.0 + sum(d[k] * r[k] for k in range(3)) * fp / dep,
+                res[1] / 2.0 - sum(d[k] * u[k] for k in range(3)) * fp / dep,
+                dep)
     STARS = list(LAY["stars"])
     for idx, ((sx, sy), bz) in LAY.get("star_px", {}).items():
         STARS[idx] = [round(c, 4) for c in screen_world(
@@ -2723,83 +2778,22 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         p = sheet_point(t, [0.0, 0.0, 0.0])
         return p
     BODY["docs"], LOOK["docs"] = wt("docs", docs_body), wtl("docs", docs_look)
-    HO_A, HO_GRIP, HO_REL, HO_B = 26.02, 26.70, 26.98, 28.05
-    HO_SEAM = sheet_point(0.0, G_R)
-    HO_PAGE = docs_world([PILE_X, PILE_TOP + 0.009, PILE_Z])
-    HO_GRASP = docs_world([PILE_X + 0.015, PILE_TOP + 0.070, PILE_Z + 0.015])
-    HERO_PALM = {"landscape": (-0.543, 0.025, 1.149),
-                 "portrait": (-0.486, 0.016, 1.544)}
-    HO_DELTA = [PLACED["docs"][0] - AUTHORED["docs"][0], 0.0,
-                PLACED["docs"][2] - AUTHORED["docs"][1]]
+    # THE HAND-OVER IS GONE WITH THE SHEET. This station used to reach across
+    # to the hero's palm at 26.7 s, take the top sheet off the pile and lift it
+    # to him; the hero now points at the address and the sheet never leaves the
+    # pile, so the reach has nothing to carry and the hand stays on its own
+    # work. The station's clock anchor (PHASE_AT) still pins the module phase at
+    # 26.20 s, so nothing before 26.02 s moves: only the reach itself goes.
     rig_docs_r = ArmRig("docs", bases["docs"], yaws["docs"], 1, duration, steps=STEPS)
     rig_docs_l = ArmRig("docs", bases["docs"], yaws["docs"], -1, duration, steps=STEPS)
-    _hb, _hpit, _hyaw, _hrol = docs_body(CLK["docs"](HO_REL))
-    _hsh = rig_docs_r.shoulder_at(_hb, _hpit, _hyaw, _hrol)
-    _hp = HERO_PALM[layout]
-    _hv = [_hp[0] - HO_DELTA[0] - _hsh[0], _hp[1] - _hsh[1],
-           _hp[2] - HO_DELTA[2] - _hsh[2]]
-    _hn = math.sqrt(sum(c * c for c in _hv)) or 1e-9
-    HO_DIR = [c / _hn for c in _hv]
-    HO_REL_P = [_hsh[k] + 0.355 * HO_DIR[k] for k in range(3)]
-    HO_STEP = [(HO_REL_P[k] - HO_GRASP[k]) for k in range(3)]
-    def ho_off(f):
-        return [HO_GRASP[k] + HO_STEP[k] * f for k in range(3)]
-    # THE HAND-OVER. It used to overshoot the release point by 55 % of the
-    # carry - 0.36 m past the palm, further than the arm can reach - and an
-    # unreachable target is what made the shoulder and elbow swing 140 deg in a
-    # single frame while the palm moved 9 mm. The path is now inside the arm's
-    # reach at every key, with a dip before the reach (anticipation), a touch
-    # down that settles under the page's weight, and a follow-through that
-    # relaxes inward instead of pushing further out.
-    HO_KEYS = [
-        (HO_A, list(HO_SEAM)),
-        (26.12, [HO_SEAM[0], HO_SEAM[1] - 0.016, HO_SEAM[2] - 0.006]),
-        (26.28, [HO_SEAM[0] + 0.062, HO_SEAM[1] + 0.018, HO_SEAM[2] + 0.028]),
-        (26.45, [HO_GRASP[0] - 0.010, HO_GRASP[1] + 0.036, HO_GRASP[2] - 0.008]),
-        (26.58, list(HO_GRASP)),
-        (26.68, [HO_GRASP[0], HO_GRASP[1] - 0.004, HO_GRASP[2]]),
-        (26.75, [HO_GRASP[0], HO_GRASP[1] + 0.012, HO_GRASP[2]]),
-        (26.87, ho_off(0.58)),
-        (HO_REL, list(HO_REL_P)),
-        (27.08, [HO_REL_P[0] + 0.014, HO_REL_P[1] - 0.034,
-                 HO_REL_P[2] - 0.012]),
-        (27.34, [HO_REL_P[0] - 0.006, HO_REL_P[1] - 0.058,
-                 HO_REL_P[2] - 0.030]),
-        (27.70, list(REST_R)),
-        (HO_B, list(REST_R)),
-    ]
-    HO_GRIP_KEYS = [(HO_A, 0.0), (26.60, 0.0), (26.72, 1.0), (26.96, 1.0),
-                    (27.08, 0.0), (HO_B, 0.0)]
-    def ho_target(t):
-        """The documents worker's right hand, plate time, for the hand-over.
-
-        It joins the module's own path at both ends instead of cutting to it:
-        the module phase at 26.20 s is anchored to the rack sheet, but by
-        28.05 s the clock has moved on, so the last stretch is a blend back
-        into whatever the station is doing then. No seam, whatever the clock.
-        """
-        mod = docs_right(CLK["docs"](t))
-        if t <= HO_A or t >= HO_B:
-            return mod
-        p = kf_c1(t, HO_KEYS, loop=False)
-        # Blend IN from the module at the start and OUT to it at the end: the
-        # two factors multiply. Taking their max hands the whole middle of the
-        # hand-over back to the module, which is how the reach to the pile
-        # disappeared while the page was still thrown.
-        w = smoothstep(HO_A, HO_A + 0.32, t) * (1.0 - smoothstep(HO_B - 0.40,
-                                                                HO_B, t))
-        return [p[i] + (mod[i] - p[i]) * (1.0 - w) for i in range(3)]
-    def ho_grip(t):
-        if t <= HO_A or t >= HO_B:
-            return docs_grip_r(CLK["docs"](t))
-        return kf_c1(t, HO_GRIP_KEYS, loop=False)
     # THE WRIST TURNS WITH THE SHEET. A constant roll carried every sheet like a
     # tray: the sheet turned -31 deg to be read and the hand holding its corner
     # did not. The palm now follows the sheet it holds, so the grip stays put
     # relative to the paper and the hand reads as holding it, not balancing it.
     def docs_wrist(t):
         return math.radians(90.0) + 0.92 * docs_yaw_extra(t)
-    rig_docs_r.run(ho_target, wt("docs", docs_body), ho_grip, docs_wrist)
+    rig_docs_r.run(wt("docs", docs_right), wt("docs", docs_body),
+                   wt("docs", docs_grip_r), docs_wrist)
     rig_docs_l.run(wt("docs", docs_left), wt("docs", docs_body),
                    wt("docs", docs_grip_l), docs_wrist)
     if os.environ.get("DOCSDEBUG"):
@@ -4053,9 +4047,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             (24.05, (-0.735, 0.050, -0.478)),
             (24.85, (-0.752, 0.085, -0.460)),
             (25.90, REST),
-            (26.60, (-0.66, 0.16, -0.40)),
-            (27.60, (-0.95, 0.32, -0.70)), (29.70, (-0.93, 0.30, -0.72)),
-            (31.00, (-0.78, 0.10, -0.56)), (32.40, REST), (40.00, REST)],
+            # THE RIGHT HAND PRESENTS NOTHING. It used to come up into an open
+            # palm beside the left one, which was the sheet's partner; with no
+            # sheet it would be a hand held out for nothing. It settles a touch
+            # lower than rest and hangs, alive.
+            (26.55, (-0.745, 0.030, -0.515)),
+            (27.45, (-0.770, -0.025, -0.470)),
+            (40.00, (-0.770, -0.025, -0.470))],
         -1: [(0.00, REST), (2.52, REST),
              (2.78, (-0.74, -0.20, -0.48)),
              (3.24, (-0.80, -0.06, -0.55)),
@@ -4085,30 +4083,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
              (23.90, (-0.735, -0.025, -0.492)),
              (24.60, (-0.728, -0.038, -0.486)),
              (25.90, REST),
-             (26.60, (-0.66, -0.16, -0.40)),
-             # THE HAND ARRIVES WITH THE SHEET. It used to be parked in the
-             # receiving pose at 27.20 s and wait a full second while the sheet
-             # glided across the row, then stop dead when the sheet touched it.
-             # Now it reaches as the sheet comes, arrives four frames before it
-             # lands (28.22), and gives 2.5 cm as it takes the weight, so the
-             # arrival is absorbed over six frames by the hand instead of
-             # stopping the sheet on one.
-             (27.60, (-0.86, -0.25, -0.61)),
-             (28.10, (-0.945, -0.315, -0.695)),
-             (28.36, (-0.985, -0.335, -0.712)),
-             (28.74, (-0.930, -0.300, -0.720)),
-             (29.60, (-0.93, -0.30, -0.72)),
-             (30.90, (-1.42, -0.80, -1.35)),
-             (31.30, (-1.02, -0.34, -0.88)),
-             (32.10, REST), (40.00, REST)],
+             # THE SHEET STAYS ON THE PILE, and the hand that used to catch it
+             # points at the address instead. Its path is the screen-space
+             # `point` table in LAYOUTS, solved into these keys above; nothing
+             # here waits for the film.
+             ],
     }
-    if True:
-        A_POSE[-1] = [k for k in A_POSE[-1] if k[0] < 30.85] + [
-            (30.90, (-1.42, -0.80, -1.35)),
-            (31.55, (-0.175, 1.222, -1.571)),
-            (33.20, (-0.17, 1.215, -1.560)),
-            (40.00, (-0.17, 1.215, -1.560)),
-        ]
     A_POSE = {sd: [(k[0],) + tuple(k[1]) if len(k) == 2 else k for k in ks]
               for sd, ks in A_POSE.items()}
     S4_PLAN = (
@@ -4157,6 +4137,74 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         _push(_ev[-1][2] + 0.45, _rest, True)
         _push(21.10, _rest)
         A_POSE[_side] = sorted(_keys + _add, key=lambda k: k[0])
+    # THE POINT IN s6 IS AUTHORED IN SCREEN SPACE, because what it has to do is
+    # a screen fact: the hand sits beside the head and the line of the hand runs
+    # at the address the film prints above it. The path below is pixels; the
+    # angles that put the hand on it are solved here, per cut, so neither cut
+    # borrows the other's staging. Two screen equations and one on the elbow fix
+    # the three unknowns, so a nearly locked-out arm is never asked for a point
+    # it can only reach by straightening.
+    ADDR = LAY["s6_addr"]
+    BTN = LAY["s6_btn"]
+    ADDR_C = ((ADDR[0] + ADDR[2]) / 2.0, (ADDR[1] + ADDR[3]) / 2.0)
+    POINT_DEG = LAY["point_deg"]
+    def hand_of(pitch, yaw, elb, side=-1):
+        """The hand's world position for one pose - a_hand without the life and
+        the take pulse, so a solve sees only what it is solving."""
+        sh = [SHOULDER[0] * side, SHOULDER[1], SHOULDER[2]]
+        d_up = euler_rot([pitch, yaw, 0.0], upper_arm_vec(side))
+        elb_p = [sh[i] + d_up[i] for i in range(3)]
+        d_fo = euler_rot([pitch + elb, yaw, 0.0], forearm_vec(side))
+        hnd = [elb_p[i] + d_fo[i] for i in range(3)]
+        return [A["pos"][i] + ak * hnd[i] for i in range(3)]
+    def solve_point(t, sx, sy, elb_pref, guess):
+        """(pitch, yaw, elbow) putting the left hand on (sx, sy) at time t with
+        the elbow bent `elb_pref` radians. Damped least squares, warm-started,
+        and the residual comes back so a target out of reach cannot pass
+        silently."""
+        p = list(guess)
+        for _ in range(60):
+            v = s6_view(hand_of(p[0], p[1], p[2]), t)
+            r = [v[0] - sx, v[1] - sy, (p[2] - elb_pref) * 2000.0]
+            if max(abs(c) for c in r) < 0.3:
+                break
+            cols = []
+            for k in range(3):
+                q = list(p)
+                q[k] += 1e-5
+                w = s6_view(hand_of(q[0], q[1], q[2]), t)
+                cols.append([(w[0] - v[0]) / 1e-5, (w[1] - v[1]) / 1e-5,
+                             2000.0 if k == 2 else 0.0])
+            m = [[sum(cols[i][a] * cols[j][a] for a in range(3))
+                  + (1e-3 if i == j else 0.0) for j in range(3)] for i in range(3)]
+            b = [-sum(cols[i][a] * r[a] for a in range(3)) for i in range(3)]
+            det = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+                   - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                   + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+            if abs(det) < 1e-14:
+                break
+            inv = [[(m[(j + 1) % 3][(i + 1) % 3] * m[(j + 2) % 3][(i + 2) % 3]
+                     - m[(j + 1) % 3][(i + 2) % 3] * m[(j + 2) % 3][(i + 1) % 3])
+                    / det for j in range(3)] for i in range(3)]
+            step = [sum(inv[i][j] * b[j] for j in range(3)) for i in range(3)]
+            for k in range(3):
+                p[k] += max(-0.20, min(0.20, step[k]))
+        v = s6_view(hand_of(p[0], p[1], p[2]), t)
+        return p, (v[0], v[1], v[2])
+    SETTLE = float(TIMINGS["settle"])
+    _rise = LAY["point"]["rise"]
+    _settle = LAY["point"]["settle"]
+    _path = [(t, sx, sy, ed) for (t, sx, sy, ed) in _rise]
+    _path += [(SETTLE,) + tuple(_settle), (duration,) + tuple(_settle)]
+    _guess = [-0.90, 0.0, -0.55]
+    for (_t, _sx, _sy, _ed) in _path:
+        _guess, _got = solve_point(_t, _sx, _sy, math.radians(_ed), _guess)
+        if abs(_got[0] - _sx) > 2.0 or abs(_got[1] - _sy) > 2.0:
+            print(f"  point: the pose at {_t:.2f}s misses "
+                  f"({_sx:.0f},{_sy:.0f}) by "
+                  f"({_got[0] - _sx:+.0f},{_got[1] - _sy:+.0f}) px")
+        A_POSE[-1].append((_t,) + tuple(_guess))
+    A_POSE[-1] = sorted(A_POSE[-1], key=lambda k: k[0])
     # The head watches the cards arrive. Two cards half a second apart are one
     # look, not two: keyed separately they turned the head 24 deg in three
     # frames at 18.70 s.
@@ -4226,10 +4274,16 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                  (24.30, 0.06, -0.19), (24.86, 0.04, -0.13),
                  (25.36, -0.06, 0.02),
                  (25.60, 0.02, 0.00),
-                 (26.40, -0.16, 0.00), (27.40, -0.18, 0.00),
-                 (29.00, -0.10, 0.00), (29.30, -0.22, 0.00),
-                 (30.20, -0.12, 0.00), (31.60, -0.04, 0.00),
-                 (40.00, -0.06, 0.00)]
+                 # THE GAZE GOES WITH THE GESTURE. It used to drop onto the
+                 # palm the sheet landed in and stay there, which is a head
+                 # looking at a hand that holds nothing. The address is straight
+                 # above him and out of the rig's reach at this rate limit, so
+                 # the target is a chin lifted as far as the follower will take
+                 # it inside the beat, with a small turn toward the hand as it
+                 # comes up: he looks up the line he is pointing along.
+                 (26.40, 0.04, 0.05), (27.30, 0.12, 0.04),
+                 (28.60, 0.20, 0.01), (30.20, 0.17, 0.02),
+                 (31.60, 0.21, 0.03), (40.00, 0.19, 0.02)]
     HEAD_ROLL = [(0.00, 0.0), (3.06, 0.0), (3.32, 0.055), (3.62, 0.02),
                  (3.92, 0.0), (6.32, 0.0), (6.56, -0.045), (6.80, 0.0),
                  (7.10, 0.0), (40.00, 0.0)]
@@ -4285,21 +4339,31 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # so the palm and everything it carries (the report, the page) move with it
     # and no contact is broken. The windows are authored, not inferred, so a
     # gesture can never land inside a take.
+    # (when, which way, how much). The third number is the size: a hand that is
+    # waiting can shift a couple of centimetres, a hand that is holding a
+    # gesture must not - 4 cm on a pointing hand reads as a pulse, not as life.
     HERO_LIFE = {
         1: [(1.20, 1), (3.40, -1), (5.60, 1), (7.00, -1),
-            (11.30, 1), (12.70, -1), (14.20, 1)],
-        -1: [(6.80, -1), (8.20, 1), (14.95, -1), (21.60, 1)],
+            (11.30, 1), (12.70, -1), (14.20, 1),
+            # the right hand hangs for the whole finale; it breathes and shifts
+            (25.10, 1, 0.55), (26.90, -1, 0.55), (28.60, 1, 0.55),
+            (30.30, -1, 0.55), (31.90, 1, 0.55)],
+        -1: [(6.80, -1), (8.20, 1), (14.95, -1), (21.60, 1),
+             # and the point holds: two small re-grips under the film's pulses
+             (29.55, 1, 0.30), (31.25, -1, 0.30)],
     }
     LIFE_LEN = 0.70
     def hero_life(t, side):
         dp = dy = de = 0.0
-        for (t0, sd) in HERO_LIFE.get(side, ()):
+        for ev in HERO_LIFE.get(side, ()):
+            t0, sd = ev[0], ev[1]
+            k = ev[2] if len(ev) > 2 else 1.0
             u = (t - t0) / LIFE_LEN
             if 0.0 < u < 1.0:
                 w = math.sin(math.pi * u) ** 2
-                dp += 0.042 * w
-                dy += 0.026 * sd * w
-                de -= 0.030 * w
+                dp += 0.042 * k * w
+                dy += 0.026 * sd * k * w
+                de -= 0.030 * k * w
         ph = 0.7 if side > 0 else 2.3
         dp += 0.0045 * math.sin(2 * math.pi * t / 5.3 + ph)
         dy += 0.0035 * math.sin(2 * math.pi * t / 7.1 + 1.7 * ph)
@@ -4333,17 +4397,46 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         -1: [(0.00, 0.0), (2.60, 0.0), (3.10, 0.95), (3.95, 0.95),
              (4.35, 0.0), (15.94, 0.0), (16.06, -0.10), (16.54, 1.0),
              (18.42, 1.0), (18.56, 0.92), (18.96, 0.0),
-             (26.68, 0.0), (26.80, -0.10), (27.58, 1.0),
-             (30.90, 1.0), (31.02, 0.92), (31.86, 0.0),
              (40.00, 0.0)],
         1:  [(0.00, 0.0), (15.94, 0.0), (16.06, -0.10), (16.54, 1.0),
              (18.42, 1.0), (18.56, 0.92), (18.96, 0.0),
-             (26.68, 0.0), (26.80, -0.10), (27.58, 1.0),
-             (29.64, 1.0), (29.78, 0.92), (30.62, 0.0),
              (40.00, 0.0)],
     }
-    WRIST_UP = {sd: [(0.00, 0.0), (26.30, 0.0), (26.50, 1.0), (31.90, 1.0),
-                     (32.15, 0.0), (40.00, 0.0)] for sd in (-1, 1)}
+    # THE POINT'S OWN WRIST. No combination of WRIST_AIM (a twist about the
+    # forearm), WRIST_UP (fingers up, palm to the lens) and WRIST_ROLL can say
+    # "pointing": the rig can only present a palm. So the hand's WORLD
+    # orientation is authored - the fingers along the line to the address, the
+    # palm turned down and away so the hand is read on its edge, not flat-on -
+    # and the local track is whatever compensation that takes. `POINT_W` is how
+    # much of it the hand carries: it comes in as the arm rises and stays.
+    POINT_W = [(0.00, 0.0), (26.30, 0.0), (26.55, -0.06), (27.85, 1.0),
+               (40.00, 1.0)]
+    # The palm's tilt out of the screen plane, and how far the two fingers
+    # close. Face-on and apart is a peace sign; edge-on and merged is a
+    # stick. 0.22 rad of tilt keeps the hand's mass and the closed fingers
+    # keep it one digit: at delivery size the shape that reads is the arm
+    # and the kink at the wrist, not the hand's own detail.
+    POINT_PALM = 0.22
+    POINT_CLOSE = 0.013
+    def point_w(t):
+        return kf_c1(t, POINT_W, loop=False)
+    def spread_of(t, side, g):
+        """How far apart the two fingers stand. A pointing hand closes them into
+        one line; a hand that grips something closes them on it."""
+        s = 0.017 - 0.003 * g
+        if side < 0:
+            s -= POINT_CLOSE * point_w(t)
+        return s
+    def point_q(t):
+        """The hand's world orientation for the point at time t: fingers along
+        the screen line to the address, palm facing down and a little away from
+        the lens."""
+        f, r, u = cam_basis(cam_at(t), CAM["target"])
+        a = math.radians(POINT_DEG)
+        d = norm([math.sin(a) * r[i] + math.cos(a) * u[i] for i in range(3)])
+        n = [math.cos(a) * r[i] - math.sin(a) * u[i] + POINT_PALM * f[i]
+             for i in range(3)]
+        return quat_from_basis([-c for c in d], n)
     WRIST_ROLL = {
         -1: [(0.00, 0.0), (40.00, 0.0)],
         1:  [(0.00, 0.0), (9.62, 0.0), (9.88, 0.21), (10.06, 0.21),
@@ -4441,9 +4534,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         pitch, yaw, elb = a_pose(t, side)
         qa = quat_mul(quat_from_euler([pitch, yaw, 0.0]),
                       quat_from_euler([elb, 0.0, 0.0]))
-        up = kf_c1(t, WRIST_UP[side], loop=False)
-        qt = quat_mul(quat_from_euler([0.0, 0.0, math.pi * up]),
-                      quat_from_basis([0.0, 1.0, 0.0], [0.0, 0.0, 1.0]))
+        qt = quat_from_basis([0.0, 1.0, 0.0], [0.0, 0.0, 1.0])
         roll = kf_c1(t, WRIST_ROLL[side], loop=False)
         if abs(roll) > 1e-9:
             qt = quat_mul(qt, quat_from_euler([0.0, roll, 0.0]))
@@ -4470,6 +4561,10 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             if _w > 1e-6:
                 _qh = s3_hold_q(t)
                 qw = _qh if _w >= 1.0 - 1e-9 else _slerp(qw, _qh, _w)
+            _pw = point_w(t)
+            if _pw > 1e-6:
+                _pq = point_q(t)
+                qw = _pq if _pw >= 1.0 - 1e-9 else _slerp(qw, _pq, _pw)
         return pitch, yaw, elb, qa, qw
     def a_frame(t, side):
         """World orientation of the assistant's hand - what a prop rides."""
@@ -4502,8 +4597,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         for (kind, st, launch, land, rel, gone) in S4_PLAN) + (
                    (11.05, -1, 0.14, 1.85, 0.20),
                    (3.94, -1, 0.10, 0.24, 0.16),
-                   (9.72, 1, 0.10, 0.20, 0.16),
-                   (30.40, -1, 0.10, 0.30, 0.10))
+                   (9.72, 1, 0.10, 0.20, 0.16))
+    # The 30.40 s grip that closed the left hand on the sheet is gone with the
+    # sheet: the pointing hand holds nothing and must not clench.
     def grip(t, side):
         g = 0.0
         for t0, sd, rise, hold, fall in GRIP_EVENTS:
@@ -4520,14 +4616,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                 u = (d - rise - hold) / fall
                 g = max(g, 0.5 + 0.5 * math.cos(math.pi * u))
         return g
-    def open_extra(t):
-        if t <= 26.90 or t >= 31.30:
-            return 0.0
-        if t < 27.30:
-            return 0.5 - 0.5 * math.cos(math.pi * (t - 26.90) / 0.40)
-        if t < 30.90:
-            return 1.0
-        return 0.5 + 0.5 * math.cos(math.pi * (t - 30.90) / 0.40)
+    # NO OPEN PALM. open_extra() used to spread the left hand's fingers wide for
+    # the whole of s6 and hold it flat to the lens - the stop-sign read the point
+    # must not have. The fingers close for a point instead (see POINT_SPREAD).
     HAND_W = HAND_K * LAY["assist"]["scale"]
     def _box_corners(centre, half, q):
         out = []
@@ -4553,7 +4644,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         h = a_hand(t, side)
         q = a_frame(t, side)
         g = grip(t, side)
-        spread = 0.017 + (0.004 * open_extra(t) if side < 0 else 0.0) - 0.003 * g
+        spread = spread_of(t, side, g)
         hs, hy, hz = s3_hook(t) if side < 0 else (0.0, 0.0, 0.0)
         jy = -0.014 - 0.003 * g
         if hs > 0.0:
@@ -4637,7 +4728,55 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return [p[k] - f[k] * shift for k in range(3)]
     WINDOW_PT = [0.02, 0.62, 0.36]
     flight("ansUp", a_hand(8.20, 1), WINDOW_PT, 8.16, 8.74, arc=0.05)
-    flight("ansUp2", a_hand(29.90, -1), WINDOW_PT, 29.90, 30.48, arc=0.05)
+    if os.environ.get("POINT_PROBE"):
+        # Where the point lands, frame by frame, against the film's own boxes.
+        # Build-time only: nothing is printed unless the variable is set.
+        _TIP_L = 0.053 * HAND_K * LAY["assist"]["scale"]
+        for _t in (float(c) for c in os.environ["POINT_PROBE"].split(",")):
+            _h = a_hand(_t, -1)
+            _v = s6_view(_h, _t)
+            _q = a_frame(_t, -1)
+            _tip = [_h[i] + _TIP_L * quat_rot(_q, [0.0, -1.0, 0.0])[i]
+                    for i in range(3)]
+            _tv = s6_view(_tip, _t)
+            _ev = s6_view(a_elbow(_t, -1), _t)
+            _hc = s6_view(HEAD_ORIGIN, _t)
+            _hr = HEAD_R * LAY["assist"]["scale"] * CAM["lens"] * max(res) / 36.0 / _hc[2]
+            _bv = s6_view(bead_pt(_t), _t)
+            _jaws = [s6_view(c, _t) for (c, hh, q) in hero_hand_boxes(_t, -1)[1:3]]
+            _hp, _hy, _hrl = head_pose(_t)
+            # clearance of the fingertip from the head's silhouette and the film
+            # boxes, in pixels: negative means inside
+            _dh = (math.hypot(_tv[0] - _hc[0], _tv[1] - _hc[1]) - _hr)
+            def _gap(box, x, y):
+                return math.hypot(max(box[0] - x, 0, x - box[2]),
+                                  max(box[1] - y, 0, y - box[3]))
+            _da = _gap(ADDR, _tv[0], _tv[1])
+            _db = _gap(BTN, _tv[0], _tv[1])
+            print("t=%.2f hand=(%.0f,%.0f) d=%.2f tip=(%.0f,%.0f) elbow=(%.0f,%.0f)"
+                  " head=(%.0f,%.0f) r=%.0f bead=(%.0f,%.0f) jaws=(%.0f,%.0f)"
+                  "(%.0f,%.0f) tip->addr=%.0f deg  clear: head %.0f addr %.0f "
+                  "btn %.0f  head_pitch=%.2f yaw=%.2f"
+                  % (_t, _v[0], _v[1], _v[2], _tv[0], _tv[1], _ev[0], _ev[1],
+                     _hc[0], _hc[1], _hr, _bv[0], _bv[1],
+                     _jaws[0][0], _jaws[0][1], _jaws[1][0], _jaws[1][1],
+                     math.degrees(math.atan2(ADDR_C[0] - _tv[0],
+                                             _tv[1] - ADDR_C[1])),
+                     _dh, _da, _db, _hp, _hy),
+                  file=sys.stderr)
+        sys.exit(0)
+    if os.environ.get("POINT_SOLVE"):
+        _g = [-0.90, 0.0, -0.55]
+        for _spec in os.environ["POINT_SOLVE"].split(";"):
+            _t, _sx, _sy, _ed = (float(c) for c in _spec.split(","))
+            _g, _v = solve_point(_t, _sx, _sy, math.radians(_ed), _g)
+            print("solve t=%.2f target=(%.0f,%.0f) -> pitch=%.4f yaw=%.4f "
+                  "elb=%.4f (deg %.1f %.1f %.1f) got=(%.1f,%.1f) d=%.2f"
+                  % (_t, _sx, _sy, _g[0], _g[1], _g[2],
+                     math.degrees(_g[0]), math.degrees(_g[1]),
+                     math.degrees(_g[2]), _v[0], _v[1], _v[2]),
+                  file=sys.stderr)
+        sys.exit(0)
     LINK_W, LINK_W1 = 0.0085, 0.0046
     LINK_LUM = 2.10
     LINK_THREAD = 0.22
@@ -4764,7 +4903,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             for part in ("Eye", "Pupil", "Spark"):
                 anim.append(blink(f"{head_name}{part}{side}", times))
     SMILES = {
-        "assistHead": (3.52, 6.70, 27.30),
+        "assistHead": (3.52, 6.70, 28.42),
         "head_docs": (4.60, 13.20),
         "head_code": (9.70, 19.00),
         "head_media": (6.00, 15.60),
@@ -4774,7 +4913,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         anim.extend(smile_bend(head_name, events, duration=duration,
                                steps=STEPS))
     BROW_EVENTS = {
-        "assistHead": (2.10, 3.56, 6.74, 27.34),
+        "assistHead": (2.10, 3.56, 6.74, 28.46),
         "head_docs":  (4.64, 13.24),
         "head_code":  (9.74, 19.04),
         "head_media": (6.04, 15.64),
@@ -4790,9 +4929,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         ja, jb = [], []
         for i in range(STEPS + 1):
             t = duration * i / float(STEPS)
-            spread = 0.017 + (0.004 * open_extra(t) if side < 0 else 0.0)
             g = grip(t, side)
-            spread -= 0.003 * g
+            spread = spread_of(t, side, g)
             hs, hy, hz = s3_hook(t) if side < 0 else (0.0, 0.0, 0.0)
             h4s, h4y, h4z = s4_hook(t, side)
             if h4s > hs:
@@ -4906,33 +5044,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                              "keys": ks2, "interpolation": "LINEAR"}]})
     anim.append({"tracks": [{"path": ["nodes", "assistBack", "rotation"],
                              "keys": kr2, "interpolation": "LINEAR"}]})
-    S6_GRIP = 26.70
-    S6_THROW = 26.98
-    S6_CATCH = 28.22
-    S6_LIFT = (S6_GRIP, S6_CATCH)
-    S6_HOLD_END = 29.30
-    S6_TURN_END = 29.70
-    S6_LAND = 31.70
-    S6_FLY = [
-        (30.90, None, None, None),
-        (31.10, 778.0, 800.0, 6.83),
-        (31.30, 867.0, 864.0, 6.65),
-        (31.55, 961.0, 933.0, 6.73),
-        (32.30, 966.0, 938.0, 6.725),
-        (33.20, 969.0, 940.0, 6.72),
-        (40.00, 972.0, 941.0, 6.715),
-    ]
-    S6_FLY_PORTRAIT = [
-        (30.90, None, None, 4.20),
-        (31.10, 300.0, 1215.0, 4.10),
-        (31.40, 500.0, 1435.0, 3.94),
-        (31.75, 556.0, 1572.0, 4.00),
-        (32.30, 559.0, 1576.0, 3.99),
-        (33.20, 561.0, 1579.0, 3.98),
-        (40.00, 563.0, 1582.0, 3.97),
-    ]
-    S6_KEYS = S6_FLY if layout == "landscape" else S6_FLY_PORTRAIT
-    S6_REL = (S6_KEYS[0][0], S6_KEYS[-1][0])
+    # The top sheet sits on the pile at PILE_TOP, the same place the documents
+    # station's stack has always had, and it is where the s6 beat is now
+    # authored from (see below).
     if layout == "portrait":
         DOCS_TRAY = [PLACED["docs"][i] +
                      rot_y([0.100, 0.075, 0.225], yaws["docs"])[i]
@@ -4965,242 +5079,33 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                     _ch["materials"] = [S6_TEXT_P]
     s6_page["scale"] = [1.0, 1.0, 1.0]
     nodes.append(s6_page)
-    def s6_palm(t):
-        """Where the page sits while it is held: on the open left palm, a
-        little above it, so the hand is under the paper and not through it."""
-        h = a_hand(t, -1)
-        return [h[0], h[1] + 0.030, h[2] + 0.280]
-    def s6_lerp(p0, p1, u):
-        return [p0[k] + (p1[k] - p0[k]) * u for k in range(3)]
-    def s6_ease(u):
-        return u * u * (3.0 - 2.0 * u)
-    S6_CARRY_Y = BENCH_TOP + 0.28
-    _p6 = s6_palm(S6_TURN_END)
-    CARRY_A = [DOCS_TRAY[0] + 0.12, S6_CARRY_Y, 0.78]
-    def s6_view(p, t):
-        """(screen x, screen y, depth) of a world point at time t."""
-        f, r, u = cam_basis(cam_at(t), CAM["target"])
-        fp = CAM["lens"] * max(res[0], res[1]) / 36.0
-        d = [p[k] - cam_at(t)[k] for k in range(3)]
-        dep = sum(d[k] * f[k] for k in range(3))
-        return (res[0] / 2.0 + sum(d[k] * r[k] for k in range(3)) * fp / dep,
-                res[1] / 2.0 - sum(d[k] * u[k] for k in range(3)) * fp / dep,
-                dep)
-    _palm_rel = s6_palm(S6_REL[0])
-    if os.environ.get("S6DEBUG"):
-        for _t in (11.00, 12.50, 25.90, 26.60, 27.20, 27.60, 31.75, 33.20, 36.00, 30.60, 30.90, 31.10, 31.30, 31.50, 31.80, 32.10, 32.40):
-            _h = a_hand(_t, -1)
-            _v = s6_view(_h, _t)
-            print("hand t=%.2f world=%s screen=(%.0f,%.0f) depth=%.2f"
-                  % (_t, [round(c, 3) for c in _h], _v[0], _v[1], _v[2]),
-                  file=sys.stderr)
-    if os.environ.get("POSE_SCAN"):
-        _save = list(A_POSE[-1])
-        _rows = []
-        for ip in range(-120, 21, 10):
-            for iy in range(-40, 121, 10):
-                for ie in range(-220, 41, 10):
-                    A_POSE[-1] = [(0.0, math.radians(ip), math.radians(iy),
-                                   math.radians(ie))]
-                    h = a_hand(0.0, -1)
-                    sx, sy, sd = s6_view(h, 31.6)
-                    if abs(sx - 540) < 90 and abs(sy - 1520) < 110:
-                        _rows.append((abs(sx - 540) + abs(sy - 1520), ip, iy, ie,
-                                      round(sx), round(sy), round(sd, 2)))
-        A_POSE[-1] = _save
-        for r in sorted(_rows)[:14]:
-            print("POSE", r, file=sys.stderr)
-        sys.exit(0)
-    _vx, _vy, _vd = s6_view(_palm_rel, S6_REL[0])
-    S6K = []
-    for (kt, ksx, ksy, kd) in S6_KEYS:
-        S6K.append((kt, _vx if ksx is None else ksx,
-                    _vy if ksy is None else ksy,
-                    _vd if kd is None else kd))
-    S6_T_SX = [(k[0], k[1]) for k in S6K]
-    S6_T_SY = [(k[0], k[2]) for k in S6K]
-    S6_T_D = [(k[0], k[3]) for k in S6K]
-    S6_REL_LEN = S6_REL[1] - S6_REL[0]
-    S6_SQUARE = 0.20 if layout == "landscape" else 0.25
-    S6_SCALE = 1.16 if layout == "portrait" else 1.0
-    S6_SCALE_END = S6_SCALE * (1.0 if layout == "portrait" else 1.0)
-    # Where the sheet ends up, relative to the open palm it is held in. The push
-    # out of the hand (clear_of_hand) fades out over the landing, so the sheet
-    # does not hang 0.4 m in FRONT of the palm - its near face 3.44 against the
-    # palm's 3.89 in the portrait - without touching the hand. These offsets put
-    # the sheet IN the palm: near faces within 0.03 m, the sheet's top edge
-    # 30 px above the palm's bottom edge so the hand is in front of the paper,
-    # and the sheet's left edge on the palm's left edge (portrait x0 482 against
-    # the palm's 482).
-    S6_OFF = ((0.013, -0.019, 0.008) if layout == "landscape"
-              else (0.027, -0.079, 0.070))
-    if layout == "portrait":
-        # The flight's last keys ARE the held position: landing 40 px right of
-        # the palm and 0.4 m in front of it would make the blend to the hand
-        # slide the sheet 47 px left across the chest over 0.35 s while the hand
-        # stood still. Landing on the palm removes the slide: from 31.75 s the
-        # sheet is where it is held.
-        _hold = [a_hand(31.75, -1)[k] + S6_OFF[k] for k in range(3)]
-        _hx, _hy, _hd = s6_view(_hold, 31.75)
-        S6K = [k for k in S6K if k[0] < 31.70]
-        S6K += [(31.75, _hx, _hy, _hd), (32.30, _hx, _hy, _hd),
-                (33.20, _hx, _hy, _hd), (40.00, _hx, _hy, _hd)]
-        S6_T_SX = [(k[0], k[1]) for k in S6K]
-        S6_T_SY = [(k[0], k[2]) for k in S6K]
-        S6_T_D = [(k[0], k[3]) for k in S6K]
-    S6_LAND = 31.55 if layout == "landscape" else 31.75
-    _smp = rig_docs_r.samples
-    def docs_hand(t):
-        if t <= _smp[0][0]:
-            _h = _smp[0][1]
-        elif t >= _smp[-1][0]:
-            _h = _smp[-1][1]
-        else:
-            _i = max(0, min(len(_smp) - 2, int(t * 30.0)))
-            _t0, _h0 = _smp[_i][0], _smp[_i][1]
-            _t1, _h1 = _smp[_i + 1][0], _smp[_i + 1][1]
-            _uu = (t - _t0) / max(1e-9, _t1 - _t0)
-            _h = [_h0[k] + (_h1[k] - _h0[k]) * _uu for k in range(3)]
-        return [_h[k] + HO_DELTA[k] for k in range(3)]
-    S6_HAND_OFF = [S6_PARK[k] - docs_hand(S6_GRIP)[k] for k in range(3)]
-    _P0 = [docs_hand(S6_THROW)[k] + S6_HAND_OFF[k] for k in range(3)]
-    _P3 = s6_palm(S6_CATCH)
-    _CX = -0.35 if layout == "portrait" else 0.0
-    _CZy = 0.18 if layout == "portrait" else 0.0
-    _C1 = [_P0[k] + 0.30 * (_P3[k] - _P0[k]) + (0.120 if k == 1 else 0.0)
-           + (0.5 * _CX if k == 0 else 0.0) + (0.5 * _CZy if k == 2 else 0.0)
-           for k in range(3)]
-    _C2 = [_P0[k] + 0.95 * (_P3[k] - _P0[k]) + (0.022 if k == 1 else 0.0)
-           + (_CX if k == 0 else 0.0) + (_CZy if k == 2 else 0.0)
-           for k in range(3)]
-    kp, kr, ks, k_s6s = [], [], [], []
+    # THE SHEET STAYS ON THE PILE. It is the documents station's top sheet from
+    # the first frame to the last: it is never gripped, never thrown, never in
+    # the hero's hands, and nothing about it waits for the film. It keeps the
+    # exact pose it has always had on the pile - the same 8 degrees of tilt and
+    # the same slow turn with the drifting camera - so the station's silhouette
+    # before the hand-over is untouched. The hero points at the address instead.
+    def s6_pile_q(t):
+        """The top sheet's pose on the pile: the pile's own 8 degrees of tilt,
+        facing the camera as it drifts. The same expression the sheet used
+        before it was ever lifted, so the stack looks exactly as it did."""
+        cd = norm([cam_at(t)[k] - S6_PARK[k] for k in range(3)])
+        n = norm([cd[0], cd[1] + 8.0, cd[2]])
+        _cup = cam_basis(cam_at(t), CAM["target"])[2]
+        return quat_from_basis(n, [-_cup[0], -_cup[1], -_cup[2]])
+    kp, kr = [], []
     for i in range(STEPS + 1):
         t = duration * i / float(STEPS)
-        spin = 0.0
-        if t <= S6_GRIP:
-            p = list(S6_PARK)
-            tilt = 8.0
-        elif t <= S6_THROW:
-            p = [docs_hand(t)[k] + S6_HAND_OFF[k] for k in range(3)]
-            u = (t - S6_GRIP) / (S6_THROW - S6_GRIP)
-            tilt = 8.0 + (0.62 - 8.0) * s6_ease(u)
-        elif t <= S6_CATCH:
-            u = (t - S6_THROW) / (S6_CATCH - S6_THROW)
-            v = 1.0 - u
-            p = [(v ** 3) * _P0[k] + 3 * (v ** 2) * u * _C1[k]
-                 + 3 * v * (u ** 2) * _C2[k] + (u ** 3) * _P3[k]
-                 for k in range(3)]
-            tilt = 0.62 + (0.16 - 0.62) * s6_ease(u)
-            spin = 0.35 * math.sin(math.pi * u)
-            # Paper does not fly like a stone: it flutters, and the flutter
-            # damps as the sheet slows. Ramped in over the first 0.12 of the
-            # flight so the release has no velocity kick of its own.
-            _fl = smoothstep(0.0, 0.12, u) * (1.0 - 0.55 * u)
-            spin += 0.075 * _fl * math.sin(2 * math.pi * 2.6 * u)
-            p[1] += 0.007 * _fl * math.sin(2 * math.pi * 3.1 * u)
-        elif t <= S6_HOLD_END:
-            u = (t - S6_CATCH) / (S6_HOLD_END - S6_CATCH)
-            p = s6_palm(t)
-            tilt = 0.16 + 0.04 * math.sin(math.pi * u)
-        elif t <= S6_TURN_END:
-            # No turn-over here: a 180 deg spin in 0.4 s shows the blank back
-            # for two beats while the silhouette barely moves - a flip of the
-            # content, not a turn of the sheet. The gesture is what the flip
-            # stood in for: the page rises 16 mm and nods 2.3 deg, the hero
-            # showing what he is holding.
-            u = s6_ease((t - S6_HOLD_END) / (S6_TURN_END - S6_HOLD_END))
-            p = s6_palm(t)
-            p[2] += 0.016 * math.sin(math.pi * u)
-            tilt = 0.16 + 0.04 * math.sin(math.pi * u)
-        elif t <= S6_REL[0]:
-            p = s6_palm(t)
-            tilt = 0.16
-        elif layout == "landscape":
-            u = smoothstep(S6_REL[0], S6_REL[0] + 0.65, t)
-            h1 = s6_palm(t)
-            h2 = [a_hand(t, -1)[k] + S6_OFF[k] for k in range(3)]
-            p = [h1[k] + (h2[k] - h1[k]) * u for k in range(3)]
-            sq = s6_ease(min(1.0, (t - S6_REL[0]) / S6_SQUARE))
-            tilt = 0.16 - 0.14 * sq
-        elif t <= S6_REL[1]:
-            sx = kf_c1(t, S6_T_SX, loop=False)
-            sy = kf_c1(t, S6_T_SY, loop=False)
-            dep = kf_c1(t, S6_T_D, loop=False)
-            p = screen_world(sx, sy, cam_at(t), CAM["target"], CAM["lens"],
-                             res[0], res[1], dep)
-            sq = s6_ease(min(1.0, (t - S6_REL[0]) / S6_SQUARE))
-            tilt = 0.16 - 0.14 * sq
-        else:
-            sx = kf_c1(t, S6_T_SX, loop=False)
-            sy = kf_c1(t, S6_T_SY, loop=False)
-            dep = kf_c1(t, S6_T_D, loop=False)
-            p = screen_world(sx, sy, cam_at(t), CAM["target"], CAM["lens"],
-                             res[0], res[1], dep)
-            tilt = 0.02
-        if layout == "portrait" and t > S6_LAND:
-            uu = smoothstep(S6_LAND, S6_LAND + 0.30, t)
-            hh = [a_hand(t, -1)[k] + S6_OFF[k] for k in range(3)]
-            p = [p[k] + (hh[k] - p[k]) * uu for k in range(3)]
-        if S6_REL[0] < t < S6_REL[0] + 0.30:
-            # The flight is authored as a screen point plus a depth, and a
-            # screen point does not round-trip to the palm's own z (4.20 against
-            # the palm's 4.02), so without this blend the page jumps 0.44 m
-            # toward the camera on the first frame of the release. Blend out of
-            # the palm instead.
-            _u = smoothstep(S6_REL[0], S6_REL[0] + 0.30, t)
-            _pp = s6_palm(t)
-            p = [_pp[k] + (p[k] - _pp[k]) * _u for k in range(3)]
-        if S6_REL[0] < t < S6_REL[0] + 0.65:
-            _d = (t - S6_REL[0]) / 0.65
-            p[1] -= 0.055 * math.sin(math.pi * _d)
-        if t <= S6_REL[0]:
-            sc = 1.0
-        elif t <= S6_REL[0] + 0.70:
-            sc = 1.0 + (S6_SCALE - 1.0) * s6_ease((t - S6_REL[0]) / 0.70)
-        elif t <= S6_REL[1] - 0.30:
-            sc = S6_SCALE
-        else:
-            u = min(1.0, (t - (S6_REL[1] - 0.30)) / 0.30)
-            sc = S6_SCALE + (S6_SCALE_END - S6_SCALE) * u
-        k_s6s.append([round(t, 4), [round(sc, 5)] * 3])
-        yaw = 0.0 if t <= S6_LIFT[0] else min(1.0, (t - S6_LIFT[0]) / 1.2) * 0.16
-        cd = norm([cam_at(t)[k] - p[k] for k in range(3)])
-        n = norm([cd[0] + yaw * cd[2], cd[1] + tilt, cd[2] - yaw * cd[0]])
-        if spin:
-            cs, sn = math.cos(spin), math.sin(spin)
-            n = [n[0] * cs + n[2] * sn, n[1], -n[0] * sn + n[2] * cs]
-        # The page's own down is the SCREEN's down, not the world's. With the
-        # world down as the hint the text rolls with the tilt - 10 deg at
-        # 30.6 s, where the hand lifts the page - because the projection of a
-        # vertical vector onto a tipped plane leans. The screen down keeps the
-        # text level however far the sheet is tipped back.
-        _cup = cam_basis(cam_at(t), CAM["target"])[2]
-        _hint = [-_cup[0], -_cup[1], -_cup[2]]
-        _q = quat_from_basis(n, _hint)
-        kr.append([round(t, 4), [round(c, 6) for c in _q]])
-        if sc > 0.9:
-            _push = 1.0 - smoothstep(S6_LAND - 0.40, S6_LAND, t)
-            # NO PUSH WHILE THE SHEET IS IN THE AIR. The push keeps a prop out
-            # of the hero's hand, but a sheet that is being thrown toward that
-            # hand is approaching it at 60 mm a frame, and the push's 0.12 m
-            # ramp therefore completed inside two frames - the sheet lurched
-            # 86 mm sideways in the middle of its flight, at 27.8 s. From the
-            # catch on the sheet IS the palm's own position, so the push is
-            # zero there by construction and nothing is lost by turning it off
-            # for the flight.
-            if t < S6_CATCH + 0.10:
-                _push = 0.0
-            if _push > 0.0:
-                p = clear_of_hand(p, [0.080 * sc, 0.0055 * sc, 0.105 * sc],
-                                  _q, t, (-1, 1), w=_push)
-        kp.append([round(t, 4), [round(c, 5) for c in p]])
+        kp.append([round(t, 4), [round(c, 5) for c in S6_PARK]])
+        kr.append([round(t, 4), [round(c, 6) for c in s6_pile_q(t)]])
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "translation"],
                              "keys": kp, "interpolation": "LINEAR"}]})
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "rotation"],
-                             "keys": limit_rot(kr, 0.14),
-                             "interpolation": "LINEAR"}]})
+                             "keys": kr, "interpolation": "LINEAR"}]})
     anim.append({"tracks": [{"path": ["nodes", "s6Page", "scale"],
-                             "keys": k_s6s,
+                             "keys": [[round(duration * i / float(STEPS), 4),
+                                       [1.0, 1.0, 1.0]]
+                                      for i in range(STEPS + 1)],
                              "interpolation": "LINEAR"}]})
     S2_LIFT = (2.86, 3.10)
     S2_FLY = (3.10, 3.90)
@@ -5287,16 +5192,6 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         else:
             _su = min(1.0, (t - S2_SC0) / (S2_SC1 - S2_SC0))
             _s2c = max(0.001, 1.0 - _su * _su * (3.0 - 2.0 * _su))
-        if t <= S6_REL[0]:
-            sc = 1.0
-        elif t <= S6_REL[0] + 0.70:
-            sc = 1.0 + (S6_SCALE - 1.0) * s6_ease((t - S6_REL[0]) / 0.70)
-        elif t <= S6_REL[1] - 0.30:
-            sc = S6_SCALE
-        else:
-            u = min(1.0, (t - (S6_REL[1] - 0.30)) / 0.30)
-            sc = S6_SCALE + (S6_SCALE_END - S6_SCALE) * u
-        k_s6s.append([round(t, 4), [round(sc, 5)] * 3])
         cd = norm([cam_at(t)[k] - p[k] for k in range(3)])
         n = norm([cd[0] + yaw * cd[2], cd[1] + tilt, cd[2] - yaw * cd[0]])
         kr.append([round(t, 4), [round(c, 6) for c in
@@ -5385,19 +5280,11 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         anim.append({"tracks": [{"path": ["nodes", nm, "scale"],
                                  "keys": ks, "interpolation": "LINEAR"}]})
     _net_links_look = LOOK["net"]
-    def net_watch_page(t):
-        """The integrations bot turns its head to the page as it crosses the row
-        and follows it to the plate. It is the only head turn in s6, and it has
-        its cause in frame: every moving thing in the plate does."""
-        origin = [bases["net"][0], bases["net"][1] + HEAD_Y, bases["net"][2]]
-        w = (smoothstep(S6_LIFT[0] - 0.10, S6_LIFT[0] + 0.55, t)
-             * (1.0 - smoothstep(S6_LAND - 0.10, S6_LAND + 0.60, t)))
-        p = _net_links_look(t)
-        if w <= 0.0:
-            return p
-        i = min(STEPS, max(0, int(round(t * STEPS / duration))))
-        return blend_dir(p, kp[i][1], 0.55 * w, origin)
-    LOOK["net"] = net_watch_page
+    # THE INTEGRATIONS WORKER NO LONGER TURNS TO THE PAGE. Its head turn in s6
+    # existed only to follow the sheet across the row; with the sheet on the
+    # pile there is nothing crossing to watch, and a head that turns to nothing
+    # is worse than a head that keeps its own work in view.
+    LOOK["net"] = _net_links_look
     kh = []
     for i in range(STEPS + 1):
         t = duration * i / float(STEPS)

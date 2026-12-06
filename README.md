@@ -87,6 +87,17 @@ alike, before it starts the long work.
 The generated scenes and compositions, and the overlap-check cache in `build/`,
 are build outputs: regenerable, never kept per version.
 
+The delivered plate is scanned once for the renderer's own sentinel mark - a
+saturated magenta patch of a few pixels, which is what a refused sample or a
+non-finite pixel is written as - on every frame the film plays, and the frame and
+its coordinates are reported in the round's ticket. It is not a step in
+`./build.sh` and not a gate: the documents station's findings sheet carries an
+authored violet seal that is close enough to that magenta that a colour threshold
+would either miss the mark or fire on the art, and decoding 984 frames is not
+something an instant manifest check should start doing. The renderer's own
+warning about samples that encode invisibly is not the same thing and is not
+trusted as a substitute.
+
 ## Rules
 
 - A round's record belongs to its ticket, not to this folder. No notes, review
@@ -117,4 +128,7 @@ are build outputs: regenerable, never kept per version.
   nothing in the build runs them or fails on their numbers. `part_motion.py` is
   the same audit for every other node - heads, wrists, cords, sheets - and
   reports the worst single-frame turn and travel of each.
+- A time the plate and the film share inside the finale is `settle` in
+  `timings.json`: the hero's point has arrived by it, and the film's first
+  call-to-action pulse is cued by it. Both read it; neither writes it twice.
 

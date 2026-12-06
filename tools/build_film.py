@@ -39,6 +39,9 @@ def schedule(cut):
     beats = [float(b) for b in film["beats"]]
     v = {
         "fps": str(TIMINGS["fps"]),
+        # The one time the plate and the film share inside s6: the hero's point
+        # has arrived. The film's first call-to-action pulse is cued by it.
+        "settle": num(TIMINGS["settle"]),
         "film.duration": num(film["duration"]),
         "beats": ", ".join(num(b) for b in beats),
         "plate.day.start": num(plate["day"]["start"]),
