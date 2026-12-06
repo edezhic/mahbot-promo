@@ -350,16 +350,27 @@ HEAD_Y = 0.52
 # text without spending the portrait's headroom. Checked with
 # tools/overlap_check.py on both cuts: no flicker anywhere, no note at all in
 # the portrait, and the bead's box never comes closer than 38 px to the card.
-#   - the panels that come down onto the bead from above. The s3 report
-#     card and the s6 call-to-action plate end at y 645 and 650, and the bead's
-#     top sits at 633-637 through those beats, so both edges would cut the disc
-#     in half - 12 px of it under the card for 1.3 s, 14 px under the plate for
-#     the whole finale. The bead cannot answer that: the s1 caps line is 2-4 px
-#     below it and the portrait's chat window 25 px above it, and one world
-#     position has to serve both cuts. The overlays sit 35 px higher instead
-#     (card bottom 610, plate bottom 615), which leaves the bead 22-29 px clear
-#     on the frames. Do not move this bead without re-measuring frames 440 and
-#     900 of the landscape film.
+#   - the panels that come down onto the bead from above. A card bottom at
+#     y 645 and a plate bottom at 650 would cut the disc in half - 12 px of it
+#     under the card for 1.3 s, 14 px under the plate for the whole finale. The
+#     bead cannot answer that: the s1 caps line is 2-4 px below it and the
+#     portrait's chat window 26 px above it, and one world position has to serve
+#     both cuts. The overlays sit higher instead: the s3 card ends at 596, the
+#     s6 plate at 616, and no panel edge comes within 20 px of the bead while it
+#     is visible (plate 21 px, card 37 px at rest, s5 stats 27 px, s4 cards
+#     31 px at rest, portrait chat window 26 px, portrait card 28 px). The film
+#     side of that rule, which lives in src/cuts/*.json and src/film.tmpl.html:
+#       * the s3 report card leaves UPWARD (-150 px, 14.88-15.36 s) once the
+#         caption is gone: a downward exit sweeps the bead at 15.13-15.23 s,
+#         which is the bright seam this bead cannot afford;
+#       * the s2 request chip flies to the hand on the bead's RIGHT - its left
+#         edge stays 23 px clear at 9.43 s - instead of dropping over the
+#         antenna, and it lands in the same place on the palm;
+#       * the s4 cards leave by 60 px rather than 96, and the s5 stats enter
+#         with their scale origin on the baseline, so neither crosses the bead
+#         on the way out or in.
+#     Do not move this bead without re-measuring frames 284, 457, 643, 778 and
+#     900 of the landscape film and frame 212 of the portrait.
 ANT_DEFAULT = ((0.0, 0.142, 0.0), (0.0, 0.252, 0.0))
 ANT_ASSIST = ((0.0, 0.142, 0.0), (0.19, 0.29, 0.0))
 SHOULDER = (0.175, 0.33, 0.0)

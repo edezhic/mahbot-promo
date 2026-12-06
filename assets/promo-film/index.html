@@ -175,7 +175,7 @@
       #s3 { position: absolute; inset: 0; }
       #s3scale { position: absolute; inset: 0; }
       #acard {
-        position: absolute; left: 360px; top: 343px; width: 1200px; height: 176px; box-sizing: border-box;
+        position: absolute; left: 360px; top: 331px; width: 1200px; height: 176px; box-sizing: border-box;
         display: block;
         border-radius: 26px; border: 1px solid rgba(255, 255, 255, 0.085);
         background: linear-gradient(120deg, rgba(52, 55, 63, 0.985), rgba(35, 38, 45, 0.99));
@@ -246,7 +246,7 @@
         background: rgba(74, 64, 50, 0.46);
         box-shadow: 0 11px 0 rgba(74, 64, 50, 0.34), 0 22px 0 rgba(74, 64, 50, 0.24);
       }
-      #stats { position: absolute; left: 126px; top: 430px; width: 1668px; display: flex; justify-content: center; }
+      #stats { position: absolute; left: 126px; top: 412px; width: 1668px; display: flex; justify-content: center; transform-origin: 50% 100%; }
       .stat { flex: 1 1 auto; text-align: center; }
       .stat .v {
         font-size: 144px; font-weight: 600; letter-spacing: -0.03em; line-height: 1;
@@ -292,13 +292,13 @@
         background: linear-gradient(90deg, transparent, var(--teal), transparent);
       }
       #site {
-        position: absolute; left: 0; width: 100%; top: 495px; margin: 0; text-align: center;
+        position: absolute; left: 0; width: 100%; top: 487px; margin: 0; text-align: center;
         font-size: 30px; font-weight: 400; letter-spacing: 0.03em;
         line-height: 1; color: #a6acb6;
         text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
       }
       #sub2 {
-        position: absolute; left: 0; width: 100%; top: 545px; margin: 0; text-align: center;
+        position: absolute; left: 0; width: 100%; top: 533px; margin: 0; text-align: center;
         font-size: 40px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #c2c8d2;
         text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
       }
@@ -617,20 +617,20 @@
                         duration: 0.30, ease: "power2.out" }, 8.30);
       tl.to("#draft", { color: "#e6e4d9", duration: 0.30, ease: "none" }, 8.30);
       tl.to("#draft", { keyframes: [
-        { x: 6, y: 1108, scale: 1.010, duration: 0.0600, ease: "none" },
-        { x: 22, y: 1113, scale: 0.995, duration: 0.0600, ease: "none" },
-        { x: 55, y: 1124, scale: 0.945, duration: 0.0600, ease: "none" },
-        { x: 94, y: 1136, scale: 0.885, duration: 0.0600, ease: "none" },
-        { x: 173, y: 1159, scale: 0.790, duration: 0.0800, ease: "none" },
-        { x: 256, y: 1185, scale: 0.665, duration: 0.0800, ease: "none" },
-        { x: 339, y: 1213, scale: 0.530, duration: 0.0800, ease: "none" },
-        { x: 416, y: 1235, scale: 0.400, duration: 0.0800, ease: "none" },
-        { x: 484, y: 1283, scale: 0.310, duration: 0.0667, ease: "none" },
-        { x: 494, y: 1326, scale: 0.272, duration: 0.0333, ease: "none" },
-        { x: 499, y: 1370, scale: 0.252, duration: 0.0300, ease: "none" },
-        { x: 499, y: 1424, scale: 0.242, duration: 0.0300, ease: "none" },
-        { x: 501, y: 1482, scale: 0.238, duration: 0.0300, ease: "none" },
-        { x: 504, y: 1524, scale: 0.236, duration: 0.0300, ease: "none" },
+        { x: 8, y: 1108, scale: 1.010, duration: 0.0600, ease: "none" },
+        { x: 36, y: 1113, scale: 0.995, duration: 0.0600, ease: "none" },
+        { x: 80, y: 1124, scale: 0.945, duration: 0.0600, ease: "none" },
+        { x: 138, y: 1136, scale: 0.885, duration: 0.0600, ease: "none" },
+        { x: 222, y: 1159, scale: 0.790, duration: 0.0800, ease: "none" },
+        { x: 307, y: 1185, scale: 0.665, duration: 0.0800, ease: "none" },
+        { x: 393, y: 1213, scale: 0.530, duration: 0.0800, ease: "none" },
+        { x: 502, y: 1235, scale: 0.400, duration: 0.0800, ease: "none" },
+        { x: 601, y: 1283, scale: 0.310, duration: 0.0667, ease: "none" },
+        { x: 587, y: 1326, scale: 0.272, duration: 0.0333, ease: "none" },
+        { x: 573, y: 1370, scale: 0.252, duration: 0.0300, ease: "none" },
+        { x: 560, y: 1424, scale: 0.242, duration: 0.0300, ease: "none" },
+        { x: 546, y: 1482, scale: 0.238, duration: 0.0300, ease: "none" },
+        { x: 529, y: 1524, scale: 0.236, duration: 0.0300, ease: "none" },
         { x: 513, y: 1549, scale: 0.236, duration: 0.0400, ease: "none" }
       ]}, 8.84);
       tl.to("#draft", { opacity: 0, duration: 0.06, ease: "power1.in" }, 9.94);
@@ -655,8 +655,8 @@
       tl.fromTo("#arow", { borderColor: "rgba(70, 227, 192, 0)" },
                 { borderColor: "rgba(70, 227, 192, 0.20)", duration: 0.32, ease: "power1.out" }, 13.30);
       tl.fromTo("#aok", { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.30, ease: "back.out(2.4)" }, 14.05);
-      tl.to("#acard", { y: 92, opacity: 0, duration: 0.56, ease: "power2.in" }, 14.78);
-      tl.to("#cap3", { y: -12, opacity: 0, duration: 0.34, ease: "power2.in" }, 14.98);
+      tl.to("#cap3", { y: -26, opacity: 0, duration: 0.30, ease: "power2.in" }, 14.62);
+      tl.to("#acard", { y: -150, opacity: 0, duration: 0.48, ease: "power2.in" }, 14.88);
       tl.fromTo(".oring", { scale: 0.9, opacity: 0 }, { scale: 2.0, opacity: 0.55, duration: 1.5, ease: "power2.out", stagger: 0.5 }, 11.23);
       tl.to(".oring", { opacity: 0, duration: 0.9, ease: "power2.in", stagger: 0.35, overwrite: "auto" }, 12.13);
       gsap.utils.toArray(".card").forEach((card, i) => {
@@ -682,7 +682,7 @@
           boxShadow: "0 44px 100px rgba(0,0,0,0.66), 0 0 52px rgba(70,205,190,0.10), inset 0 1px 0 rgba(255,255,255,0.06)",
           borderColor: "rgba(70,205,190,0.16)", duration: 0.70, ease: "power2.out" }, t - 0.04);
       });
-      tl.to("#cards .card", { y: 96, opacity: 0, duration: 0.74, ease: "power2.in", stagger: 0.06 }, 20.66);
+      tl.to("#cards .card", { y: 60, opacity: 0, duration: 0.74, ease: "power2.in", stagger: 0.06 }, 20.66);
       tl.to("#glow4", { opacity: 0, duration: 0.66, ease: "power2.in" }, 20.66);
       tl.set("#bgn", { opacity: 0 }, 0);
       tl.set("#bgn", { opacity: 0.78 }, 21.8);
