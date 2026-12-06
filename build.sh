@@ -3,7 +3,8 @@
 # and the manifest that proves the scenes reproduce.
 #
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
-#   ./build.sh --check      fail on a generated file that differs or is absent
+#   ./build.sh --check      fail on a generated file that differs or is absent,
+#                           or on a note, report or archive of a past round
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 #   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
@@ -19,6 +20,12 @@
 # into it, after checking that all four renders are there; a build that needs
 # media it cannot produce itself (the sound bed) names it and stops before the
 # long work, never in the middle of a render or inside the film renderer.
+#
+# A round's record belongs to its ticket, not to this folder: no notes, review
+# reports, ledgers or archives of past rounds are kept here. --check is what
+# keeps that rule alive - it names every such file it finds in the tree, one
+# line each, and fails. Build outputs (the manifest, build/, generated/, the
+# media folder, the renderer's own state) are not records and are left alone.
 set -eu
 
 cd "$(dirname "$0")"
@@ -109,6 +116,55 @@ EOF
 check() {
   python3 - "$MANIFEST" <<'EOF'
 import hashlib, os, sys
+
+# A round's record belongs to its ticket, not to this folder. The check is what
+# keeps that rule alive after the round that wrote it: a note, report, review,
+# ledger or archive of a past round left in the tree is named here, one line
+# each, and fails the check.
+RECORD_DIRS = {"notes", "archive", "archives", "reviews", "reports",
+               "ledger", "ledgers", "qa"}
+RECORD_WORDS = ("review", "report", "ledger", "notes", "changelog")
+# README.md is the folder's own documentation, not a record of a round.
+RECORD_KEEP = {"readme.md"}
+# Build outputs and the renderer's own state: regenerable, not records. The
+# ban is about what a person writes about a round, so these are skipped whole.
+SKIP = {"build", "generated", "assets/promo-film/assets", "assets/promo-bots/assets"}
+SKIP_NAMES = {".git", ".hyperframes", "__pycache__"}
+
+
+def stray_records():
+    """Every note, report, review, ledger or archive left in the tree."""
+    found = []
+    for root, dirs, files in os.walk("."):
+        rel = os.path.relpath(root, ".")
+        rel = "" if rel == "." else rel
+        kept = []
+        for d in sorted(dirs):
+            path = os.path.normpath(os.path.join(rel, d))
+            if path in SKIP or d in SKIP_NAMES:
+                continue
+            if d.lower() in RECORD_DIRS:
+                # An empty record folder is a stray of its own; a folder with
+                # files in it is named file by file, as the walk descends.
+                try:
+                    empty = not os.listdir(os.path.join(root, d))
+                except OSError:
+                    empty = False
+                if empty:
+                    found.append((path + "/", "empty folder of round records"))
+            kept.append(d)
+        dirs[:] = kept
+        for name in sorted(files):
+            if name.lower() in RECORD_KEEP:  # a README at any depth is documentation
+                continue
+            path = os.path.normpath(os.path.join(rel, name))
+            low = name.lower()
+            if low.endswith(".md") or low.startswith("qa-") \
+                    or any(w in low for w in RECORD_WORDS):
+                found.append((path, "a round's record belongs to its ticket"))
+    return found
+
+
 # A missing generated file is not a difference: it is a file that has to be
 # rebuilt, and it is named as such. A missing or unreadable manifest, or a
 # listed path that is a directory, is a plain message, never a traceback.
@@ -142,13 +198,25 @@ for path in missing:
     print(f"missing: {path}")
 for path, got, want in differ:
     print(f"differs: {path} ({got} != {want})")
-if missing or differ:
+strays = stray_records()
+for path, why in strays:
+    print(f"stray: {path} ({why})")
+if missing or differ or strays:
     summary = []
     if missing:
         summary.append(f"{len(missing)} file(s) missing")
     if differ:
         summary.append(f"{len(differ)} file(s) differ")
-    print(", ".join(summary) + "; run ./build.sh to rebuild them")
+    if strays:
+        summary.append(f"{len(strays)} record(s) of a past round")
+    if strays and not (missing or differ):
+        action = "delete them - a round belongs to its ticket, not to this folder"
+    elif strays:
+        action = ("delete the records and run ./build.sh - a round belongs to "
+                  "its ticket, not to this folder")
+    else:
+        action = "run ./build.sh to rebuild them"
+    print(", ".join(summary) + "; " + action)
     sys.exit(1)
 print("manifest matches")
 EOF
