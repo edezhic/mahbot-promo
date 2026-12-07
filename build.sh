@@ -9,7 +9,8 @@
 #                           of a past round, or on a plate or record in the media
 #                           folder that does not belong to the current set
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
-#   ./build.sh --films      also render both films (~2 min each, hyperframes)
+#   ./build.sh --films      also check the hands and the overlays, then render
+#                           both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
 #
 # Nothing is rendered unless asked: the two day plates take ~54 min each and the
@@ -329,6 +330,11 @@ plates() {
 }
 
 overlap() {
+  # The rig first, then the picture: a hand with a finger scaled away is not
+  # something a check of overlay boxes can see, and it is not something a
+  # distant hand in a render can prove either. Both read the scenes this build
+  # has just written.
+  python3 tools/hand_check.py
   python3 tools/overlap_check.py --cut landscape
   python3 tools/overlap_check.py --cut portrait
 }

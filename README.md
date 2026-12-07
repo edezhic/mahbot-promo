@@ -24,7 +24,8 @@ assets/promo-film/assets/  the four plates the film plays, bed-v53.wav, the
 assets/promo-bots/         build_scene.py, the plate generator, its four scenes and
                            the movement probes (hand_speed.py, move_profile.py,
                            part_motion.py)
-tools/                     build_film.py, dom_path.mjs, overlap_check.py, media.py
+tools/                     build_film.py, dom_path.mjs, overlap_check.py,
+                           hand_check.py, media.py
 generated/                 deliveries: mahbot-promo-1920x1080.mp4 and
                            -1080x1920.mp4; generated/plates/ is where vork writes
                            a plate before the build places it
@@ -52,7 +53,7 @@ not a plate and is never a candidate for removal.
                         round, or on a plate or render record in the media
                         folder that does not belong to the current set
 ./build.sh --plates     also render the four plates (vork, ~2 h in all)
-./build.sh --films      overlap check, then both films (hyperframes)
+./build.sh --films      hand check and overlap check, then both films (hyperframes)
 ./build.sh --all        everything
 ```
 
@@ -130,6 +131,12 @@ trusted as a substitute.
   fails on it.
 - Edit `src/film.tmpl.html` and `src/cuts/*.json`, never the generated
   `index.html` or `index-vertical.html`.
+- Every hand is a palm and two fingers, and no pose resizes a finger or hides
+  one. `tools/hand_check.py` reads the four emitted scenes back, key by key, and
+  fails if a jaw is scaled, missing, collapsed onto the palm's centre line or
+  out of step with its pair; `--films` runs it before the film render. A hand at
+  the back of the portrait cut is ten pixels wide, so this is a property of the
+  scene, not of a picture.
 - Media (plates, sound, renders) is not in the repository: `assets/promo-film/assets/`
   and `generated/` are ignored, and `./build.sh --plates` puts the plates back.
   Until they are back, `./build.sh --check` fails and names them: a workspace
