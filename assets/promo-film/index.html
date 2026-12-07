@@ -409,8 +409,8 @@
   <body>
     <div id="root" data-composition-id="promo" data-width="1920" data-height="1080"
          data-duration="32.8" data-fps="30">
-      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v83.mp4"></video>
-      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v83n.mp4"></video>
+      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v84.mp4"></video>
+      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v84n.mp4"></video>
       <div id="g1" class="glow"></div>
       <div id="g2" class="glow"></div>
       <div id="g3" class="glow"></div>
@@ -485,7 +485,7 @@
           <div class="card"><span class="sheen"></span>
             <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>
             <div class="cd">исследование</div>
-            <div class="rc">12 страниц</div>
+            <div class="rc">12 находок</div>
             <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
         </div>
       </div>
@@ -677,7 +677,10 @@
       tl.fromTo("#s4", { scale: 1.045 }, { scale: 1, duration: 6.4, ease: "sine.inOut" }, 15.4);
       tl.fromTo("#glow4", { opacity: 0, scaleX: 0.7 }, { opacity: 1, scaleX: 1, duration: 0.92, ease: "power2.out" }, 15.74);
       tl.to("#glow4", { opacity: 0.35, duration: 1.8, ease: "sine.inOut" }, 16.70);
-      [[0, 17.50], [1, 18.55], [2, 19.35]].forEach(([i, t]) => {
+      // The card lights up as the plate lets go of its object: these three
+      // times are the plate's own release times (S4_PLAN in build_scene.py),
+      // not a copy that can drift from them.
+      [[0, 17.50], [1, 18.35], [2, 19.35]].forEach(([i, t]) => {
         tl.to(document.querySelectorAll(".card")[i], {
           boxShadow: "0 44px 100px rgba(0,0,0,0.66), 0 0 52px rgba(70,205,190,0.10), inset 0 1px 0 rgba(255,255,255,0.06)",
           borderColor: "rgba(70,205,190,0.16)", duration: 0.70, ease: "power2.out" }, t - 0.04);

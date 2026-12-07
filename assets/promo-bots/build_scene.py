@@ -170,9 +170,15 @@ What crosses the frame is of three kinds, and all of it is transient:
     findings sheet, each from the station that does that work, each taken in
     the hero's hand and sent up. This is the one thing in the plate that rises
     out of the row's band, and it rises only under the film's own task cards.
-    The findings sheet is the one object that does NOT leave its station: it is
-    the top sheet of the documents pile from the first frame to the last and is
-    never gripped, never thrown, never in a hand. The finale is a gesture
+    The first two go to different hands and never meet; the code window and the
+    findings sheet are both delivered to the hero's left hand, and their two
+    windows are kept apart by time (S4_PLAN below), because two panels cannot
+    share a palm. Each of them leaves its station on its own arc (S4_ARC): the
+    document swings past the documents worker's shoulder rather than through
+    the sheet that worker is holding up.
+    The SIXTH beat's sheet is the one object that does NOT leave its station: it
+    is the top sheet of the documents pile from the first frame to the last and
+    is never gripped, never thrown, never in a hand. That finale is a gesture
     instead - the hero points at the site address the film prints above him -
     and a sheet held up in front of him only competed with the words.
   - no panel link: nothing is emitted from the hero's bead to the film's chat
@@ -4121,10 +4127,24 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     }
     A_POSE = {sd: [(k[0],) + tuple(k[1]) if len(k) == 2 else k for k in ks]
               for sd, ks in A_POSE.items()}
+    # (kind, station, launch, land, release, gone)
+    #
+    # TWO OBJECTS, ONE PALM. The code window and the research sheet are both
+    # delivered to the hero's left hand, and their windows used to overlap: the
+    # code was released at 18.55 and the sheet landed at 18.66, so for seven
+    # frames the two panels shared the same volume (59 mm deep in the portrait
+    # cut, where the camera sits close enough for the pass-through to read as
+    # one object). No spatial re-route can fix that - both are at the palm
+    # inside 0.11 s, and a panel cannot travel far enough in that time without
+    # a snap. So the two windows are pulled apart instead: the code is released
+    # 0.20 s earlier (its catch moves with it, so it is still held 0.40 s) and
+    # the sheet lands 0.20 s later, which leaves 0.51 s between the release and
+    # the catch. The film's card pulse follows t_rel in the template; the
+    # receipts, the order of the three jobs and every other time are untouched.
     S4_PLAN = (
         ("check",     "docs",   15.70,  16.88, 17.50,   18.15),
-        ("code",      "code",   17.15,  18.15, 18.55,   19.20),
-        ("research",  "media",  17.87,  18.66, 19.35,   19.95),
+        ("code",      "code",   16.95,  17.95, 18.35,   19.20),
+        ("research",  "media",  17.87,  18.86, 19.35,   19.95),
     )
     S4_SIZE = {"check": (0.22, 0.30), "code": (0.28, 0.21),
                "research": (0.22, 0.30)}
@@ -5342,6 +5362,19 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                              "keys": ks, "interpolation": "LINEAR"}]})
     S4_Q_PAGE = quat_from_euler([math.pi / 2.0, 0.0, 0.0])
     S4_RISE = {"landscape": 0.62, "portrait": 0.67}[layout]
+    # THE ARC EACH OBJECT FLIES, in the station's own frame: the first control
+    # point off the launch (dx per side, dy, dz) and the second one before the
+    # palm. The first control point decides where the object leaves its station,
+    # and the check page used to leave it *outward* (+0.06 side) - straight into
+    # the sheet the documents worker is holding up and through the worker's own
+    # head. It leaves inward now, toward the hero it is going to, which is both
+    # the shorter way and the only one with air in it: the page swings past the
+    # worker's left shoulder instead of through its face.
+    S4_ARC = {
+        "check":    (-0.74, 0.26, 0.30, 0.26, 0.10, 0.34),
+        "code":     (0.06, 0.28, 0.22, 0.16, 0.10, 0.34),
+        "research": (0.06, 0.28, 0.22, 0.16, 0.10, 0.34),
+    }
     S4_OBJ = {}
     for (kind, st, t_launch, t_land, t_rel, t_gone) in S4_PLAN:
         side = s4_side(st)
@@ -5363,8 +5396,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             return [h[i] + o[i] for i in range(3)], quat_mul(q, S4_Q_PAGE)
         P3, q3 = held(t_land)
         P4, q4 = held(t_rel)
-        P1 = [P0[0] + 0.06 * side, P0[1] + 0.28, P0[2] + 0.22]
-        P2 = [P3[0] + 0.16 * side, P3[1] + 0.10, P3[2] + 0.34]
+        _arc = S4_ARC[kind]
+        P1 = [P0[0] + _arc[0] * side, P0[1] + _arc[1], P0[2] + _arc[2]]
+        P2 = [P3[0] + _arc[3] * side, P3[1] + _arc[4], P3[2] + _arc[5]]
         PU = [P4[0] + 0.05 * side, P4[1] + S4_RISE, P4[2] - 0.02]
         U1 = [P4[0] + 0.02 * side, P4[1] + 0.17, P4[2]]
         U2 = [PU[0], PU[1] - 0.15, PU[2]]
