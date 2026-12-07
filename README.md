@@ -9,7 +9,8 @@ hyperframes).
 
 ```
 timings.json               the schedule: beats, plate windows, work windows,
-                           the audio, the overlay boxes the overlap check watches
+                           the audio, the finale's address box, the overlay
+                           boxes the overlap check watches
 src/film.tmpl.html         the film: CSS, markup and timeline, written once
 src/cuts/<cut>.json        what a viewport decides: frame size, object positions,
                            the ids and shadows that differ, nothing else
@@ -110,7 +111,11 @@ trusted as a substitute.
 - Media (plates, sound, renders) is not in the repository: `assets/promo-film/assets/`
   and `generated/` are ignored, and `./build.sh --plates` puts the plates back.
 - A time that the film and the plate share lives in `timings.json` and nowhere
-  else. A plate file name is a parameter of the cut.
+  else. A plate file name is a parameter of the cut. The one rectangle the two
+  share is the finale's address, `s6.addr.<cut>`: it is the ink box the glyphs
+  occupy on screen, the film lays them on it and the plate aims the hero's hand
+  at its centre, so moving it moves both and the hand cannot point at where the
+  address used to be.
 - The sound is fixed: `assets/promo-film/assets/bed-v53.wav`, played from 0 to
   32.8 s. There is no generator for it. The bed is 44.1 kHz PCM; the film
   renderer carries it into the delivery as 48 kHz AAC, so the delivered audio is
@@ -130,5 +135,5 @@ trusted as a substitute.
   reports the worst single-frame turn and travel of each.
 - A time the plate and the film share inside the finale is `settle` in
   `timings.json`: the hero's point has arrived by it, and the film's first
-  call-to-action pulse is cued by it. Both read it; neither writes it twice.
+  pulse on the address is cued by it. Both read it; neither writes it twice.
 

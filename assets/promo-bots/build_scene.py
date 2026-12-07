@@ -265,22 +265,26 @@ that gesture is the only thing in the plate aimed at the DOM. Four rules hold
 it together, and they are all measured, not eyeballed:
 
   - the arm cannot reach the address: 0.40 m of arm from a shoulder 0.47 m above
-    the bench tops out about 170 px under the address's ink box in the landscape
-    cut and 350 px under it in the portrait. So the hand does not arrive at the
-    address - the LINE of the hand does. `point_deg` in LAYOUTS is the angle from
-    vertical the address sits at from a fingertip the arm can actually reach, and
-    the hand's world orientation is authored along it (point_q), palm turned down
-    and off the lens so the hand is read on its edge rather than flat-on.
-  - the hand stays below the film's button and out of both of its boxes: no
-    frame of the beat has the palm under `#site` or `#sub2 .plate`, the nearest
-    the fingertip comes to the button is 73 px (landscape) and 218 px (portrait),
-    and the nearest it comes to the address's ink box is 167 px and 342 px.
+    the bench tops out well under the address's ink box in both cuts. So the hand
+    does not arrive at the address - the LINE of the hand does. That line is not
+    authored: `point_deg` is derived at build time from the address's ink box in
+    timings.json (`s6.addr`), seen from where the hand settles, so the hand
+    follows the box and can never point at where the address used to be.
+  - the hand reads as a point: the palm rolls up and a little toward the lens
+    (POINT_ROLL) so the camera sees a thin palm with the digit on top of it, the
+    digit is narrowed and lengthened to more than twice as long as it is wide,
+    and the second prong retracts into the palm during the rise (PRONG_OFF) so
+    the settle shows one finger, with no stub and nothing reaching earlier
+    frames - the slip held on the open palm at 3.9-4.44 s is untouched.
+  - the hand stays out of the film's boxes: no frame of the beat has the palm
+    under the address's backing or under any other overlay, and the fingertip
+    keeps clear of the address's ink box by the margin the probe reports.
   - the arm never crosses the hero's own face: the head is 94 px of radius in the
     landscape cut and 151 in the portrait, the hand is staged off its left edge,
-    and the fingertip keeps about 75 px and 125 px clear of the silhouette.
-  - `settle` in timings.json is when the point has arrived (28.2 s, when the
-    film's button entrance finishes). It is the one time the plate and the film
-    share inside the beat, so it is written once and read by both.
+    and the fingertip keeps its clearance of the silhouette.
+  - `settle` in timings.json is when the point has arrived (28.2 s). It is the
+    one time the plate and the film share inside the beat, so it is written once
+    and read by both, and the film's first pulse on the address is cued by it.
 
 BUILD. `../../build.sh` generates the four scene JSONs and the md5 manifest;
 `--plates` also renders them with vork and `--films` renders both films with
@@ -332,9 +336,9 @@ build runs any of the three. Run all three after touching anything in the rig.
 AUTHORING AIDS. Two env vars make the finale's pose measurable instead of
 guessed, and neither prints anything unless asked: `POINT_PROBE=25.9,28.2,...`
 prints, per frame, where the hand, the fingertips, the elbow, the head and the
-bead land on screen and how far the fingertip is from the film's address and
-button boxes; `POINT_SOLVE=t,x,y,elbow_deg;...` prints the solved pose for a
-screen point. Both exit without writing a scene.
+bead land on screen, how far the fingertip is from the address's ink box, and
+how far the prong that retracts has gone; `POINT_SOLVE=t,x,y,elbow_deg;...`
+prints the solved pose for a screen point. Both exit without writing a scene.
 """
 import argparse
 import json
@@ -2184,20 +2188,16 @@ LAYOUTS = {
         "bundle_stars": [((1862, 706), -2.6)],
         "panel_corner": (397, 632), "panel_corner_depth": 8.0,
         "star_px": {2: ((1690, 268), -5.0), 5: ((1354, 534), -5.9)},
-        "s6_addr": (869, 491, 1049, 512),
-        "s6_btn": (722, 533, 1198, 603),
         # The point, in this cut's pixels: the rise as (t, x, y, elbow deg), then
         # the pose it settles into. The settle's TIME is not here: it is the one
         # time the plate and the film share (`settle` in timings.json), so the
         # film's first pulse can be cued by it and neither file writes it twice.
-        # The hand comes up beside the head and off the address line; 35 deg from
-        # vertical is where the address sits from a fingertip this arm can
-        # actually reach - it tops out 173 px under the address's ink box and
-        # 78 px under the button - so the line of the hand does the pointing.
-        "point": {"rise": [(26.55, 772, 995, -32), (27.10, 790, 900, -22),
-                           (27.60, 795, 800, -16)],
-                  "settle": (795, 735, -14)},
-        "point_deg": 35.0,
+        # The hand comes up beside the head; its DIRECTION is not here either -
+        # it is derived from the address's ink box in timings.json, so the line
+        # of the hand always runs at where the address actually is.
+        "point": {"rise": [(26.55, 748, 995, -32), (27.10, 766, 900, -22),
+                           (27.60, 771, 800, -16)],
+                  "settle": (771, 735, -14)},
         "riser": None,
         "assist": {"pos": (-0.05, BENCH_TOP, 0.75), "scale": 1.42},
         "camera": {"pos": (-0.30, 1.14, 7.90), "target": (0.0, 0.78, -0.20),
@@ -2224,18 +2224,14 @@ LAYOUTS = {
         "bundle_bow": [-0.060],
         "panel_corner": (130, 1058), "panel_corner_depth": 5.6,
         "star_px": {2: ((950, 800), -5.0), 5: ((838, 1059), -5.9)},
-        "s6_addr": (427, 765, 651, 792),
-        "s6_btn": (267, 830, 813, 913),
         # The portrait point. The head stands between the hand and the address
         # and is 300 px wide, so the hand is offset to the head's left, in the
         # dark pocket above the media worker's head, and the direction is
-        # carried by the hand: 26 deg from vertical is where the address sits
-        # from a fingertip this arm can reach - 352 px under the address box and
-        # 224 px under the button.
-        "point": {"rise": [(26.55, 250, 1655, -32), (27.10, 258, 1470, -20),
-                           (27.60, 300, 1320, -13)],
-                  "settle": (322, 1235, -10)},
-        "point_deg": 26.0,
+        # carried by the hand: the angle comes from the address's ink box in
+        # timings.json, exactly as in the landscape cut.
+        "point": {"rise": [(26.55, 230, 1645, -32), (27.10, 238, 1460, -20),
+                           (27.60, 280, 1310, -13)],
+                  "settle": (302, 1225, -10)},
         "palm_l": (-0.80, 0.40, -0.20),
         "palm_r": (-0.40, -0.39, -0.72),
         "s4_recv": {-1: (-0.469, 0.141, -0.529), 1: (-0.666, -0.099, -0.290)},
@@ -4144,10 +4140,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # borrows the other's staging. Two screen equations and one on the elbow fix
     # the three unknowns, so a nearly locked-out arm is never asked for a point
     # it can only reach by straightening.
-    ADDR = LAY["s6_addr"]
-    BTN = LAY["s6_btn"]
+    #
+    # The address is NOT here. Its ink box - the rectangle the glyphs occupy on
+    # screen - lives in timings.json, because the film lays the glyphs on it and
+    # this cut aims at it, and two copies of one rectangle is how the hand ends
+    # up pointing at where the address used to be.
+    ADDR = tuple(TIMINGS["s6"]["addr"][layout])
     ADDR_C = ((ADDR[0] + ADDR[2]) / 2.0, (ADDR[1] + ADDR[3]) / 2.0)
-    POINT_DEG = LAY["point_deg"]
     def hand_of(pitch, yaw, elb, side=-1):
         """The hand's world position for one pose - a_hand without the life and
         the take pulse, so a solve sees only what it is solving."""
@@ -4192,8 +4191,16 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         v = s6_view(hand_of(p[0], p[1], p[2]), t)
         return p, (v[0], v[1], v[2])
     SETTLE = float(TIMINGS["settle"])
-    _rise = LAY["point"]["rise"]
+    # THE AIM IS THE ADDRESS. The angle from vertical the address sits at, seen
+    # from where the hand settles: not a literal, so a change to the ink box in
+    # timings.json moves the hand with it. The fingertip needs no correction of
+    # its own - it is offset from the hand's centre along the hand's own axis,
+    # which is this same line - so pointing the hand along it puts the digit on
+    # the box's centre.
     _settle = LAY["point"]["settle"]
+    POINT_DEG = math.degrees(math.atan2(ADDR_C[0] - _settle[0],
+                                        _settle[1] - ADDR_C[1]))
+    _rise = LAY["point"]["rise"]
     _path = [(t, sx, sy, ed) for (t, sx, sy, ed) in _rise]
     _path += [(SETTLE,) + tuple(_settle), (duration,) + tuple(_settle)]
     _guess = [-0.90, 0.0, -0.55]
@@ -4405,21 +4412,36 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # THE POINT'S OWN WRIST. No combination of WRIST_AIM (a twist about the
     # forearm), WRIST_UP (fingers up, palm to the lens) and WRIST_ROLL can say
     # "pointing": the rig can only present a palm. So the hand's WORLD
-    # orientation is authored - the fingers along the line to the address, the
-    # palm turned down and away so the hand is read on its edge, not flat-on -
-    # and the local track is whatever compensation that takes. `POINT_W` is how
-    # much of it the hand carries: it comes in as the arm rises and stays.
+    # orientation is authored - the fingers along the line to the address - and
+    # the local track is whatever compensation that takes. `POINT_W` is how much
+    # of it the hand carries: it comes in as the arm rises and stays.
     POINT_W = [(0.00, 0.0), (26.30, 0.0), (26.55, -0.06), (27.85, 1.0),
                (40.00, 1.0)]
-    # The palm's tilt out of the screen plane, and how far the two fingers
-    # close. Face-on and apart is a peace sign; edge-on and merged is a
-    # stick. 0.22 rad of tilt keeps the hand's mass and the closed fingers
-    # keep it one digit: at delivery size the shape that reads is the arm
-    # and the kink at the wrist, not the hand's own detail.
-    POINT_PALM = 0.22
+    # THE PALM'S ROLL. It used to be turned down and away, which showed the
+    # camera the back of the hand on its edge: a slab with a bar in front of it.
+    # It now rolls over to face up and toward the lens, so the camera reads a
+    # thin palm with the digit lying on top of it. POINT_ROLL is how far the
+    # palm's face comes out of the screen plane: 0 is the old edge-on slab and
+    # pi/2 would be flat-on to the lens, where the palm and the digit cross into
+    # one another. 1.05 rad (60 deg) is three-quarter: the face is lit, the edge
+    # still carries the light, and the palm's silhouette across the point line
+    # grows from 33 px to 60 px - which is what makes a 16 px digit read as a
+    # finger instead of a thumb. Measured at the settle on the delivered plates.
+    POINT_ROLL = 1.05
     POINT_CLOSE = 0.013
+    # THE ONE DIGIT. The two prongs closed to within 2 px of each other read as
+    # a mitten, so the pointing hand keeps one: it is narrowed, lengthened and
+    # laid on the palm's face, and the other prong retracts into the palm during
+    # the rise (PRONG_OFF). Both are zero before 26.55 s, so the slip the same
+    # hand holds on its open palm at 3.9-4.44 s is untouched.
+    POINT_DIGIT_SX, POINT_DIGIT_SY, POINT_DIGIT_SZ = 0.68, 1.40, 0.72
+    POINT_DIGIT_Z = 0.006
+    PRONG_OFF = [(0.00, 0.0), (26.55, 0.0), (26.72, 0.02), (27.40, 1.0),
+                 (40.00, 1.0)]
     def point_w(t):
         return kf_c1(t, POINT_W, loop=False)
+    def prong_off(t):
+        return kf_c1(t, PRONG_OFF, loop=False)
     def spread_of(t, side, g):
         """How far apart the two fingers stand. A pointing hand closes them into
         one line; a hand that grips something closes them on it."""
@@ -4428,13 +4450,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             s -= POINT_CLOSE * point_w(t)
         return s
     def point_q(t):
-        """The hand's world orientation for the point at time t: fingers along
-        the screen line to the address, palm facing down and a little away from
-        the lens."""
+        """The hand's world orientation for the point at time t: the digit along
+        the screen line to the address, the palm rolled up and a little toward
+        the lens so the hand reads as a thin palm with the digit on top."""
         f, r, u = cam_basis(cam_at(t), CAM["target"])
         a = math.radians(POINT_DEG)
         d = norm([math.sin(a) * r[i] + math.cos(a) * u[i] for i in range(3)])
-        n = [math.cos(a) * r[i] - math.sin(a) * u[i] + POINT_PALM * f[i]
+        # the point line's in-plane perpendicular, on its upper side
+        side = norm([-math.cos(a) * r[i] + math.sin(a) * u[i] for i in range(3)])
+        n = [math.cos(POINT_ROLL) * side[i] - math.sin(POINT_ROLL) * f[i]
              for i in range(3)]
         return quat_from_basis([-c for c in d], n)
     WRIST_ROLL = {
@@ -4640,7 +4664,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def hero_hand_boxes(t, side):
         """The palm and the two fingers at t: (centre, half extents, the hand's
         own quaternion). Same solve the arm nodes are keyed from, so the boxes
-        cannot disagree with what is rendered."""
+        cannot disagree with what is rendered - the point's narrowed digit and
+        the prong that retracts are in here too."""
         h = a_hand(t, side)
         q = a_frame(t, side)
         g = grip(t, side)
@@ -4649,10 +4674,18 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         jy = -0.014 - 0.003 * g
         if hs > 0.0:
             jy = (1.0 - hs) * jy + hs * hy
-        jaw_y = jy - 0.019
+        w = point_w(t) if side < 0 else 0.0
+        off = prong_off(t) if side < 0 else 0.0
+        ax = 1.0 - (1.0 - POINT_DIGIT_SX) * w
+        ay = 1.0 + (POINT_DIGIT_SY - 1.0) * w
+        az = 1.0 - (1.0 - POINT_DIGIT_SZ) * w
+        bx = by = 1.0 - 0.999 * off
         loc = [((0.0, 0.0, 0.0), (0.031, 0.017, 0.012)),
-               ((-spread, jaw_y, hz), (0.012, 0.019, 0.007)),
-               ((spread, jaw_y, hz), (0.012, 0.019, 0.007))]
+               ((-spread * (1.0 - w), jy - 0.008 * w - 0.019 * ay,
+                 hz + POINT_DIGIT_Z * w),
+                (0.012 * ax, 0.019 * ay, 0.007 * az)),
+               ((spread * (1.0 - off), jy + 0.008 * off - 0.019 * by, hz),
+                (0.012 * bx, 0.019 * by, 0.007))]
         out = []
         for c, half in loc:
             v = quat_rot(q, [HAND_W * c[k] for k in range(3)])
@@ -4731,7 +4764,10 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     if os.environ.get("POINT_PROBE"):
         # Where the point lands, frame by frame, against the film's own boxes.
         # Build-time only: nothing is printed unless the variable is set.
-        _TIP_L = 0.053 * HAND_K * LAY["assist"]["scale"]
+        # The digit's far end: the jaw node sits at jy and the box is 0.038
+        # long, so with the point's longer digit the tip is further out than the
+        # old constant. Read from the same numbers the track is keyed from.
+        _TIP_L = (0.010 + 0.038 * POINT_DIGIT_SY) * HAND_K * LAY["assist"]["scale"]
         for _t in (float(c) for c in os.environ["POINT_PROBE"].split(",")):
             _h = a_hand(_t, -1)
             _v = s6_view(_h, _t)
@@ -4752,17 +4788,16 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                 return math.hypot(max(box[0] - x, 0, x - box[2]),
                                   max(box[1] - y, 0, y - box[3]))
             _da = _gap(ADDR, _tv[0], _tv[1])
-            _db = _gap(BTN, _tv[0], _tv[1])
             print("t=%.2f hand=(%.0f,%.0f) d=%.2f tip=(%.0f,%.0f) elbow=(%.0f,%.0f)"
                   " head=(%.0f,%.0f) r=%.0f bead=(%.0f,%.0f) jaws=(%.0f,%.0f)"
-                  "(%.0f,%.0f) tip->addr=%.0f deg  clear: head %.0f addr %.0f "
-                  "btn %.0f  head_pitch=%.2f yaw=%.2f"
+                  "(%.0f,%.0f) tip->addr=%.0f deg  clear: head %.0f addr %.0f"
+                  "  prong_off=%.2f head_pitch=%.2f yaw=%.2f"
                   % (_t, _v[0], _v[1], _v[2], _tv[0], _tv[1], _ev[0], _ev[1],
                      _hc[0], _hc[1], _hr, _bv[0], _bv[1],
                      _jaws[0][0], _jaws[0][1], _jaws[1][0], _jaws[1][1],
                      math.degrees(math.atan2(ADDR_C[0] - _tv[0],
                                              _tv[1] - ADDR_C[1])),
-                     _dh, _da, _db, _hp, _hy),
+                     _dh, _da, prong_off(_t), _hp, _hy),
                   file=sys.stderr)
         sys.exit(0)
     if os.environ.get("POINT_SOLVE"):
@@ -4927,6 +4962,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     for side in (-1, 1):
         arm_name, parts = aarms[side]
         ja, jb = [], []
+        sa, sb = [], []
         for i in range(STEPS + 1):
             t = duration * i / float(STEPS)
             g = grip(t, side)
@@ -4938,12 +4974,30 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             jy = -0.014 - 0.003 * g
             if hs > 0.0:
                 jy = (1.0 - hs) * jy + hs * hy
-            ja.append([round(t, 4), [round(-spread, 5), round(jy, 5), round(hz, 5)]])
-            jb.append([round(t, 4), [round(spread, 5), round(jy, 5), round(hz, 5)]])
+            # The point's one digit: centred on the palm, narrower, longer, and
+            # laid on the face the palm now turns to the lens. The other prong
+            # retracts into the palm and shrinks away over PRONG_OFF; neither
+            # curve is non-zero before 26.55 s.
+            w = point_w(t) if side < 0 else 0.0
+            off = prong_off(t) if side < 0 else 0.0
+            ja.append([round(t, 4), [round(-spread * (1.0 - w), 5),
+                                     round(jy + 0.004 * w, 5),
+                                     round(hz + POINT_DIGIT_Z * w, 5)]])
+            jb.append([round(t, 4), [round(spread * (1.0 - off), 5),
+                                     round(jy + 0.008 * off, 5),
+                                     round(hz, 5)]])
+            sa.append([round(t, 4), [round(1.0 - (1.0 - POINT_DIGIT_SX) * w, 5),
+                                     round(1.0 + (POINT_DIGIT_SY - 1.0) * w, 5),
+                                     round(1.0 - (1.0 - POINT_DIGIT_SZ) * w, 5)]])
+            sb.append([round(t, 4), [round(1.0 - 0.999 * off, 5)] * 3])
         anim.append({"tracks": [{"path": ["nodes", parts["jaw"][0], "translation"],
                                  "keys": ja, "interpolation": "LINEAR"}]})
         anim.append({"tracks": [{"path": ["nodes", parts["jaw"][1], "translation"],
                                  "keys": jb, "interpolation": "LINEAR"}]})
+        anim.append({"tracks": [{"path": ["nodes", parts["jaw"][0], "scale"],
+                                 "keys": sa, "interpolation": "LINEAR"}]})
+        anim.append({"tracks": [{"path": ["nodes", parts["jaw"][1], "scale"],
+                                 "keys": sb, "interpolation": "LINEAR"}]})
     DOCS_HAND = [LAY["place"]["docs"][0] + 0.16, BENCH_TOP + 0.46,
                  LAY["place"]["docs"][2] + 0.08]
     back = sheet("assistBack", [0.135, 0.175], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0],

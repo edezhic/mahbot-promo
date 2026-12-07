@@ -1,6 +1,22 @@
 {
   "fps": 30,
   "settle": 28.2,
+  "s6": {
+    "addr": {
+      "landscape": [
+        774,
+        541,
+        1159,
+        587
+      ],
+      "portrait": [
+        314,
+        828,
+        787,
+        887
+      ]
+    }
+  },
   "film": {
     "duration": 32.8,
     "beats": [
@@ -30,12 +46,12 @@
     },
     "files": {
       "landscape": {
-        "day": "bots-v81.mp4",
-        "night": "bots-v81n.mp4"
+        "day": "bots-v82.mp4",
+        "night": "bots-v82n.mp4"
       },
       "portrait": {
-        "day": "bots-v81-vertical.mp4",
-        "night": "bots-v81n-vertical.mp4"
+        "day": "bots-v82-vertical.mp4",
+        "night": "bots-v82n-vertical.mp4"
       }
     }
   },
@@ -139,15 +155,15 @@
     },
     {
       "selector": "#site",
-      "label": "s6 site",
-      "start": 25.8,
-      "duration": 7
+      "label": "s6 address",
+      "start": 26.62,
+      "duration": 6.18
     },
     {
-      "selector": "#sub2 .plate",
-      "label": "s6 call to action",
-      "start": 25.8,
-      "duration": 7
+      "selector": "#addr6",
+      "label": "s6 address backing",
+      "start": 27.24,
+      "duration": 5.56
     }
   ],
   "overlap": {

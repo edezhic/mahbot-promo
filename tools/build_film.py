@@ -61,6 +61,20 @@ def schedule(cut):
         v[f"scene.s{i}.start"] = num(start)
         v[f"scene.s{i}.duration"] = num(end - start)
         v[f"beat.s{i}"] = num(start)
+    # The address in the finale, as the ink box it occupies on screen in this
+    # cut. It is the one rectangle the film and the plate share: the film lays
+    # the glyphs on it, and the plate aims the hero's hand at its centre, so a
+    # change here moves both and the hand cannot point at where the address used
+    # to be. A rectangle, not a time, but the same rule: it lives here once.
+    x0, y0, x1, y1 = TIMINGS["s6"]["addr"][cut]
+    v["s6.addr.x0"] = num(x0)
+    v["s6.addr.y0"] = num(y0)
+    v["s6.addr.x1"] = num(x1)
+    v["s6.addr.y1"] = num(y1)
+    v["s6.addr.w"] = num(x1 - x0)
+    v["s6.addr.h"] = num(y1 - y0)
+    v["s6.addr.cx"] = num((x0 + x1) / 2.0)
+    v["s6.addr.cy"] = num((y0 + y1) / 2.0)
     return v
 
 

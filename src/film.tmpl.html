@@ -243,16 +243,12 @@
       }
       #site {
 {{css.site.box}}
-        line-height: 1; color: #a6acb6;
-        text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
+        color: #ffffff;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
       }
-      #sub2 {
-{{css.sub2.box}}
-        text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
-      }
-      #sub2 .plate {
-{{css.cta.box}}
-        border: 1px solid rgba(70, 227, 192, 0.52); color: #ffffff; background: rgba(8, 12, 16, 0.88);
+      #addr6 {
+{{css.addr6.box}}
+        border: 1px solid rgba(70, 227, 192, 0.52); background: rgba(8, 12, 16, 0.88);
         box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 36px rgba(70, 205, 190, 0.20),
                     inset 0 1px 0 rgba(255, 255, 255, 0.07);
       }
@@ -449,8 +445,8 @@
         <h2 id="brand2">MahBot</h2>
         <div id="shine2"></div>
         <div id="rule2"></div>
+        <div id="addr6"></div>
         <div id="site">mahbot.com</div>
-        <p id="sub2"><span class="plate">напишите ему</span></p>
       </div>
       <div id="expo"></div>
       <div id="progress"></div>
@@ -627,16 +623,22 @@
       tl.fromTo("#rays", { opacity: 0, rotate: -14 }, { opacity: 0.32, rotate: 16, duration: 7.0, ease: "sine.inOut" }, 25.98);
       tl.fromTo("#rule2", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "power3.inOut" }, 26.46);
       tl.fromTo("#site", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.70, ease: "power2.out" }, 26.62);
-      tl.fromTo("#sub2", { opacity: 0, y: 12, scale: 1.03 }, { opacity: 1, y: 0, scale: 1, duration: 1.0, ease: "power2.out" }, 27.24);
-      tl.to("#sub2 .plate", {
+      // The address is the call to action: the line that used to sit under it is
+      // gone, and what is left is the address itself, white on a dark plate that
+      // hugs it. The plate arrives in the removed line's slot in time, so the
+      // sound bed's 27.297 onset still lands on a picture event, and it carries
+      // the pulse the line's plate used to carry - the thing being pointed at is
+      // the thing that answers the press.
+      tl.fromTo("#addr6", { opacity: 0, y: 12, scale: 1.03 }, { opacity: 1, y: 0, scale: 1, duration: 1.0, ease: "power2.out" }, 27.24);
+      tl.to("#addr6", {
         borderColor: "rgba(70, 227, 192, 0.80)",
         boxShadow: "0 14px 34px rgba(0, 0, 0, 0.55), 0 0 66px rgba(70, 205, 190, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.11)",
         duration: 1.05, ease: "power2.out" }, {{settle}} + 0.35);
-      tl.to("#sub2 .plate", {
+      tl.to("#addr6", {
         borderColor: "rgba(70, 227, 192, 0.52)",
         boxShadow: "0 14px 34px rgba(0, 0, 0, 0.55), 0 0 36px rgba(70, 205, 190, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
         duration: 0.58, ease: "sine.inOut" }, 30.26);
-      tl.to("#sub2 .plate", {
+      tl.to("#addr6", {
         borderColor: "rgba(70, 227, 192, 0.86)",
         boxShadow: "0 14px 34px rgba(0, 0, 0, 0.55), 0 0 58px rgba(70, 205, 190, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
         duration: 0.30, ease: "power2.out" }, 30.90);
