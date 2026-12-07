@@ -19,7 +19,8 @@ assets/promo-film/         index.html and index-vertical.html - GENERATED from t
 assets/promo-film/assets/  the four plates the film plays, bed-v53.wav, the
                            renderer's lock, and the render records the build
                            places with each plate it rendered (a set placed by
-                           hand has none)
+                           hand has none). Not in the repository: a fresh
+                           checkout has none of it
 assets/promo-bots/         build_scene.py, the plate generator, its four scenes and
                            the movement probes (hand_speed.py, move_profile.py,
                            part_motion.py)
@@ -46,9 +47,10 @@ not a plate and is never a candidate for removal.
 ```
 ./build.sh              scenes, compositions, scene-md5.txt (no render)
 ./build.sh --check      fail on a generated file that differs or is absent, on
-                        a note, report or archive of a past round, or on a
-                        plate or render record in the media folder that does
-                        not belong to the current set
+                        a plate or the sound bed the film plays that is absent
+                        or incomplete, on a note, report or archive of a past
+                        round, or on a plate or render record in the media
+                        folder that does not belong to the current set
 ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 ./build.sh --films      overlap check, then both films (hyperframes)
 ./build.sh --all        everything
@@ -58,18 +60,38 @@ Nothing is rendered unless asked. The two day plates take ~54 min each and the
 two night windows ~7 min each (~2 h for all four). `scene-md5.txt` is the proof
 that the picture did not move: the md5 of every generated scene and composition.
 `./build.sh` rewrites it, so compare it against a saved copy, not against itself.
-`--check` reports a generated file that is absent as `missing: <path>` and one
-that has changed as `differs: <path>`, and fails on either; a missing manifest
-is a plain message, not a traceback. It also names, one line each, any note,
-report, review, ledger or archive of a past round left in the tree (and any
-empty `notes/` or `archive/` folder), and any plate or render record in
-`assets/promo-film/assets/` that cannot stay - a plate or record the current
-film does not play, a record whose plate is gone, or a record whose embedded
-output path cannot be read or names a place its plate is not - and fails on any
-of them. A missing record is not a failure: only a plate or record that is there
-and cannot be trusted is. It deletes nothing. Build outputs are not records and
-are skipped by that scan: the manifest, `build/`, `generated/`, the media folder
-and the renderer's own state.
+
+`--check` prints one verdict line per fact and fails if any of them fails.
+
+The manifest verdict comes first: a generated file that is absent is reported as
+`missing: <path>` and one that has changed as `differs: <path>`, and the line
+reads `manifest: <n> file(s) missing`; on a match it reads `manifest matches`. A
+missing manifest is a plain message, not a traceback. This verdict is printed
+whether or not there is any media, because it is a fact about the sources.
+
+Then the media. Nothing in the repository produces the plates or the sound bed,
+so `--check` requires what the film plays to be there, in the folder, whole:
+each plate named in `timings.json` and the bed, each named `media missing: <path>
+(<why>)` when it is absent, empty or truncated (a plate without its container or
+its index, a bed without its header or data chunk). It then prints `media holds
+what the film plays: 4 plates and the sound bed`, or fails with the remedy:
+`./build.sh --plates` for a plate; for the bed, which no step produces, by hand.
+A fresh checkout therefore cannot pass `--check` until the plates are rendered and
+placed, and that is deliberate: a green check on a workspace that cannot render
+the film is a lie. A render record is never required - a plate set placed by hand
+has none and is a valid set.
+
+Finally the folder's contents and the tree's records. `--check` names, one line
+each, any plate or render record in `assets/promo-film/assets/` that cannot stay -
+a plate or record the current film does not play, a record whose plate is gone,
+or a record whose embedded output path cannot be read or names a place its plate
+is not - and any note, report, review, ledger or archive of a past round left in
+the tree (and any empty `notes/` or `archive/` folder), and fails on any of them.
+A plate that is gone is named before the records it left behind. It deletes
+nothing. Build outputs are not records and are skipped by that scan: the
+manifest, `build/`, `generated/`, the media folder and the renderer's own state.
+`python3 tools/media.py stray` is the extras half of that scan on its own; it
+does not ask whether the plates are there.
 
 A delivery has stable names, `generated/mahbot-promo-1920x1080.mp4` and
 `generated/mahbot-promo-1080x1920.mp4`, and `--films` drops any delivery named
@@ -110,6 +132,8 @@ trusted as a substitute.
   `index.html` or `index-vertical.html`.
 - Media (plates, sound, renders) is not in the repository: `assets/promo-film/assets/`
   and `generated/` are ignored, and `./build.sh --plates` puts the plates back.
+  Until they are back, `./build.sh --check` fails and names them: a workspace
+  that cannot render the film is not a green one.
 - A time that the film and the plate share lives in `timings.json` and nowhere
   else. A plate file name is a parameter of the cut. The one rectangle the two
   share is the finale's address, `s6.addr.<cut>`: it is the ink box the glyphs
@@ -121,8 +145,9 @@ trusted as a substitute.
   renderer carries it into the delivery as 48 kHz AAC, so the delivered audio is
   a re-encode of the source, not the source file itself.
 - A delivery is both versions, 984 frames, 32.800 s, 30 fps, H.264 with the bed
-  as AAC 48 kHz stereo, and a manifest that matches. A single version is not a
-  delivery.
+  as AAC 48 kHz stereo, a manifest that matches and the media the film plays
+  actually in place - which is what `./build.sh --check` asserts. A single
+  version is not a delivery.
 - Contact where bodies touch, none under anything floating.
 - Movement quality is a target, not a gate: no frame faster than 6x the median
   of its neighbours above 0.30 m/s; every move of 20 mm or more lasts at least

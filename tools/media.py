@@ -9,8 +9,21 @@ them, the three records vork writes beside each plate (meta, camera, timings).
 Nothing else belongs there: a plate the film does not play, or a record whose
 plate is gone, is a leftover of an earlier round.
 
+Two questions about that folder, and they are separate ones. Is what the film
+plays actually there? That is missing(): nothing in the repository produces the
+plates or the bed, so a fresh checkout has neither and cannot render a film,
+and ./build.sh --check says so and fails. A file counts as there only when it
+is a whole piece of media - a plate with its container and its index intact, a
+bed with its header and its data chunk - never on its name alone, so an empty
+or truncated file is named as missing. And is anything there that the film does
+not play? That is strays(). A render record is never required: a plate set
+placed by hand legitimately has none.
+
   python3 tools/media.py stray        name every plate or record the film does
-                                      not play; exit 1 if there is one
+                                      not play; exit 1 if there is one. Presence
+                                      is not this command's business - the
+                                      check composes the two questions, and only
+                                      it does.
   python3 tools/media.py prune        list, then remove, the previous plate set
   python3 tools/media.py place DIR    move the four rendered plates and their
                                       records from DIR into the media folder,
@@ -33,18 +46,134 @@ MEDIA = os.path.join(ROOT, "assets", "promo-film", "assets")
 LOCK = ".vork-output.lock"
 PLATE_EXTS = (".mp4", ".mov", ".webm")
 RECORD_SUFFIXES = (".meta.json", ".camera.json", ".timings.json")
+# The two cuts and the two states, in the order the build renders the plates:
+# landscape day, landscape night, portrait day, portrait night.
+CUTS = ("landscape", "portrait")
+STATES = ("day", "night")
+# Bytes that identify a container, and the header each one needs before its
+# payload: a whole file is more than a name and a size.
+EBML = b"\x1a\x45\xdf\xa3"  # webm / matroska
+
+
+def _schedule():
+    with open(SCHEDULE) as fh:
+        return json.load(fh)
+
+
+def played():
+    """What the film plays, in the schedule's own order: the four plates in
+    render order, then the sound bed. The schedule is the only place these
+    names live, so a new plate set changes this list by itself."""
+    files = _schedule()["plate"]["files"]
+    names = [files[cut][state] for cut in CUTS for state in STATES]
+    names.append(bed())
+    return names
+
+
+def bed():
+    """The sound bed. No step in the build produces it."""
+    return _schedule()["audio"]["file"]
 
 
 def current():
-    """What the film plays: the four plates from the schedule and the bed."""
-    with open(SCHEDULE) as fh:
-        sched = json.load(fh)
-    keep = set()
-    for cut in ("landscape", "portrait"):
-        for state in ("day", "night"):
-            keep.add(sched["plate"]["files"][cut][state])
-    keep.add(sched["audio"]["file"])
-    return keep
+    """What the film plays, as a set, for the questions that do not care about
+    order."""
+    return set(played())
+
+
+def _mp4_problem(path):
+    """Why an mp4/mov is not a whole file, or None. Walks the top-level atom
+    chain: a file cut short has an atom that runs past its end, or has lost the
+    moov atom that carries its index - which is the atom a truncated download
+    loses first. Cheap: it seeks, it never reads the payload."""
+    size = os.path.getsize(path)
+    seen = set()
+    off = 0
+    with open(path, "rb") as fh:
+        while off + 8 <= size:
+            fh.seek(off)
+            head = fh.read(8)
+            if len(head) < 8:
+                return "truncated"
+            n = int.from_bytes(head[:4], "big")
+            kind = head[4:8]
+            if off == 0 and kind != b"ftyp":
+                return "not an mp4"  # every whole mp4/mov starts with its type
+            if n == 1:  # 64-bit size follows the type
+                ext = fh.read(8)
+                if len(ext) < 8:
+                    return "truncated"
+                n = int.from_bytes(ext, "big")
+            elif n == 0:  # the last atom runs to the end of the file
+                n = size - off
+            if n < 8 or off + n > size:
+                return "truncated"
+            seen.add(kind)
+            off += n
+    if off != size:  # trailing bytes that belong to no atom
+        return "truncated"
+    if b"ftyp" not in seen:
+        return "not an mp4"
+    if b"moov" not in seen:
+        return "truncated, no index"
+    return None
+
+
+def _wav_problem(path):
+    """Why a wav is not a whole file, or None. RIFF header, then the chunk
+    chain: a data chunk that runs past the end of the file is a cut-short bed."""
+    size = os.path.getsize(path)
+    seen = set()
+    with open(path, "rb") as fh:
+        head = fh.read(12)
+        if len(head) < 12 or head[:4] != b"RIFF" or head[8:12] != b"WAVE":
+            return "not a wav"
+        off = 12
+        while off + 8 <= size:
+            fh.seek(off)
+            hdr = fh.read(8)
+            if len(hdr) < 8:
+                return "truncated"
+            n = int.from_bytes(hdr[4:8], "little")
+            seen.add(hdr[:4])
+            off += 8 + n + (n & 1)  # a chunk is padded to an even length
+            if off > size + 1:  # some writers drop the last pad byte
+                return "truncated"
+    if b"fmt " not in seen or b"data" not in seen:
+        return "truncated"
+    return None
+
+
+def _absence(path, name):
+    """Why the film cannot play this file, or None when it can. A name is not
+    enough: the file has to be there, hold something, and be whole."""
+    if not os.path.isfile(path):
+        return "not here"
+    low = name.lower()
+    try:
+        if os.path.getsize(path) == 0:
+            return "empty"
+        if low.endswith((".mp4", ".mov")):
+            return _mp4_problem(path)
+        if low.endswith(".webm"):
+            with open(path, "rb") as fh:
+                if fh.read(4) != EBML:
+                    return "not a webm"
+            return None
+        if low.endswith(".wav"):
+            return _wav_problem(path)
+    except OSError as e:
+        return "cannot be read: " + (e.strerror or "error")
+    return None
+
+
+def missing():
+    """Every file the film plays that the media folder does not hold whole, in
+    the schedule's order: the four plates first, then the sound bed. An absent
+    folder means all of them. A render record is never required - a plate set
+    placed by hand has none and is a valid set."""
+    return [(name, why) for name in played()
+            for why in [_absence(os.path.join(MEDIA, name), name)] if why]
 
 
 def _is_record(name):
@@ -147,7 +276,9 @@ def strays():
     every record whose plate is gone, and every record whose path cannot be
     verified or names a place its plate is not."""
     if not os.path.isdir(MEDIA):
-        return []  # a fresh checkout has no media folder, and that is not an error
+        # An absent folder holds nothing extra. Whether it holds what the film
+        # plays is missing()'s question, and ./build.sh --check fails on it.
+        return []
     keep = current()
     found = []
     for name in sorted(os.listdir(MEDIA)):

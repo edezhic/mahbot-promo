@@ -4,26 +4,38 @@
 #
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
 #   ./build.sh --check      fail on a generated file that differs or is absent,
-#                           on a note, report or archive of a past round, or on
-#                           a plate or record in the media folder that does not
-#                           belong to the current set
+#                           on a plate or the sound bed the film plays that is
+#                           absent or incomplete, on a note, report or archive
+#                           of a past round, or on a plate or record in the media
+#                           folder that does not belong to the current set
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 #   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
 #
 # Nothing is rendered unless asked: the two day plates take ~54 min each and the
-# two night windows ~7 min each (~2 h for all four), and the JSON check below
-# proves the picture without it. Deliveries have stable names, so a
-# build never names an output after a version that no longer exists, and only
-# the current pair stays in generated/.
+# two night windows ~7 min each (~2 h for all four). The manifest is the proof
+# that the picture did not move - the md5 of every generated file - and taking
+# it renders nothing. Deliveries have stable names, so a build never names an
+# output after a version that no longer exists, and only the current pair stays
+# in generated/.
 #
 # The media folder (assets/promo-film/assets/) is not in the repository, so a
 # fresh checkout has none. plates() creates it, moves each rendered plate into
 # it together with the three render records vork wrote beside it (rewriting the
 # paths those records embed, so a record always names where its plate is), and
 # then removes the previous plate set and its records once all four new plates
-# are in place. --check names any plate or record in that folder the current
-# film does not play, and fails; it deletes nothing.
+# are in place. --check asks two things about that folder and reports them
+# apart. First, is what the film plays actually there? Every plate named in
+# timings.json and the sound bed must be a whole file - a plate with its
+# container and index intact, a bed with its header and data chunk - so an
+# absent, empty or truncated one is named and fails. Nothing in this build
+# produces the plates or the bed, so a machine that has not rendered them cannot
+# pass the check: that is the point, because a green check on a workspace that
+# cannot render the film is a lie. The manifest verdict is a separate fact and
+# is printed either way. Second, does the folder hold anything else? --check
+# names any plate or record the current film does not play, and fails; it
+# deletes nothing. A render record is never required: a plate set placed by hand
+# has none.
 #
 # A build that needs media it cannot produce itself (the sound bed) names it and
 # stops before the long work, never in the middle of a render or inside the
@@ -215,31 +227,59 @@ for path, got, want in differ:
 strays = stray_records()
 for path, why in strays:
     print(f"stray: {path} ({why})")
+# What the film plays and what the folder holds besides it are two questions.
+# Neither the plates nor the sound bed is in version control, and no step of
+# this build produces the bed, so the first answer is the difference between a
+# workspace that can render the film and one that cannot. A plate that is gone
+# is named before the records it left behind: the plate is the fact, the record
+# is its shadow.
+media_dir = os.path.relpath(media.MEDIA)
+absent = media.missing()
+for name, why in absent:
+    print(f"media missing: {os.path.join(media_dir, name)} ({why})")
 media_bad = media.strays()
 for name, why in media_bad:
-    print(f"stray: {os.path.join(os.path.relpath(media.MEDIA), name)} ({why})")
-if missing or differ or strays or media_bad:
-    summary = []
+    print(f"media stray: {os.path.join(media_dir, name)} ({why})")
+
+# One verdict line per fact, and a remedy on the failing one only. The manifest
+# verdict is printed whether or not the media is there: "the picture did not
+# move" is a fact about the sources, and it does not stop being one on a machine
+# that has never rendered a plate.
+failed = False
+if missing or differ:
+    parts = []
     if missing:
-        summary.append(f"{len(missing)} file(s) missing")
+        parts.append(f"{len(missing)} file(s) missing")
     if differ:
-        summary.append(f"{len(differ)} file(s) differ")
-    if strays:
-        summary.append(f"{len(strays)} record(s) of a past round")
-    if media_bad:
-        summary.append(f"{len(media_bad)} plate(s) or record(s) that do not "
-                       "belong to the current set")
-    actions = []
-    if missing or differ:
-        actions.append("run ./build.sh to rebuild them")
-    if strays:
-        actions.append("delete the records - a round belongs to its ticket, "
-                       "not to this folder")
-    if media_bad:
-        actions.append("delete them, or run ./build.sh --plates to replace the set")
-    print(", ".join(summary) + "; " + "; ".join(actions))
+        parts.append(f"{len(differ)} file(s) differ")
+    print("manifest: " + ", ".join(parts) + "; run ./build.sh to rebuild them")
+    failed = True
+else:
+    print("manifest matches")
+if strays:
+    print(f"records: {len(strays)} record(s) of a past round; delete them - "
+          "a round belongs to its ticket, not to this folder")
+    failed = True
+bed = media.bed()
+absent_plates = [name for name, _ in absent if name != bed]
+absent_bed = [name for name, _ in absent if name == bed]
+if absent_plates:
+    print(f"media: {len(absent_plates)} plate(s) the film plays are absent or "
+          "incomplete; run ./build.sh --plates to render and place them")
+    failed = True
+if absent_bed:
+    print("media: the sound bed the film plays is absent or incomplete; no step "
+          "produces it, so it has to be put back by hand")
+    failed = True
+if media_bad:
+    print(f"media: {len(media_bad)} plate(s) or record(s) that do not belong to "
+          "the current set; delete them, or run ./build.sh --plates to replace "
+          "the set")
+    failed = True
+if failed:
     sys.exit(1)
-print("manifest matches; media holds only what the film plays")
+print(f"media holds what the film plays: {len(media.played()) - 1} plates "
+      "and the sound bed")
 EOF
 }
 
