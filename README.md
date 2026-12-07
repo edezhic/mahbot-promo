@@ -25,10 +25,11 @@ assets/promo-bots/         build_scene.py, the plate generator, its four scenes 
                            the movement probes (hand_speed.py, move_profile.py,
                            part_motion.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py,
-                           media.py
-generated/                 deliveries: mahbot-promo-1920x1080.mp4 and
-                           -1080x1920.mp4; generated/plates/ is where vork writes
-                           a plate before the build places it
+                           media.py, delivery.py
+generated/                 the two delivered films, named in tools/delivery.py,
+                           and nothing else at its top level that the build put
+                           there; generated/plates/ is where vork writes a plate
+                           before the build places it
 scene-md5.txt              the record of the generated sources: the md5 of every
                            generated scene and composition. A normal build
                            rewrites it
@@ -52,8 +53,9 @@ not a plate and is never a candidate for removal.
 ./build.sh --check      fail on a generated file that differs or is absent, on
                         a plate or the sound bed the film plays that is absent
                         or incomplete, on a note, report or archive of a past
-                        round, or on a plate or render record in the media
-                        folder that does not belong to the current set
+                        round, on a plate or render record in the media folder
+                        that does not belong to the current set, or on a file
+                        beside the delivered pair that is not one of the two
 ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 ./build.sh --films      also render both films (hyperframes)
 ./build.sh --all        everything
@@ -102,14 +104,28 @@ the tree (and any empty `notes/` or `archive/` folder), and fails on any of them
 A plate that is gone is named before the records it left behind. It deletes
 nothing. Build outputs are not records and are skipped by that scan: the
 manifest, `build/`, `generated/`, the media folder and the renderer's own state.
+The media folder and `generated/` have scans of their own.
 `python3 tools/media.py stray` is the extras half of that scan on its own; it
 does not ask whether the plates are there.
 
-A delivery has stable names, `generated/mahbot-promo-1920x1080.mp4` and
-`generated/mahbot-promo-1080x1920.mp4`, and `--films` drops any delivery named
-after an older version, so only the current pair stays in `generated/`. A plate
-is rendered into `generated/plates/`; the build moves the plate and its three
-render records into `assets/promo-film/assets/` (the copy the film reads),
+A delivery has stable names, and those names are defined once, in
+`tools/delivery.py` - `generated/mahbot-promo-1920x1080.mp4` and
+`generated/mahbot-promo-1080x1920.mp4` - so the name the build writes, the name
+`--check` expects and this line cannot drift apart. `--films` renders each cut to
+a temporary file and moves it onto its name, so a failed render never replaces a
+good delivery with a half-written one. Both are in place before anything is
+removed; then the build clears what an earlier delivery left at the top of the
+folder - a pair under an older name, a temporary file an interrupted render left
+behind - keeping the pair itself, touching nothing it does not recognise, and
+verifying afterwards that both deliveries are still there. So the folder holds
+the pair and nothing else the build put there. `--check` names any other file at
+the top of that folder, one line each, as `delivery stray: <path> (<why>)`, and
+fails. It never requires the pair to exist: a fresh checkout has no `generated/`
+and so has nothing to report. `generated/plates/` is not a delivery, and neither
+the cleanup nor the check touches it.
+
+A plate is rendered into `generated/plates/`; the build moves the plate and its
+three render records into `assets/promo-film/assets/` (the copy the film reads),
 rewriting the paths the records embed so a record always names where its plate
 is, and leaves no second copy. It moves nothing unless all four plates and all
 twelve records are present, and it creates the media folder - which is not in

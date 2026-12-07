@@ -6,8 +6,10 @@
 #   ./build.sh --check      fail on a generated file that differs or is absent,
 #                           on a plate or the sound bed the film plays that is
 #                           absent or incomplete, on a note, report or archive
-#                           of a past round, or on a plate or record in the media
-#                           folder that does not belong to the current set
+#                           of a past round, on a plate or record in the media
+#                           folder that does not belong to the current set, or
+#                           on a file beside the delivered pair that is not one
+#                           of the two
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
 #   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
@@ -25,9 +27,10 @@
 # two night windows ~7 min each (~2 h for all four). The manifest records the
 # md5 of every generated file; a normal build rewrites it, and comparing it
 # against a saved copy is how a text-only round shows that only text moved.
-# Taking it renders nothing. Deliveries have stable names, so a build never names
-# an output after a version that no longer exists, and only the current pair
-# stays in generated/.
+# Taking it renders nothing. Deliveries have stable names, and those names live
+# in tools/delivery.py and nowhere else: a build never names an output after a
+# version that no longer exists, a film render leaves only the pair it delivered
+# at the top of generated/, and --check names any other file that appears there.
 #
 # The media folder (assets/promo-film/assets/) is not in the repository, so a
 # fresh checkout has none. plates() creates it, moves each rendered plate into
@@ -145,13 +148,16 @@ EOF
 }
 
 check() {
-  python3 - "$MANIFEST" <<'EOF'
+  python3 - "$MANIFEST" "$OUT" <<'EOF'
 import hashlib, os, sys
 
 # The media folder's bookkeeping lives beside this check so both agree on what
-# the current film plays and what a plate's render record is.
+# the current film plays and what a plate's render record is; the delivery
+# folder's names live there too, so the pair this check expects is the pair the
+# build writes.
 sys.path.insert(0, os.path.join(os.getcwd(), "tools"))
 import media
+import delivery
 
 # A round's record belongs to its ticket, not to this folder. The check is what
 # keeps that rule alive after the round that wrote it: a note, report, review,
@@ -205,6 +211,7 @@ def stray_records():
 # rebuilt, and it is named as such. A missing or unreadable manifest, or a
 # listed path that is a directory, is a plain message, never a traceback.
 manifest = sys.argv[1]
+out_dir = sys.argv[2]
 try:
     with open(manifest) as fh:
         lines = fh.readlines()
@@ -250,6 +257,14 @@ for name, why in absent:
 media_bad = media.strays()
 for name, why in media_bad:
     print(f"media stray: {os.path.join(media_dir, name)} ({why})")
+# What sits beside the delivered pair is the delivery folder's own question,
+# and a separate one again. The pair is never required to be there - a fresh
+# checkout has no delivery at all - but anything else at the top of the folder
+# is either something the build would clear or a file it never wrote, and either
+# way it does not belong next to the delivery.
+delivery_bad = delivery.strays(out_dir)
+for name, why in delivery_bad:
+    print(f"delivery stray: {os.path.join(out_dir, name)} ({why})")
 
 # One verdict line per fact, and a remedy on the failing one only. The manifest
 # verdict is printed whether or not the media is there: it is a fact about the
@@ -285,6 +300,10 @@ if media_bad:
     print(f"media: {len(media_bad)} plate(s) or record(s) that do not belong to "
           "the current set; delete them, or run ./build.sh --plates to replace "
           "the set")
+    failed = True
+if delivery_bad:
+    print(f"delivery: {len(delivery_bad)} file(s) beside the delivered pair; "
+          "delete them - a film render keeps only the pair it delivered")
     failed = True
 if failed:
     sys.exit(1)
@@ -340,19 +359,40 @@ plates() {
 
 films() {
   mkdir -p "$OUT"
-  # Render to temporary names, then move onto the stable delivery names:
-  # hyperframes does not overwrite an existing file, and a failed render must
-  # not leave a half-written delivery.
-  rm -f "$OUT/.mahbot-promo-1920x1080.tmp.mp4" "$OUT/.mahbot-promo-1080x1920.tmp.mp4"
+  # The names come from the one place that defines them: the two deliveries and
+  # the temporary file each render writes before it is moved onto its name.
+  plan=$(python3 tools/delivery.py plan)
+  set -- $plan
+  land=$1
+  tmp_land=$2
+  port=$3
+  tmp_port=$4
+  # Render to a temporary name, then move onto the stable delivery name. A
+  # render writes its output as it goes, and hyperframes overwrites a file that
+  # is already there, so rendering straight onto the stable name would replace a
+  # good delivery with a half-written one if the render failed. The move is what
+  # makes a delivery appear whole or not at all.
+  rm -f "$OUT/$tmp_land" "$OUT/$tmp_port"
   node "$HYPERFRAMES" render "$FILM" -c index.html -q delivery \
-      -o "$OUT/.mahbot-promo-1920x1080.tmp.mp4"
+      -o "$OUT/$tmp_land"
   node "$HYPERFRAMES" render "$FILM" -c index-vertical.html -q delivery \
-      -o "$OUT/.mahbot-promo-1080x1920.tmp.mp4"
-  mv -f "$OUT/.mahbot-promo-1920x1080.tmp.mp4" "$OUT/mahbot-promo-1920x1080.mp4"
-  mv -f "$OUT/.mahbot-promo-1080x1920.tmp.mp4" "$OUT/mahbot-promo-1080x1920.mp4"
-  # Only the current pair: drop deliveries named after an older version.
-  find "$OUT" -maxdepth 1 -type f -name 'mahbot-promo-*-*x*.mp4' -delete
-  echo "delivered $OUT/mahbot-promo-1920x1080.mp4 and $OUT/mahbot-promo-1080x1920.mp4"
+      -o "$OUT/$tmp_port"
+  mv -f "$OUT/$tmp_land" "$OUT/$land"
+  mv -f "$OUT/$tmp_port" "$OUT/$port"
+  # Both are in place: drop what an earlier delivery left at the top of the
+  # folder - a pair under an older name, and a temporary file an interrupted
+  # render left behind. The keep-list is the pair itself, only names this build
+  # writes are candidates, nothing is removed before the pair is verified, and
+  # nothing unrecognised is touched. Then the pair is verified again: an old
+  # file left behind is the cheap failure, a lost delivery is the expensive one.
+  python3 tools/delivery.py prune "$OUT"
+  for name in "$land" "$port"; do
+    [ -f "$OUT/$name" ] || {
+      echo "delivery lost: $OUT/$name" >&2
+      exit 1
+    }
+  done
+  echo "delivered $OUT/$land and $OUT/$port"
 }
 
 # --check only compares and inspects; it builds nothing, or it could never fail.
