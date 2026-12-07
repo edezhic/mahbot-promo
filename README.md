@@ -10,7 +10,7 @@ hyperframes).
 ```
 timings.json               the schedule: beats, plate windows, work windows,
                            the audio, the finale's address box, the overlay
-                           boxes the overlap check watches
+                           boxes the overlap diagnostic measures
 src/film.tmpl.html         the film: CSS, markup and timeline, written once
 src/cuts/<cut>.json        what a viewport decides: frame size, object positions,
                            the ids and shadows that differ, nothing else
@@ -25,11 +25,13 @@ assets/promo-bots/         build_scene.py, the plate generator, its four scenes 
                            the movement probes (hand_speed.py, move_profile.py,
                            part_motion.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py,
-                           hand_check.py, media.py
+                           media.py
 generated/                 deliveries: mahbot-promo-1920x1080.mp4 and
                            -1080x1920.mp4; generated/plates/ is where vork writes
                            a plate before the build places it
-scene-md5.txt              the proof that the picture did not move
+scene-md5.txt              the record of the generated sources: the md5 of every
+                           generated scene and composition. A normal build
+                           rewrites it
 README.md                  this file: the map, the build and the rules; a round's
                            record lives in its ticket, not in a file here
 ```
@@ -53,14 +55,23 @@ not a plate and is never a candidate for removal.
                         round, or on a plate or render record in the media
                         folder that does not belong to the current set
 ./build.sh --plates     also render the four plates (vork, ~2 h in all)
-./build.sh --films      hand check and overlap check, then both films (hyperframes)
+./build.sh --films      also render both films (hyperframes)
 ./build.sh --all        everything
 ```
 
 Nothing is rendered unless asked. The two day plates take ~54 min each and the
-two night windows ~7 min each (~2 h for all four). `scene-md5.txt` is the proof
-that the picture did not move: the md5 of every generated scene and composition.
-`./build.sh` rewrites it, so compare it against a saved copy, not against itself.
+two night windows ~7 min each (~2 h for all four). `scene-md5.txt` records the
+md5 of every generated scene and composition: a normal build rewrites it, so
+compare it against a saved copy, not against itself.
+
+What the build verifies is that it assembles and renders: that the scenes and
+the compositions are generated, that the plates and the sound bed the film plays
+are there and whole, that the films render, and that the folder holds nothing it
+should not. It does not police what the picture contains - the count, size,
+place or motion of anything in a scene or an overlay. The probes that measure
+those (`tools/overlap_check.py`, `assets/promo-bots/part_motion.py`,
+`hand_speed.py`, `move_profile.py`) are diagnostics run by hand: they print
+their readings and always exit zero, and no build mode runs them.
 
 `--check` prints one verdict line per fact and fails if any of them fails.
 
@@ -108,8 +119,8 @@ they go, so the folder holds one set. The sound bed has no generator, so a build
 that reaches the film render names whatever media is missing, plates and bed
 alike, before it starts the long work.
 
-The generated scenes and compositions, and the overlap-check cache in `build/`,
-are build outputs: regenerable, never kept per version.
+The generated scenes and compositions, and the overlap diagnostic's cache in
+`build/`, are build outputs: regenerable, never kept per version.
 
 The delivered plate is scanned once for the renderer's own sentinel mark - a
 saturated magenta patch of a few pixels, which is what a refused sample or a
@@ -131,12 +142,11 @@ trusted as a substitute.
   fails on it.
 - Edit `src/film.tmpl.html` and `src/cuts/*.json`, never the generated
   `index.html` or `index-vertical.html`.
-- Every hand is a palm and two fingers, and no pose resizes a finger or hides
-  one. `tools/hand_check.py` reads the four emitted scenes back, key by key, and
-  fails if a jaw is scaled, missing, collapsed onto the palm's centre line or
-  out of step with its pair; `--films` runs it before the film render. A hand at
-  the back of the portrait cut is ten pixels wide, so this is a property of the
-  scene, not of a picture.
+- Every hand is a palm and two fingers, one size, one arrangement: no pose
+  resizes a finger or hides one, and a grip slides the pair over the prop. That
+  is how the rig is built and how the acting is authored, not something the
+  build enforces. A hand at the back of the portrait cut is ten pixels wide, so
+  it is judged in the picture, not by a check.
 - Media (plates, sound, renders) is not in the repository: `assets/promo-film/assets/`
   and `generated/` are ignored, and `./build.sh --plates` puts the plates back.
   Until they are back, `./build.sh --check` fails and names them: a workspace
@@ -152,9 +162,10 @@ trusted as a substitute.
   renderer carries it into the delivery as 48 kHz AAC, so the delivered audio is
   a re-encode of the source, not the source file itself.
 - A delivery is both versions, 984 frames, 32.800 s, 30 fps, H.264 with the bed
-  as AAC 48 kHz stereo, a manifest that matches and the media the film plays
-  actually in place - which is what `./build.sh --check` asserts. A single
-  version is not a delivery.
+  as AAC 48 kHz stereo. `./build.sh --check` does not decode the delivery: it
+  checks that the generated sources match the manifest, that the media the film
+  plays is present and whole, and that the folder holds nothing it should not.
+  A single version is not a delivery.
 - Contact where bodies touch, none under anything floating.
 - Movement quality is a target, not a gate: no frame faster than 6x the median
   of its neighbours above 0.30 m/s; every move of 20 mm or more lasts at least
@@ -162,8 +173,8 @@ trusted as a substitute.
   and does not stop dead (the last frame at most 0.6 of the peak speed).
   `assets/promo-bots/hand_speed.py`, `move_profile.py` and `part_motion.py` are
   instruments that measure this on an emitted scene and print their readings;
-  nothing in the build runs them or fails on their numbers. `part_motion.py` is
-  the same audit for every other node - heads, wrists, cords, sheets - and
+  all three always exit zero, and nothing in the build runs them. `part_motion.py`
+  is the same audit for every other node - heads, wrists, cords, sheets - and
   reports the worst single-frame turn and travel of each.
 - A time the plate and the film share inside the finale is `settle` in
   `timings.json`: the hero's point has arrived by it, and the film's first

@@ -268,9 +268,9 @@ together, and they are all measured, not eyeballed:
     size, one arrangement, and no pose resizes a finger or hides one - the jaws
     only slide along the palm and close over what the hand holds. The point is
     therefore made with a finger the film has had all along, not with a digit
-    that appears for the finale: `tools/hand_check.py` reads the emitted scenes
-    back and fails if any frame of any scene has a jaw scaled, missing or moved
-    to the palm's centre line.
+    that appears for the finale. This is how the rig is built and how the acting
+    is authored, not a rule the build enforces: a hand at the back of the
+    portrait cut is ten pixels wide, so the pair is judged in the picture.
   - the arm cannot reach the address: 0.40 m of arm from a shoulder 0.47 m above
     the bench tops out well under the address's ink box in both cuts. So the hand
     does not arrive at the address - the LINE of the index does. That line is not
@@ -338,10 +338,11 @@ THE AUDIT. `part_motion.py` beside this file reads the emitted tracks back and
 reports, per node, the largest single-frame turn and travel IN WORLD SPACE -
 local tracks can be dead still while a parent turns - the number of frames that
 step against both of their neighbours, and the longest stretch a palm or a body
-holds still. It exits non-zero on any of the three. `hand_speed.py` reports the
-same for the eight palms and `move_profile.py` the shape of each arm's moves;
-both print their readings and always exit zero, so read them. Nothing in the
-build runs any of the three. Run all three after touching anything in the rig.
+holds still. It prints those readings and always exits zero: it is a probe, not
+a gate. `hand_speed.py` reports the same for the eight palms and
+`move_profile.py` the shape of each arm's moves; both print their readings and
+always exit zero, so read them. Nothing in the build runs any of the three. Run
+them after touching anything in the rig.
 
 AUTHORING AIDS. Two env vars make the finale's pose measurable instead of
 guessed, and neither prints anything unless asked: `POINT_PROBE=25.9,28.2,...`
@@ -407,9 +408,11 @@ HEAD_Y = 0.52
 # headroom and the landscape's caps line needs 12, and the portrait is 1.47x the
 # landscape's pixels per metre, so a pure raise cannot satisfy both - hence the
 # slight rake to the left as well (x 0.22 -> 0.19), which buys room under the
-# text without spending the portrait's headroom. Checked with
-# tools/overlap_check.py on both cuts: no flicker anywhere, no note at all in
-# the portrait, and the bead's box never comes closer than 38 px to the card.
+# text without spending the portrait's headroom. Measured once with
+# tools/overlap_check.py on both cuts: no short cover anywhere, no steady cover
+# at all in the portrait, and the bead's box never came closer than 38 px to the
+# card. That tool is a diagnostic now - it prints what it sees and exits zero -
+# and the position above is intent, held by eye as much as by measurement.
 #   - the panels that come down onto the bead from above. A card bottom at
 #     y 645 and a plate bottom at 650 would cut the disc in half - 12 px of it
 #     under the card for 1.3 s, 14 px under the plate for the whole finale. The

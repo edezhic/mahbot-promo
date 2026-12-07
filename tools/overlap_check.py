@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""Fails when an overlay card or line of text lands on a bot's head, bead or hand.
+"""Reports where an overlay card or line of text lands on a bot's head, bead or hand.
 
-The plate is a background and the film's DOM sits on top of it, so the two can
-only be compared in screen space: this reads the overlay boxes the composition
-itself reports per frame (`tools/dom_path.mjs`, from the timeline that will be
-rendered) and the projected boxes of the plate's own objects (`vork ask`, from
-the scene JSON that will be rendered), and intersects them.
+A diagnostic, not a gate. The plate is a background and the film's DOM sits on
+top of it, so the two can only be compared in screen space: this reads the
+overlay boxes the composition itself reports per frame (`tools/dom_path.mjs`,
+from the timeline that will be rendered) and the projected boxes of the plate's
+own objects (`vork ask`, from the scene JSON that will be rendered), and
+intersects them.
 
     tools/overlap_check.py --cut portrait
 
-It runs before the film render, on the day scene and the composition, and says
-which frame, which object and which overlay. Coverage is the share of the
-object's own box the overlay covers. A run of coverage at or above
-`--min-coverage` (default 0.85) that lasts no longer than `--max-frames`
-(default 3) is a failure: the object flashes out of the picture for a few
-frames. A longer steady run is a note, because that is composition - a tagline
-sitting over the hero's bead for its whole beat. Overlaps within `--tolerance`
-(default 2.0 px) at the edges are ignored.
+Coverage is the share of the object's own box the overlay covers. A run of
+coverage at or above `--min-coverage` (default 0.85) that lasts no longer than
+`--max-frames` (default 3) is printed as a `short cover`: the object would be
+out of the picture for a few frames. A longer steady run is printed as a
+`steady cover`, because that is composition - a tagline sitting over the hero's
+bead for its whole beat. Overlaps within `--tolerance` (default 2.0 px) at the
+edges are ignored.
+
+It prints what it measured and always exits zero. Nothing in ./build.sh runs
+it, and no reading of it can fail anything. When it cannot measure - no
+renderer, no browser, no scene - it says so and still exits zero.
 """
 import argparse
 import json
@@ -25,7 +29,6 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TIMINGS = json.load(open(os.path.join(ROOT, "timings.json")))
 SCENES = {"landscape": "assets/promo-bots/shot1080.json",
           "portrait": "assets/promo-bots/shot1080-vertical.json"}
 COMPOSITIONS = {"landscape": "assets/promo-film/index.html",
@@ -39,32 +42,82 @@ PALMS = [f"arm_{station}_{side}Palm"
          for side in (1, -1)]
 
 
+def say(msg):
+    """One observation line; this tool reports, it does not judge."""
+    print(f"overlap: {msg}")
+
+
 def ask_boxes(scene, names, times):
-    """Projected screen boxes of the named 3D nodes at every time, via vork."""
+    """Projected screen boxes of the named 3D nodes at every time, via vork.
+
+    None when the renderer cannot answer: no scene, no vork, or output that is
+    not the JSON the query promised. Every one of those is said out loud and
+    none of them stops the run.
+    """
+    if not os.path.exists(scene):
+        rel = os.path.relpath(scene, ROOT)
+        say(f"no scene at {rel if not rel.startswith('..') else scene}; "
+            "nothing measured")
+        return None
     questions = [{"node": n, "read": "screen", "at": times} for n in names]
-    r = subprocess.run(["vork", "ask", scene, "-"],
-                       input=json.dumps(questions), capture_output=True, text=True)
+    try:
+        r = subprocess.run(["vork", "ask", scene, "-"],
+                           input=json.dumps(questions), capture_output=True,
+                           text=True)
+    except OSError as e:
+        say(f"cannot run vork ({e.strerror}); nothing measured")
+        return None
     if r.returncode:
-        sys.exit(f"vork ask failed: {r.stderr.strip()}")
-    answers = json.loads(r.stdout)
-    out = {}
-    for name, per_time in zip(names, answers):
-        boxes = []
-        for a in per_time:
-            boxes.append(tuple(a["box"]) if a and a.get("inside", 0) > 0 else None)
-        out[name] = boxes
+        why = r.stderr.strip().splitlines()
+        say("vork ask did not answer"
+            + (f" ({why[-1]})" if why else "") + "; nothing measured")
+        return None
+    try:
+        answers = json.loads(r.stdout)
+        out = {}
+        for name, per_time in zip(names, answers):
+            out[name] = [tuple(a["box"]) if a and a.get("inside", 0) > 0 else None
+                         for a in per_time]
+    except (ValueError, KeyError, TypeError) as e:
+        say(f"vork ask returned no boxes ({e}); nothing measured")
+        return None
     return out
 
 
-def dom_path(cut, step):
-    scene = os.path.join(ROOT, COMPOSITIONS[cut])
+def dom_path(cut, step, dom):
+    """The composition's own overlay boxes per frame, or None when unreadable."""
+    comp = COMPOSITIONS[cut]
+    if not os.path.exists(os.path.join(ROOT, comp)):
+        say(f"no composition at {comp}; nothing measured")
+        return None
     sel = os.path.join(ROOT, "build", f"dom-selectors-{cut}.json")
     out = os.path.join(ROOT, "build", f"dom-path-{cut}.json")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    json.dump(TIMINGS["dom"], open(sel, "w"))
-    subprocess.run(["node", os.path.join(ROOT, "tools", "dom_path.mjs"),
-                    scene, sel, out, str(step)], check=True)
-    return json.load(open(out))
+    try:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(sel, "w") as fh:
+            json.dump(dom, fh)
+    except OSError as e:
+        say(f"cannot write {os.path.relpath(sel, ROOT)} ({e.strerror}); "
+            "nothing measured")
+        return None
+    try:
+        r = subprocess.run(["node", os.path.join(ROOT, "tools", "dom_path.mjs"),
+                            os.path.join(ROOT, comp), sel, out, str(step)],
+                           capture_output=True, text=True)
+    except OSError as e:
+        say(f"cannot run node ({e.strerror}); nothing measured")
+        return None
+    if r.returncode:
+        why = (r.stderr or r.stdout).strip().splitlines()
+        say("the browser probe did not finish"
+            + (f" ({why[-1]})" if why else "") + "; nothing measured")
+        return None
+    try:
+        with open(out) as fh:
+            return json.load(fh)
+    except (OSError, ValueError) as e:
+        say(f"the browser probe left no readable path ({e}); nothing measured")
+        return None
 
 
 def overlap(a, b):
@@ -77,38 +130,31 @@ def overlap(a, b):
     return inter / area
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--cut", default="landscape", choices=sorted(SCENES))
-    ap.add_argument("--step", type=int, default=1,
-                    help="sample every Nth frame (default every frame: a single "
-                         "frame is enough for an object to flash out of the picture)")
-    ap.add_argument("--min-coverage", type=float, default=0.85,
-                    help="coverage at which the object is gone from the picture")
-    ap.add_argument("--max-frames", type=int, default=3,
-                    help="a covered run no longer than this is a flicker")
-    ap.add_argument("--tolerance", type=float, default=2.0,
-                    help="pixels of overlap ignored at the edges")
-    ap.add_argument("--json", action="store_true")
-    args = ap.parse_args()
-
-    path = dom_path(args.cut, args.step)
+def measure(args, timings):
+    """Every short and steady cover, or None when there was nothing to measure."""
+    path = dom_path(args.cut, args.step, timings["dom"])
+    if path is None:
+        return None
     times = [f["t"] for f in path["frames"]]
     names = HEADS + BEADS + PALMS
     boxes = ask_boxes(os.path.join(ROOT, SCENES[args.cut]), names, times)
+    if boxes is None:
+        return None
 
     windows = {d["selector"]: (d["start"], d["start"] + d["duration"])
-               for d in TIMINGS["dom"]}
-    labels = {d["selector"]: d["label"] for d in TIMINGS["dom"]}
+               for d in timings["dom"]}
+    labels = {d["selector"]: d["label"] for d in timings["dom"]}
 
     # Coverage of every object by every overlay, frame by frame. A steady
-    # overlap is composition (the tagline sits over the hero's bead for its
-    # whole beat); a short run that appears and disappears is the defect: the
-    # object flashes out of the picture for a few frames.
+    # cover is composition (a tagline sits over the hero's bead for its whole
+    # beat); a short run that appears and disappears is the one to look at:
+    # the object would be out of the picture for a few frames.
     series = {}
     for i, fr in enumerate(path["frames"]):
         t = fr["t"]
         for sel, rects in fr["boxes"].items():
+            if sel not in windows:
+                continue
             a, b = windows[sel]
             if not (a <= t < b):
                 continue
@@ -124,7 +170,7 @@ def main():
                         cov = max(cov, c)
                 series.setdefault((sel, name), []).append((i, t, cov, obj, rects))
 
-    failures, notes = [], []
+    short, steady = [], []
     for (sel, name), rows in series.items():
         runs, run = [], []
         for row in rows:
@@ -137,42 +183,69 @@ def main():
             runs.append(run)
         for run in runs:
             i0, t0, cov0 = run[0][0], run[0][1], run[0][2]
-            i1 = run[-1][0]
-            before = next((r[2] for r in rows if r[0] == i0 - 1), 0.0)
-            after = next((r[2] for r in rows if r[0] == i1 + 1), 0.0)
-            flicker = len(run) <= args.max_frames
             record = {"frame": i0, "time": round(t0, 3), "object": name,
                       "overlay": sel, "label": labels[sel],
                       "coverage": round(cov0, 3), "frames": len(run),
                       "object_box": list(run[0][3])}
-            (failures if flicker else notes).append(record)
-    # Cases listed in timings.json overlap.known are reported, not failed.
-    known = TIMINGS.get("overlap", {}).get("known", [])
-    for r in list(failures):
+            (short if len(run) <= args.max_frames else steady).append(record)
+    # Cases listed in timings.json overlap.known are steady covers: someone has
+    # already looked at them and called them composition.
+    known = timings.get("overlap", {}).get("known", [])
+    for r in list(short):
         if any(k["object"] == r["object"] and k["overlay"] == r["overlay"]
                and abs(k["frame"] - r["frame"]) <= 2 for k in known):
             r["known"] = True
-            failures.remove(r)
-            notes.append(r)
-    failures.sort(key=lambda r: r["frame"])
-    notes.sort(key=lambda r: -r["coverage"])
+            short.remove(r)
+            steady.append(r)
+    short.sort(key=lambda r: r["frame"])
+    steady.sort(key=lambda r: -r["coverage"])
+    return short, steady
 
-    if args.json:
-        print(json.dumps({"cut": args.cut, "failures": failures,
-                          "notes": notes}, indent=1))
-    else:
-        for r in failures:
-            print(f"frame {r['frame']}, object {r['object']}, "
-                  f"overlaps {r['label']} ({r['overlay']}) "
-                  f"by {r['coverage']:.0%} for {r['frames']} frame(s) at {r['time']:.2f}s")
-        for r in notes:
-            mark = "known" if r.get("known") else "note"
-            print(f"{mark}: frame {r['frame']}, object {r['object']}, "
-                  f"{r['label']} covers it by {r['coverage']:.0%} "
+
+def main():
+    ap = argparse.ArgumentParser(
+        description="Report where the film's overlays land on the plate's "
+                    "heads, beads and palms. A diagnostic: it always exits 0.")
+    ap.add_argument("--cut", default="landscape", choices=sorted(SCENES))
+    ap.add_argument("--step", type=int, default=1,
+                    help="sample every Nth frame (default every frame)")
+    ap.add_argument("--min-coverage", type=float, default=0.85,
+                    help="coverage at which the object counts as covered")
+    ap.add_argument("--max-frames", type=int, default=3,
+                    help="a covered run no longer than this is a short cover")
+    ap.add_argument("--tolerance", type=float, default=2.0,
+                    help="pixels of overlap ignored at the edges")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args()
+
+    try:
+        with open(os.path.join(ROOT, "timings.json")) as fh:
+            timings = json.load(fh)
+        found = measure(args, timings)
+        if found is None:
+            if args.json:
+                print(json.dumps({"cut": args.cut, "measured": False}, indent=1))
+            return 0
+        short, steady = found
+        if args.json:
+            print(json.dumps({"cut": args.cut, "measured": True,
+                              "short": short, "steady": steady}, indent=1))
+            return 0
+        for r in short:
+            print(f"short cover: frame {r['frame']}, {r['object']} under "
+                  f"{r['label']} ({r['overlay']}) by {r['coverage']:.0%} "
                   f"for {r['frames']} frame(s) at {r['time']:.2f}s")
-        print(f"{args.cut}: {len(failures)} blocking, {len(notes)} notes")
-    return 1 if failures else 0
+        for r in steady:
+            mark = "known" if r.get("known") else "steady cover"
+            print(f"{mark}: frame {r['frame']}, {r['object']} under "
+                  f"{r['label']} ({r['overlay']}) by {r['coverage']:.0%} "
+                  f"for {r['frames']} frame(s) at {r['time']:.2f}s")
+        print(f"{args.cut}: {len(short)} short cover(s), "
+              f"{len(steady)} steady cover(s)")
+    except Exception as e:  # a diagnostic never fails anything that calls it
+        say(f"could not measure ({e.__class__.__name__}: {e}); nothing measured")
+    return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

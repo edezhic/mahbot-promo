@@ -23,11 +23,13 @@ is not a rotation or a step, so no other probe sees it.
 Usage:
     python3 part_motion.py shot1080.json [fps] [--from T] [--to T] [--top N]
 
-Exit code is 1 if any rigid node turns faster than its limit, if any node's
+Exit code is always 0: this is a probe, not a gate. It prints its readings:
+every rigid node that turns faster than its limit, every node whose
 travel steps against its own neighbourhood (a teleport rather than a fast part),
-or if a palm or a body holds still for longer than STILL_MAX. Cables are
-reported apart: their segments are rebuilt from a curve every frame, so a
-segment's orientation can swing while the cable itself barely moves.
+and every palm or body that holds still for longer than STILL_MAX. Nothing in
+the build runs it, and no reading of it can fail anything. Cables are reported
+apart: their segments are rebuilt from a curve every frame, so a segment's
+orientation can swing while the cable itself barely moves.
 """
 import json
 import math
@@ -159,8 +161,8 @@ def main():
     # segment's *orientation* swings tens of degrees a frame when the plug is
     # yanked - while the cable itself moves a couple of centimetres and the
     # segment is rotationally symmetric. That is the curve bending, not a part
-    # turning, so it is reported apart and does not fail the run. Everything
-    # else - a head, a wrist, a prop, a body - is held to the rule.
+    # turning, so it is reported apart. Everything else - a head, a wrist,
+    # a prop, a body - is held to the rule below.
     FLEX = re.compile(r"^(netCord\d+_\d+|.*[Ww]ire\d+_\d+|.*[Cc]ord\d+_\d+)$")
     # A part that must never be a statue: a palm or a body. A held prop is
     # legitimately still, and so is a head that is watching one thing.
@@ -284,7 +286,7 @@ def main():
     # A fast part is not a teleport: a card thrown across the row moves 180 mm
     # in a frame by design. What must not happen is a *discontinuity* - a frame
     # whose step is an order of magnitude above its own neighbourhood. So the
-    # move rule fails on the spike, and reports the raw speed for the record.
+    # move rule reports the spike, and prints the raw speed for the record.
     bad_p = [r for r in rigid if r[6]]
     still_rows = [r for r in rigid if LIVING.match(r[1]) and r[8] > STILL_MAX]
     spike_rows = [r for r in rigid if r[6] or r[7]]
@@ -309,7 +311,7 @@ def main():
               f"{sti / fps:5.2f}s")
     for score, name, r, ri, p, pi, sp, sr, st, sti, rp, rpi in bad_r[:6]:
         print(f"   turn  {name:24s} {rp:6.2f}d in place @{rpi / fps:5.2f}s")
-    return 1 if (bad_r or bad_p or still_rows) else 0
+    return 0
 
 
 

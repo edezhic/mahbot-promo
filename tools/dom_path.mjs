@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Measures the film's overlay boxes, frame by frame, from the composition itself.
 //
-// The check needs the path a card or a line of text takes across the frame, and
-// that path lives in the composition's timeline: reading it from the rendered
-// page is the only way it cannot drift from the film. Seeks the composition's
-// timeline with the product's own headless Chrome and reports each selector's
-// client rect per frame.
+// The overlap diagnostic needs the path a card or a line of text takes across the
+// frame, and that path lives in the composition's timeline: reading it from the
+// rendered page is the only way it cannot drift from the film. Seeks the
+// composition's timeline with the product's own headless Chrome and reports each
+// selector's client rect per frame.
 //
 //   node tools/dom_path.mjs <composition.html> <selectors.json> <out.json> [step]
 //

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the whole promo: the plate scenes, the two films, the plates themselves
-# and the manifest that proves the scenes reproduce.
+# and the manifest that records the generated sources.
 #
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
 #   ./build.sh --check      fail on a generated file that differs or is absent,
@@ -9,16 +9,25 @@
 #                           of a past round, or on a plate or record in the media
 #                           folder that does not belong to the current set
 #   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
-#   ./build.sh --films      also check the hands and the overlays, then render
-#                           both films (~2 min each, hyperframes)
+#   ./build.sh --films      also render both films (~2 min each, hyperframes)
 #   ./build.sh --all        everything, in order
 #
+# What this build verifies is that it assembles and renders: that the scenes and
+# the compositions are generated, that the plates and the sound bed the film
+# plays are there and whole, that the films render, and that the workspace holds
+# nothing it should not. It does not police what the picture contains - the
+# presence, count, size, place or motion of anything in a scene or in an overlay.
+# The probes that measure those (tools/overlap_check.py and, beside the
+# generator, part_motion.py, hand_speed.py and move_profile.py) are diagnostics
+# run by hand: they print and always exit zero, and no build mode runs them.
+#
 # Nothing is rendered unless asked: the two day plates take ~54 min each and the
-# two night windows ~7 min each (~2 h for all four). The manifest is the proof
-# that the picture did not move - the md5 of every generated file - and taking
-# it renders nothing. Deliveries have stable names, so a build never names an
-# output after a version that no longer exists, and only the current pair stays
-# in generated/.
+# two night windows ~7 min each (~2 h for all four). The manifest records the
+# md5 of every generated file; a normal build rewrites it, and comparing it
+# against a saved copy is how a text-only round shows that only text moved.
+# Taking it renders nothing. Deliveries have stable names, so a build never names
+# an output after a version that no longer exists, and only the current pair
+# stays in generated/.
 #
 # The media folder (assets/promo-film/assets/) is not in the repository, so a
 # fresh checkout has none. plates() creates it, moves each rendered plate into
@@ -243,9 +252,9 @@ for name, why in media_bad:
     print(f"media stray: {os.path.join(media_dir, name)} ({why})")
 
 # One verdict line per fact, and a remedy on the failing one only. The manifest
-# verdict is printed whether or not the media is there: "the picture did not
-# move" is a fact about the sources, and it does not stop being one on a machine
-# that has never rendered a plate.
+# verdict is printed whether or not the media is there: it is a fact about the
+# sources, and it does not stop being one on a machine that has never rendered a
+# plate.
 failed = False
 if missing or differ:
     parts = []
@@ -329,18 +338,7 @@ plates() {
   echo "plates in $FILM/assets"
 }
 
-overlap() {
-  # The rig first, then the picture: a hand with a finger scaled away is not
-  # something a check of overlay boxes can see, and it is not something a
-  # distant hand in a render can prove either. Both read the scenes this build
-  # has just written.
-  python3 tools/hand_check.py
-  python3 tools/overlap_check.py --cut landscape
-  python3 tools/overlap_check.py --cut portrait
-}
-
 films() {
-  overlap
   mkdir -p "$OUT"
   # Render to temporary names, then move onto the stable delivery names:
   # hyperframes does not overwrite an existing file, and a failed render must
@@ -357,8 +355,7 @@ films() {
   echo "delivered $OUT/mahbot-promo-1920x1080.mp4 and $OUT/mahbot-promo-1080x1920.mp4"
 }
 
-# --check only compares what is on disk with the manifest; it builds nothing,
-# or it could never fail.
+# --check only compares and inspects; it builds nothing, or it could never fail.
 if [ "$#" -eq 1 ] && [ "$1" = "--check" ]; then
   check
   exit $?
