@@ -14,49 +14,79 @@ the hero - stands in front of them, facing the lens. Each station must read as
 "cutting" it has to be made bigger, not explained.
 
   documents  a rack holds the sheet being worked and a real stack of paper sits
-             beside the bot. Both hands take the front sheet out, stand it up
-             and turn it, the right hand lets go and taps the page twice while
-             the left holds it, then it is turned back and filed into the rack.
-             Between beats the right hand comes to rest on the stack. A second
-             sheet is lifted out of the tray, held up to be read and set back
-             down: no sheet is ever in the air unheld.
+             beside the bot. The station plays FOUR ROUNDS, one per pass through
+             the module, and they are four different jobs in the same props:
+             (0) lift the rack page, turn it and tap it twice with the right hand
+             while the left holds it; (1) take the loose sheet out of the rack,
+             hold it up to be read, and set it back CROOKED - it stays crooked
+             for the rest of the plate; (2) carry the pile's top page off the
+             stack and lay it flat on the bench, so the pile is one page short
+             from then on; (3) hold the rack page up with both hands, turned and
+             high, for the finale. A page moves only while a hand is on it, and
+             that is now true of the rack page too: it used to follow round 0's
+             path in every round, so in the three rounds that work on other
+             props it rose 0.25 m out of the tray on its own and stood there
+             unheld (157 mm from the nearest finger at 24.2 s, 55 px at 1080p).
+             Each round now authors the page it actually works, and the rounds
+             that do not lift it leave it in the tray, where the left hand rests
+             on its corner - or on the rack's rail, tapping, while the right hand
+             reads. The loose sheet used to rise 0.20 m out of the tray on its
+             own at the start of every module, four times, while both hands were
+             elsewhere; its grip is now on the paper's edge instead of 42 mm above
+             it, so the fingers close on the sheet (1 mm median, 16 mm worst)
+             rather than on air.
   code       a terminal: a display on a foot and, in front of it, a key deck.
              The screen carries a ruled grid - a header row and three rows of
-             four cells, each cell one short bar standing in for a number - and
-             under it an entry row the bot types into: four cells at a time,
-             three times a clip, after a prompt mark. A ruled grid reads as a
-             table at any distance, and the bar's length is the number's width.
-             The typing happens on the deck, not on the glass: a hand cannot
-             touch a vertical panel in front of its own chest without the
-             forearm passing through it. The right hand rides the four keys and
-             each press leaves a lit bar on the cap it pressed and a character
-             on the row above.
+             four cells - and under it an entry row the bot types into. A ruled
+             grid reads as a table at any distance, and the bar's length is the
+             number's width. The typing happens on the deck, not on the glass: a
+             hand cannot touch a vertical panel in front of its own chest without
+             the forearm passing through it. The right hand rides the keys and
+             each press leaves a lit cap and a character on the row above; the
+             LEFT hand commits each line on a send key at the deck's end, which
+             is also when the line clears. Four rounds, four different rows: a
+             different number of characters, a different width for each, a
+             different rhythm and a different start. And the table fills up: each
+             committed line lights one cell of the twelve, in order, for good, so
+             the terminal carries a result that is different at every point in
+             the film.
   media      an editing desk split into two jobs, one on each side of the bot,
              because both in front of it reads as three arms. On its LEFT, a
-             canvas the bot lays a slide out on with the left hand: a title bar,
-             four lines of copy and a four-bar chart, one stroke at a time, each
-             stroke appearing behind the fingertip, then wiped off by the same
-             hand so the canvas is empty at t=0 and at t=8. On its RIGHT, a film
+             canvas the bot draws on with the left hand, one stroke at a time,
+             each stroke appearing behind the fingertip: a slide (title, four
+             lines, a chart), a page of copy only, a chart first, or three lines
+             and one long bar - a different drawing every round. The wipe is a
+             CONTACT: the hand sweeps the canvas in five passes and a stroke
+             goes on the first frame the HAND is over it - the times are read
+             off the solved arm, not off the authored path, because the eased
+             arm lags the path by up to 200 mm on a sweep (a stroke used to
+             vanish 34-104 mm from the fingertip; it is now 7 mm median, 15 mm
+             worst, and the pen marker rides the palm). On its RIGHT, a film
              gate with a cutter over it, worked by the right hand, which rides
-             the handle, tests the blade twice and brings it down at 5.2 s: the
-             strip parts, the far piece slides away, then the blade lifts and
-             the pieces are pulled back together. The two hands never cross and
-             never share a prop.
+             the handle, tests the blade and brings it down: the strip parts, the
+             far piece slides away, then the blade lifts and the pieces are
+             pulled back together. The cut moves round to round. The two hands
+             never cross and never share a prop.
   services   a patch bay, and the cords are in the bot's hands. A console
              stands in front of it with four sockets and a post at each end
              carrying two cords; each hand takes a cord, carries it across the
              console and seats it, and each seating lights its socket for good
-             and brings up one of the six stars on the far wall. By the end of
-             the plate four cords hang across the panel: the picture of a
-             system that is patched in. Nothing is drawn across the sky: every
+             and brings up one of the four stars on the far wall. By the end of
+             the plate four cords hang across the panel: the picture of a system
+             that is patched in. Nothing is drawn across the sky: every
              millimetre of cable is inside the station's own 0.4 m.
-             Before the first plug is pulled it has a SERVICE ROUND (NET_SERVICE):
-             a hand lifts, crosses to a socket, presses it twice and comes back,
-             the socket flashing under the press, the body leaning a degree and
-             a half toward the hand that is working and the head following it
-             down. Without it this station stood still for the first sixteen
-             seconds of the plate - the longest freeze in the row - while the
-             film played its opening over it.
+             Before the first plug is pulled it works the board in SERVICE ROUNDS
+             (NET_SERVICE): a hand lifts, crosses to a socket, presses it once,
+             twice or holds it, or slides across two sockets, and comes back - a
+             different gesture on a different socket at its own interval, never
+             the same 1.75 s round at a fixed 1.8 s beat. Once every cord is home
+             (the last seating is inside the night window, at 24.20 s) the worker
+             CHECKS the connections it made (NET_CHECK) and then rests, instead
+             of going on pressing sockets that have nothing left to give.
+             The station's readable trace is the four lit sockets on the panel
+             and the four stars on the wall; both are sized and levelled to read
+             at 1080p in both cuts and in the night window, where the film's own
+             grade and text bands would otherwise swallow them.
 
 MOTION IS CONTINUOUS, and that is a property of the rig, not of each beat. Every
 joint is sampled at the film's 30 fps, and no key may differ from its neighbour
@@ -184,11 +214,13 @@ What crosses the frame is of three kinds, and all of it is transient:
   - no panel link: nothing is emitted from the hero's bead to the film's chat
     window - no thread, line or beam runs from his antenna to the interface.
     `panel_link` below is unused.
-  - the drawn wire, for the integrations bot only: it grows out of its hand to
-    a star on the far wall, bowed, holds, and is reeled back. Five single
-    connections over forty seconds, and in the list beat a BUNDLE of three that
-    stands for the whole beat - connections are a condition of the room, not an
-    event. A star stays lit once it is connected.
+  - the stars, for the integrations bot only: four on the far wall, one for each
+    cord it seats, each lit at the moment its cord goes home and lit for good.
+    They are screen-anchored in both cuts (LAYOUTS star_px) to points the film's
+    copy never covers, sized at 1.7 mm of radius per metre of distance (about
+    19 px at the wall) and coloured warm, so a lit star reads as a lamp and not
+    as one more speck of dust. There is no drawn wire: an earlier version grew a
+    thread from the hand to a star and it read as a laser, not as a connection.
 
 THE PLATE'S CLOCK. The plate is ONE continuous performance of `duration`
 seconds and the film plays it straight through, so a cut changes the graphics
@@ -254,7 +286,10 @@ film's night beat (`plate.night` in `timings.json`), never a grade.
 
 INVARIANTS, in order of how easily they break:
   1. No prop is ever in the air unheld, and no hand is ever inside a prop or a
-     body. A grip is a contact point authored in world space, not a look.
+     body. A grip is a contact point authored in world space, not a look. The
+     designed flights are the only exception: the packets between stations and
+     the hero, the three objects of the jobs beat, and the film strip parting at
+     the media station's cut.
   2. The two hands of a station never cross and never share a prop.
   3. Nothing is drawn outside the row's band except the three objects of the
      list beat and the wires that belong to the far wall.
@@ -265,6 +300,18 @@ INVARIANTS, in order of how easily they break:
   6. Screen-space anchors (the panel link, the s4 hand poses, the mark, the
      point's hand path) are solved against the camera path of their own cut,
      because a screen point moves in the room as the camera drifts.
+  7. NO STATION REPEATS A ROUND. The module is 8 s and the film is 32.8, so each
+     station plays it three or four times; the rounds must not be the same round
+     again. `ROUND[kind]` is the pass index, and every station's acting is a
+     function of it (docs 0/1/2/3, code 0/1/2/3, media 0/1/2/3, services by its
+     own authored list): what is worked on, the target, the order and the rhythm
+     all change, and docs and media leave their props in a different place. A
+     keystroke or a pen stroke may of course repeat - a round may not.
+  8. Every station's work leaves a trace the viewer can see at 1080p: the code
+     table fills cell by cell, the sockets stay lit and the cords hang, the
+     media canvas carries a different drawing, the documents leave a page
+     crooked and a page on the bench. A station that has nothing left to do
+     rests and stays alive; it does not keep working with nothing changing.
 
 THE FINALE. The hero points at the site address the film prints above him, and
 that gesture is the only thing in the plate aimed at the DOM. Five rules hold it
@@ -1192,11 +1239,21 @@ MAX_HEAD_STEP = 0.16
 # speed, so a glance accelerates into the turn and settles out of it instead of
 # starting and stopping inside a frame (see follow_rate). The gain is the lag:
 # a head that arrives a tenth of a second after the eyes is a head.
-HEAD_VMAX_YAW = 0.100
-HEAD_VMAX_PITCH = 0.070
-HEAD_AMAX_YAW = 0.028
-HEAD_AMAX_PITCH = 0.020
+# The speed cap is 5 deg a frame TOTAL, which is what an eye reads as a turn and
+# not a snap: yaw and pitch are limited separately, so their worst frames can
+# compose, and 0.070/0.049 compose to 4.96 deg. Measured before this change the
+# row's heads peaked at 7.1 deg a frame (head_net at 19.43 s).
+HEAD_VMAX_YAW = 0.070
+HEAD_VMAX_PITCH = 0.049
+HEAD_AMAX_YAW = 0.020
+HEAD_AMAX_PITCH = 0.014
 HEAD_FOLLOW_K = 0.42
+# A HEAD TURNS, A BODY TURNS WITH IT. Before this the four station heads turned
+# on a fixed neck: a head swung up to 7 deg a frame while its body turned 0.5,
+# which is a head on a pedestal. The body now takes a share of the head's turn,
+# lagged behind it, so the shoulders follow through (see head_follow).
+BODY_FOLLOW_SHARE = 0.42
+BODY_FOLLOW_LAG = 0.20
 def upper_arm_vec(side):
     return [UPPER_ARM[0] * side, UPPER_ARM[1], UPPER_ARM[2]]
 def forearm_vec(side):
@@ -2223,7 +2280,8 @@ LAYOUTS = {
                   (2.95, 0.40, -1.6), (2.20, 1.85, -4.6), (2.35, 0.50, -6.8)],
         "bundle_stars": [((1862, 706), -2.6)],
         "panel_corner": (397, 632), "panel_corner_depth": 8.0,
-        "star_px": {2: ((1690, 268), -5.0), 5: ((1354, 534), -5.9)},
+        "star_px": {2: ((1690, 268), -5.0), 5: ((1354, 534), -5.9),
+                    0: ((1832, 332), -4.6), 4: ((1508, 206), -6.2)},
         # The point, in this cut's pixels: the rise as (t, x, y, elbow deg), then
         # the pose it settles into. The settle's TIME is not here: it is the one
         # time the plate and the film share (`settle` in timings.json), so the
@@ -2243,14 +2301,25 @@ LAYOUTS = {
         "push": (0.12, 0.03, -0.34),
     },
     "portrait": {
-        # The coder stands back and outboard (-1.22/-2.75) so the media worker's
+        # The coder stands back and outboard (-1.40/-3.60) so the media worker's
         # head does not cover his: at a nearer slot the two head boxes overlap by
-        # 72-92 px of his 137 px and the media head is the one in front. Here they
-        # graze by 0-7 px at the four sampled times. His terminal moves with him
-        # and stays 62 px inside the frame; the media worker is untouched.
+        # 72-92 px of his 137 px and the media head is the one in front. He is
+        # further back than he used to be for a second reason: the media worker's
+        # canvas stands between him and the lens, and at -2.75 its top edge cut
+        # 52 % of his key deck and 75 % of the hand pressing it - the typing, the
+        # one action that station exists to show, was invisible in this cut. A
+        # metre further back lifts the deck 29 px in the frame, clear of the
+        # canvas's top edge by 7-18 px through the film, and the step out to
+        # -1.40 keeps his head off the media head (0 px overlap at the five
+        # sampled times). The media worker is untouched: lowering his canvas
+        # instead put its lower half out of his arm's reach (p90 129 mm of
+        # error), so the station that moved is the one whose work is on the
+        # glass, not the one whose work is under a hand.
         "place": {"media": (-0.56, 0.0, -0.85), "docs": (0.86, 0.0, -1.45),
-                  "code": (-1.22, 0.0, -2.75), "net": (1.38, 0.0, -3.70)},
+                  "code": (-1.40, 0.0, -3.60), "net": (1.38, 0.0, -3.70)},
         "mark_y": 2.35,
+        "canvas_dy": -0.085,
+        "canvas_h": 0.200,
         "stars": [(1.45, 0.95, -3.2), (1.62, 1.45, -4.6), (1.30, 1.75, -5.6),
                   (1.48, 0.45, -2.6), (1.10, 2.05, -5.0), (1.38, 0.55, -7.0)],
         "bundle_stars": [((990, 300), -5.2)],
@@ -2259,7 +2328,8 @@ LAYOUTS = {
         "s2_slip_arc": 1.75,
         "bundle_bow": [-0.060],
         "panel_corner": (130, 1058), "panel_corner_depth": 5.6,
-        "star_px": {2: ((950, 800), -5.0), 5: ((838, 1059), -5.9)},
+        "star_px": {2: ((1034, 700), -5.0), 5: ((838, 1059), -5.9),
+                    0: ((1022, 872), -4.6), 4: ((76, 1128), -6.2)},
         # The portrait point. The head stands between the hand and the address
         # and is 300 px wide, so the hand is offset to the head's left, in the
         # dark pocket above the media worker's head, and the direction is
@@ -2386,6 +2456,67 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         """The same, on the head's clock: the look is not gated."""
         c = LCLK[kind]
         return lambda t: fn(c(t))
+    # ROUNDS. The module is 8 s and the film is 32.8, so every station used to
+    # play the same eight seconds three times - the same sequence of moves, the
+    # same props, the same targets, the same rhythm, a seam and then the loop
+    # again. A round of work is now a *variant*: the same station, the same
+    # props, a different job in them. The variant is a pure function of the
+    # round index, so it is deterministic and it never cuts inside a move: the
+    # index only changes where the module time wraps, and the station is back at
+    # its rest pose there. Four variants, so the four rounds the film shows are
+    # four different rounds (docs 0/9.0/18.15/26.2 s, code 3.2/16.0/24.1 s,
+    # media 4.7/17.6/25.95 s).
+    def round_at(kind, t):
+        """Which pass through the module the station is on at plate time t."""
+        return int(math.floor((_raw_clock(kind, t) + _PHASE_OFF[kind]) / MOD))
+    ROUND = {k: (lambda t, k=k: round_at(k, t)) for k in PERIOD}
+    def wtr(kind, fn):
+        """A station function of (module time, round variant)."""
+        c, r = CLK[kind], ROUND[kind]
+        return lambda t: fn(c(t), r(t))
+    def head_follow(kind, body_fn, look_fn):
+        """The shoulders take a share of the head's turn, lagged behind it.
+
+        A station head used to turn on a fixed neck: up to 7 deg a frame while
+        its body turned half a degree, which reads as a head on a pedestal. The
+        body now follows the head's *relative* yaw through a slow follower, so
+        the trunk turns and the head's own turn is the remainder. It is applied
+        before the arms are solved, so a shoulder that turns carries its hand
+        with it and no contact moves.
+        """
+        n = STEPS
+        rel = []
+        for i in range(n + 1):
+            t = duration * i / float(n)
+            bob, pitch, yaw_extra, roll = body_fn(t)
+            e_body = [pitch, math.radians(yaws[kind]) + yaw_extra, roll]
+            off = euler_rot(e_body, [0.0, HEAD_Y, 0.0])
+            hp = [bases[kind][0] + off[0], bases[kind][1] + bob + off[1],
+                  bases[kind][2] + off[2]]
+            tgt = look_fn(max(0.0, t - 3.0 * duration / float(n)))
+            d = [tgt[k] - hp[k] for k in range(3)]
+            yaw = math.atan2(d[0], d[2])
+            r = (yaw - math.radians(yaws[kind]) + math.pi) % (2 * math.pi) - math.pi
+            rel.append(max(-0.85, min(0.85, r)))
+        follow = follow_rate(unwrap_series(rel), 0.040, 0.010, 0.16)
+        lag = max(1, int(round(BODY_FOLLOW_LAG * n / duration)))
+        # The lag is a delay, and a delay that is spliced in with zeros is a
+        # step at the splice: the body yawed 16 deg in one frame at 0.2 s. The
+        # delayed series is faded in over the lag instead.
+        tab = []
+        for i in range(len(follow)):
+            j = max(0, i - lag)
+            w = min(1.0, i / float(lag))
+            w = w * w * (3.0 - 2.0 * w)
+            tab.append(BODY_FOLLOW_SHARE * follow[j] * w)
+        def fn(t):
+            bob, pitch, yaw_extra, roll = body_fn(t)
+            x = max(0.0, min(float(n), t * n / duration))
+            i = min(n - 1, int(x))
+            u = x - i
+            y = tab[i] + (tab[i + 1] - tab[i]) * u
+            return bob, pitch, yaw_extra + y, roll
+        return fn
     LAY = LAYOUTS[layout]
     PANEL_CORNER = LAY["panel_corner"]
     CORNER_DEPTH = LAY["panel_corner_depth"]
@@ -2616,10 +2747,14 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         r = rot_y(p, DOCS_YAW)
         return [DOCS_X + r[0], BENCH_TOP + r[1], 0.10 + r[2]]
     SHEET_W, SHEET_H = 0.14, 0.185
-    G_R = [0.058, 0.022, -0.133]
-    G_L = [-0.058, 0.022, -0.133]
+    # The grip is at the page's top edge, not 40 mm above it: the fingers hang
+    # from the wrist, so a grip in the air leaves the paper unheld. It is also
+    # 18 mm lower, which keeps the corner inside the arms' reach when the page
+    # is presented high in round 3.
+    G_R = [0.058, 0.012, -0.108]
+    G_L = [-0.058, 0.012, -0.108]
     C_RACK = [0.100, 0.145, 0.250]
-    C_HI = [0.100, 0.395, 0.270]
+    C_HI = [0.100, 0.382, 0.270]
     C_DISP = [0.090, 0.375, 0.295]
     docs = {"type": "node", "name": "docsProp",
             "translation": [DOCS_X, BENCH_TOP, 0.10],
@@ -2645,18 +2780,29 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     docs["children"].append(rbox("pileTray", [0.185, 0.014, 0.235],
                                  [PILE_X, 0.030, PILE_Z], TRAY, radius=0.005,
                                  segments=3))
+    PILE_TOP_X, PILE_TOP_Y, PILE_TOP_Z = PILE_X, 0.0, PILE_Z
+    PILE_TOP_YAW = 0.0
+    PILE_LINE_OFF = [-0.014, 0.0, 0.0]
     for k in range(PILE_N):
         jitter = 0.006 * math.sin(k * 2.4)
+        _py = 0.040 + k * PILE_STEP
+        _pyaw = 0.055 * math.sin(k * 1.7)
+        if k == PILE_N - 1:
+            # the top page is the one round 2 works on; it is animated, so its
+            # rest pose is remembered here rather than written twice
+            PILE_TOP_X, PILE_TOP_Y, PILE_TOP_Z = PILE_X + jitter, _py, PILE_Z + jitter * 0.6
+            PILE_TOP_YAW = _pyaw
+            PILE_LINE_OFF = [-0.014, 0.0022, 0.0]
         docs["children"].append(rbox(
             f"pileSheet{k}", [0.165, 0.004, 0.205],
-            [PILE_X + jitter, 0.040 + k * PILE_STEP, PILE_Z + jitter * 0.6],
+            [PILE_X + jitter, _py, PILE_Z + jitter * 0.6],
             SHEET, radius=0.0016, segments=2,
-            rotation=[0.0, 0.055 * math.sin(k * 1.7), 0.0]))
+            rotation=[0.0, _pyaw, 0.0]))
         docs["children"].append(rbox(
             f"pileLine{k}", [0.105, 0.0032, 0.010],
             [PILE_X + jitter - 0.014, 0.0422 + k * PILE_STEP, PILE_Z + jitter * 0.6],
             TEXT, radius=0.0012, segments=2,
-            rotation=[0.0, 0.055 * math.sin(k * 1.7), 0.0]))
+            rotation=[0.0, _pyaw, 0.0]))
     PILE_TOP = 0.040 + PILE_N * PILE_STEP
     contact_under(docs, "contactTray", 0.100, 0.255, 0.135)
     contact_under(docs, "contactPile", PILE_X, PILE_Z, 0.125)
@@ -2664,42 +2810,72 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     held = sheet("sheetA", [SHEET_W, SHEET_H], docs_world(C_RACK),
                  [60.0 * math.pi / 180.0, math.radians(DOCS_YAW), 0.0])
     nodes.append(held)
-    def docs_tilt(t):
-        return math.radians(kf_c1(t, [
-            (0.00, 60.0), (0.75, 60.0), (1.55, 74.0),
-            (2.55, 74.0), (3.60, 88.0), (4.90, 88.0),
-            (5.95, 88.0), (6.90, 60.0), (8.00, 60.0)], duration=MOD))
-    def docs_centre(t):
-        return kf_c1(t, [
-            (0.00, C_RACK), (0.75, C_RACK), (1.55, C_HI),
-            (2.55, C_HI), (3.60, C_DISP), (5.95, C_DISP),
-            (6.90, C_RACK), (8.00, C_RACK)], duration=MOD)
-    def docs_yaw_extra(t):
-        return math.radians(-31.0) * (smoothstep(1.55, 2.55, t)
-                                      - smoothstep(5.95, 6.90, t))
+    # ---- THE FOUR ROUNDS OF THE DOCUMENTS STATION --------------------------
+    # The module used to be the same eight seconds four times over: the same
+    # page, the same three targets, the same rhythm, a seam, and round again.
+    # It is now four rounds of four different jobs in the same props:
+    #   0  check the page    the rack page is lifted, turned and tapped twice
+    #   1  read the sheet    the loose sheet is taken out of the rack, read, and
+    #                        set back crooked - and it stays crooked
+    #   2  clear the pile    the pile's top page is carried off and laid flat on
+    #                        the bench - the pile is one page short from then on
+    #   3  present the page  both hands hold the rack page up, turned and high
+    # The page being worked, the target, the order and the rhythm all differ
+    # round to round, and rounds 1 and 2 leave the props somewhere else, so the
+    # station reads as a sequence of jobs and not as a loop.
+    C_HI3 = [0.090, 0.382, 0.278]
     PAPER_LAG = 0.075
-    def docs_pose(t):
-        """World centre and euler of the handled sheet at time t.
+    # THE PAGE IS IN THE AIR ONLY WHILE A HAND IS ON IT. The rack page used to
+    # follow round 0's path in every round, so in the three rounds that work on
+    # other props it rose 0.25 m out of the tray on its own and stood there
+    # unheld - 157 mm from the nearest finger at 24.2-25.1 s, which is 55 px at
+    # 1080p and the plainest wrong thing in the row. Each round now authors the
+    # page it actually works, and the rounds that work on the loose sheet and on
+    # the pile leave it in the tray, where a hand rests on its corner.
+    #   hold: "L" the left hand carries it, "LR" both hands, "" nobody.
+    DOCS_ROUNDS = [
+        {"ctr": [(0.00, C_RACK), (0.55, C_RACK), (1.35, C_HI), (2.55, C_HI),
+                 (3.60, C_DISP), (6.10, C_DISP), (6.95, C_RACK), (8.00, C_RACK)],
+         "tilt": [(0.00, 60.0), (0.55, 60.0), (1.35, 74.0), (2.55, 74.0),
+                  (3.60, 88.0), (6.10, 88.0), (6.95, 60.0), (8.00, 60.0)],
+         "turn": (1.35, 2.35, 5.60, 6.50, -31.0), "job": "tap", "hold": "L"},
+        {"ctr": [(0.00, C_RACK), (8.00, C_RACK)],
+         "tilt": [(0.00, 60.0), (8.00, 60.0)],
+         "turn": (0.00, 0.00, 0.00, 0.00, 0.0), "job": "read", "hold": ""},
+        {"ctr": [(0.00, C_RACK), (8.00, C_RACK)],
+         "tilt": [(0.00, 60.0), (8.00, 60.0)],
+         "turn": (0.00, 0.00, 0.00, 0.00, 0.0), "job": "pile", "hold": ""},
+        {"ctr": [(0.00, C_RACK), (0.55, C_RACK), (1.50, C_HI3), (6.20, C_HI3),
+                 (7.05, C_RACK), (8.00, C_RACK)],
+         "tilt": [(0.00, 60.0), (0.55, 60.0), (1.50, 86.0), (6.20, 86.0),
+                  (7.05, 60.0), (8.00, 60.0)],
+         "turn": (1.50, 2.50, 5.60, 6.60, -26.0), "job": "hold", "hold": "LR"},
+    ]
+    def docs_pose(t, r=0):
+        """World centre and euler of the handled page at module time t, round r.
 
         The sheet's angle trails its own travel by 75 ms: a held sheet turns
         after the hand does, not with it. The hand is solved against this same
         pose, so the grip stays exactly on the sheet's corner - the lag is in
         the paper, not in the contact.
         """
-        c = docs_centre(t)
+        R = DOCS_ROUNDS[r % len(DOCS_ROUNDS)]
         tl = t - PAPER_LAG
         if tl < 0.0:
             tl += MOD
-        return docs_world(c), [docs_tilt(tl),
-                               math.radians(DOCS_YAW) + docs_yaw_extra(tl), 0.0]
-    def sheet_point(t, g):
-        c, e = docs_pose(t)
+        t0, t1, t2, t3, amt = R["turn"]
+        yaw = math.radians(DOCS_YAW) + math.radians(amt) * (
+            smoothstep(t0, t1, tl) - smoothstep(t2, t3, tl))
+        return docs_world(kf_c1(t, R["ctr"], duration=MOD)), [
+            math.radians(kf_c1(tl, R["tilt"], duration=MOD)), yaw, 0.0]
+    def sheet_point(t, g, r=0):
+        c, e = docs_pose(t, r)
         off = euler_rot(e, g)
         return [c[i] + off[i] for i in range(3)]
     TAP = [0.030, 0.004, 0.045]
     REST_R = docs_world([PILE_X, PILE_TOP + 0.042, PILE_Z])
-    def tap_point(t):
-        c, e = docs_pose(t)
+    def tap_point(t, r=0):
+        c, e = docs_pose(t, r)
         off = euler_rot(e, TAP)
         return [c[i] + off[i] for i in range(3)]
     IN_EUL = [math.radians(75.0), math.radians(DOCS_YAW), 0.0]
@@ -2713,62 +2889,125 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     IN_POS = docs_world(IN_C)
     IN_READ = docs_world([0.200, 0.370, 0.320])
     IN_READ_EUL = [math.radians(86.0), math.radians(DOCS_YAW) - 0.22, 0.0]
-    IN_LIFT = (0.20, 0.80)
-    IN_BACK = (1.10, 1.75)
-    G_IN = [0.062, 0.022, -0.142]
-    def in_pose(t):
-        c = kf_c1(t, [(0.00, IN_POS), (IN_LIFT[0], IN_POS),
-                      (IN_LIFT[1], IN_READ), (IN_BACK[0], IN_READ),
-                      (IN_BACK[1], IN_POS), (8.00, IN_POS)], duration=MOD)
-        e = kf_c1(t, [(0.00, IN_EUL), (IN_LIFT[0], IN_EUL),
-                      (IN_LIFT[1], IN_READ_EUL), (IN_BACK[0], IN_READ_EUL),
-                      (IN_BACK[1], IN_EUL), (8.00, IN_EUL)], duration=MOD)
+    # The grip is ON the paper, not above it. It used to sit 42 mm above the
+    # sheet's top edge and 22 mm in front of its face, so the hand carried the
+    # loose sheet with a 27-44 mm gap between the paper and the nearest finger -
+    # 9-15 px at 1080p, a hand holding nothing. The fingers hang from the wrist
+    # along the world's vertical, so the grip is placed at the top edge with the
+    # fingers falling down the face.
+    G_IN = [0.060, 0.012, -0.112]
+    # Where the loose sheet is left after round 1 has handled it: a hand's width
+    # out of square in the rack, and it is still there for the rest of the plate.
+    IN_ASKEW_C = [IN_C[0] + 0.018, IN_C[1], IN_C[2] - 0.012]
+    IN_EUL_ASKEW = [IN_EUL[0] + math.radians(3.5),
+                    IN_EUL[1] + math.radians(11.0), 0.0]
+    IN_ASKEW = docs_world(IN_ASKEW_C)
+    IN_CARRY = (2.70, 3.55, 5.35, 6.45)
+    def in_pose(t, r=0):
+        """The loose sheet: in the rack, or in a hand that is carrying it.
+
+        It used to rise 0.20 m out of the tray on its own at the start of every
+        module, four times, while both hands were elsewhere - a sheet that lifts
+        itself is the plainest wrong thing in the row. It now moves only inside
+        round 1, and only between the frames where the right hand closes on its
+        corner and where it lets go.
+        """
+        r = r % len(DOCS_ROUNDS)
+        if r == 0:
+            return IN_POS, IN_EUL
+        if r != 1:
+            return IN_ASKEW, IN_EUL_ASKEW
+        a, b, c_, d = IN_CARRY
+        c = kf_c1(t, [(0.00, IN_POS), (a, IN_POS), (b, IN_READ),
+                      (c_, IN_READ), (d, IN_ASKEW), (8.00, IN_ASKEW)],
+                  duration=MOD)
+        e = kf_c1(t, [(0.00, IN_EUL), (a, IN_EUL), (b, IN_READ_EUL),
+                      (c_, IN_READ_EUL), (d, IN_EUL_ASKEW),
+                      (8.00, IN_EUL_ASKEW)], duration=MOD)
         return c, e
-    def in_corner(t, g=None):
-        c, e = in_pose(t)
+    def in_corner(t, r=0, g=None):
+        c, e = in_pose(t, r)
         off = euler_rot(e, g or G_IN)
         return [c[i] + off[i] for i in range(3)]
     nodes.append(sheet("sheetIn", [0.15, IN_H], IN_POS, IN_EUL))
     def in_pos_fn(f, t):
-        return in_pose(t)[0]
+        # t is the plate's time: the round index must be read from the plate's
+        # clock, not from the module's, or every round looks like round zero and
+        # the loose sheet never leaves the rack.
+        return in_pose(CLK["docs"](t), ROUND["docs"](t))[0]
     def in_rot_fn(f, t):
-        return {"euler": [round(v, 5) for v in in_pose(t)[1]]}
-    anim.append(track("sheetIn", "translation",
-                      lambda f, t: in_pos_fn(f, CLK["docs"](t)), duration,
+        return {"euler": [round(v, 5) for v in
+                          in_pose(CLK["docs"](t), ROUND["docs"](t))[1]]}
+    anim.append(track("sheetIn", "translation", in_pos_fn, duration,
                       steps=STEPS, interp="LINEAR"))
-    anim.append(track("sheetIn", "rotation",
-                      lambda f, t: in_rot_fn(f, CLK["docs"](t)), duration,
+    anim.append(track("sheetIn", "rotation", in_rot_fn, duration,
                       steps=STEPS, interp="LINEAR"))
-    def docs_right(t):
-        if t >= 7.25:
-            # Back to the rack sheet. This was a 0.15 s blend - 11 cm of travel
-            # in four frames, a snap at the end of every module. It is now
-            # 0.73 s, and it starts while the hand is still on the second sheet.
-            a0 = in_corner(7.25)
-            b0 = sheet_point(7.98, G_R)
-            u = min(1.0, (t - 7.25) / 0.73)
-            u = u * u * (3.0 - 2.0 * u)
-            return [a0[i] + (b0[i] - a0[i]) * u for i in range(3)]
-        if t >= 4.55:
-            if t <= 4.95:
-                # The same fault at the other end, and a seam to go with it:
-                # the blend used to start from REST_R while the tap sequence
-                # left the hand 9 cm away, so the hand jumped on one frame at
-                # 4.55. It now starts where the tap left it.
-                a0, b0 = docs_tap(4.55), in_corner(4.95)
-                u = (t - 4.55) / 0.40
-                u = u * u * (3.0 - 2.0 * u)
-                return [a0[i] + (b0[i] - a0[i]) * u for i in range(3)]
-            return in_corner(t)
-        if t <= 2.10:
-            return sheet_point(t, G_R)
-        return docs_tap(t)
-    def docs_tap(t):
-        tap = tap_point(t)
+    # The pile's top page is the page round 2 works on. It is a real page of the
+    # pile from the first frame, it is carried off inside round 2 and it lies on
+    # the bench from then on - the pile never gets it back.
+    FILE_FROM = [PILE_TOP_X, PILE_TOP_Y, PILE_TOP_Z]
+    FILE_TO = [0.212, 0.0068, 0.238]
+    FILE_AIR = [0.258, 0.152, 0.236]
+    FILE_TO_YAW = math.radians(7.0)
+    G_FILE = [0.070, 0.0, 0.088]
+    def file_pose(t, r=0):
+        """The pile's top page, in the documents prop's own frame.
+
+        Local, because the page is a child of the prop: its translation and
+        rotation are relative to the prop, exactly like the pages it lies with.
+        The round index is NOT folded here: once the page has been filed onto
+        the bench it stays there for the rest of the plate, so the fifth pass
+        through the module may not put it back on the pile (it teleported 172 mm
+        in one frame at 39.03 s when it did).
+        """
+        if r < 2:
+            return FILE_FROM, 0.0, PILE_TOP_YAW
+        if r > 2:
+            return FILE_TO, 0.0, FILE_TO_YAW
+        c = kf_c1(t, [(0.00, FILE_FROM), (2.85, FILE_FROM), (3.65, FILE_AIR),
+                      (4.75, FILE_AIR), (5.60, FILE_TO), (8.00, FILE_TO)],
+                  duration=MOD)
+        tilt = kf_c1(t, [(0.00, 0.0), (2.85, 0.0), (3.65, 64.0), (4.75, 64.0),
+                         (5.60, 0.0), (8.00, 0.0)], duration=MOD)
+        yaw = kf_c1(t, [(0.00, 0.0), (2.85, 0.0), (3.65, -16.0), (4.75, -16.0),
+                        (5.60, 7.0), (8.00, 7.0)], duration=MOD)
+        return c, math.radians(tilt), math.radians(yaw)
+    def file_corner(t, r=0):
+        """The corner of that page, in world space, for the hand to hold."""
+        c, tilt, yaw = file_pose(t, r)
+        off = euler_rot([tilt, math.radians(DOCS_YAW) + yaw, 0.0], G_FILE)
+        return docs_world([c[i] + off[i] for i in range(3)])
+    def pile_page_fn(field):
+        def fn(f, t):
+            tm, r = CLK["docs"](t), ROUND["docs"](t)
+            c, tilt, yaw = file_pose(tm, r)
+            if field == "t":
+                return c
+            return {"euler": [round(tilt, 5), round(yaw, 5), 0.0]}
+        return fn
+    anim.append(track("pileSheet11", "translation", pile_page_fn("t"), duration,
+                      steps=STEPS, interp="LINEAR"))
+    anim.append(track("pileSheet11", "rotation", pile_page_fn("r"), duration,
+                      steps=STEPS, interp="LINEAR"))
+    def pile_line_fn(f, t):
+        tm, r = CLK["docs"](t), ROUND["docs"](t)
+        c, tilt, yaw = file_pose(tm, r)
+        off = euler_rot([tilt, yaw, 0.0], PILE_LINE_OFF)
+        return [c[i] + off[i] for i in range(3)]
+    anim.append(track("pileLine11", "translation", pile_line_fn, duration,
+                      steps=STEPS, interp="LINEAR"))
+    anim.append(track("pileLine11", "rotation", pile_page_fn("r"), duration,
+                      steps=STEPS, interp="LINEAR"))
+    def blend3(a, b, u):
+        u = max(0.0, min(1.0, u))
+        u = u * u * (3.0 - 2.0 * u)
+        return [a[i] + (b[i] - a[i]) * u for i in range(3)]
+    def docs_tap(t, r=0):
+        tap = tap_point(t, r)
         hover = [tap[0], tap[1] + 0.030, tap[2] - 0.010]
         press = [tap[0], tap[1] + 0.001, tap[2] - 0.002]
         return kf_c1(t, [
-            (2.10, sheet_point(2.10, G_R)),
+            (2.10, sheet_point(2.10, G_R, r)),
             (2.55, REST_R),
             (2.72, [REST_R[0], REST_R[1] + 0.014, REST_R[2] - 0.012]),
             (3.35, hover),
@@ -2780,36 +3019,140 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             (4.19, hover),
             (4.70, REST_R),
         ], duration=MOD)
-    REST_L = docs_world([-0.150, 0.290, 0.280])
-    def docs_left(t):
-        p = sheet_point(t, G_L)
+    def docs_right(t, r=0):
+        """The right hand's round: a different job, a different rhythm."""
+        if t >= 7.55:
+            # Hand over to the next round: back to the held page's corner while
+            # the page is still going into the rack, so the module wraps without
+            # a seam. It was a 0.15 s blend - 11 cm in four frames - and it is
+            # the last snap the row had.
+            return blend3(_right_body(7.55, r), sheet_point(7.98, G_R, r),
+                          (t - 7.55) / 0.43)
+        return _right_body(t, r)
+    def _right_body(t, r=0):
+        job = DOCS_ROUNDS[r % len(DOCS_ROUNDS)]["job"]
+        if t <= 2.10:
+            return sheet_point(t, G_R, r)
+        if job == "tap":
+            if t <= 4.70:
+                return docs_tap(t, r)
+            return kf_c1(t, [(4.70, REST_R),
+                             (5.55, [REST_R[0] - 0.010, REST_R[1] + 0.018,
+                                     REST_R[2] - 0.004]),
+                             (6.40, REST_R),
+                             (7.00, [REST_R[0] + 0.007, REST_R[1] + 0.011,
+                                     REST_R[2]]),
+                             (7.55, REST_R)], duration=MOD)
+        if job == "read":
+            if t <= 2.62:
+                return blend3(sheet_point(2.10, G_R, r), in_corner(2.62, r),
+                              (t - 2.10) / 0.52)
+            if t <= 6.45:
+                return in_corner(t, r)
+            if t <= 7.20:
+                return blend3(in_corner(6.45, r), REST_R, (t - 6.45) / 0.75)
+            return REST_R
+        if job == "pile":
+            if t <= 2.90:
+                return blend3(sheet_point(2.10, G_R, r), file_corner(2.90, r),
+                              (t - 2.10) / 0.80)
+            if t <= 5.60:
+                return file_corner(t, r)
+            if t <= 6.35:
+                return blend3(file_corner(5.60, r), REST_R, (t - 5.60) / 0.75)
+            return kf_c1(t, [(6.35, REST_R),
+                             (7.05, [REST_R[0], REST_R[1] + 0.012, REST_R[2]]),
+                             (7.55, REST_R)], duration=MOD)
+        return sheet_point(t, G_R, r)   # "hold": the page stays in both hands
+    REST_L = docs_world([-0.005, 0.079, 0.290])
+    def docs_left(t, r=0):
+        """The left hand: it carries the page, or it rests on the rack's rail.
+
+        It is on the page's corner in exactly the rounds that lift the page and
+        on the rail in the rounds that work the loose sheet and the pile, so no
+        frame of the plate has a page in the air without a hand on it. The rest
+        is not a statue either: round 1 drums two taps on the rail and round 2
+        slides along it, so the two waiting rounds are not the same waiting.
+        """
+        r = r % len(DOCS_ROUNDS)
+        page = sheet_point(t, G_L, r)
         d = 0.004 * math.sin(2 * math.pi * 1.0 * t / MOD + 0.6)
-        return [p[0] + d, p[1], p[2]]
-    def docs_grip_r(t):
-        return kf_c1(t, [(0.00, 0.0), (0.30, 1.0), (2.10, 1.0), (2.32, 0.0),
-                         (4.60, 0.0), (4.95, 1.0), (7.70, 1.0), (7.90, 0.0),
-                         (8.00, 0.0)],
-                     duration=MOD)
-    def docs_grip_l(t):
+        rest = [REST_L[0] + d, REST_L[1], REST_L[2]]
+        if r == 0:
+            # carries the page until it is back in the tray, then lets go
+            return blend3(page, rest, smoothstep(6.80, 7.80, t))
+        if r == 1:
+            # two small taps on the rail while the right hand reads
+            tap = (smoothstep(3.10, 3.22, t) * (1.0 - smoothstep(3.30, 3.44, t))
+                   + smoothstep(3.80, 3.92, t) * (1.0 - smoothstep(4.00, 4.14, t)))
+            return [rest[0], rest[1] + 0.011 * tap, rest[2]]
+        if r == 2:
+            # drifts along the rail, then takes the page's corner for round 3,
+            # which lifts it - so the wrap has no seam
+            drift = 0.030 * smoothstep(2.20, 5.60, t)
+            return blend3([rest[0] + drift, rest[1], rest[2]], page,
+                          smoothstep(6.60, 7.75, t))
+        return page      # round 3: both hands carry the page
+    def docs_grip_l(t, r=0):
+        r = r % len(DOCS_ROUNDS)
+        if r == 0:
+            return 1.0 - smoothstep(6.80, 7.20, t)
+        if r == 1:
+            return 0.0
+        if r == 2:
+            return smoothstep(6.60, 7.05, t)
         return 1.0
-    def docs_load(t):
-        """0..1: how much the arms are carrying, for the trunk to sag under."""
-        up = smoothstep(0.75, 1.55, t) - smoothstep(4.90, 6.90, t)
-        return up
-    def docs_body(t):
-        load = docs_load(t)
+    def docs_grip_r(t, r=0):
+        job = DOCS_ROUNDS[r % len(DOCS_ROUNDS)]["job"]
+        if job == "hold":
+            return kf_c1(t, [(0.00, 0.0), (0.30, 1.0), (7.35, 1.0),
+                             (7.62, 0.0), (8.00, 0.0)], duration=MOD)
+        if job == "tap":
+            return kf_c1(t, [(0.00, 0.0), (0.30, 1.0), (2.10, 1.0), (2.34, 0.0),
+                             (7.72, 0.0), (7.94, 0.0), (8.00, 0.0)], duration=MOD)
+        if job == "read":
+            return kf_c1(t, [(0.00, 0.0), (0.30, 1.0), (2.10, 1.0), (2.36, 0.0),
+                             (2.56, 0.0), (2.72, 1.0), (6.30, 1.0), (6.55, 0.0),
+                             (8.00, 0.0)], duration=MOD)
+        return kf_c1(t, [(0.00, 0.0), (0.30, 1.0), (2.10, 1.0), (2.36, 0.0),
+                         (2.78, 0.0), (2.96, 1.0), (5.45, 1.0), (5.66, 0.0),
+                         (8.00, 0.0)], duration=MOD)
+    def docs_load(t, r=0):
+        """0..1: how much the arms are carrying, for the trunk to sag under.
+
+        Only the rounds that lift the page load the trunk; the rounds that work
+        the loose sheet and the pile leave it in the tray and the bot stays
+        upright over its work.
+        """
+        R = DOCS_ROUNDS[r % len(DOCS_ROUNDS)]
+        if len(R["ctr"]) < 4:
+            return 0.0
+        up = smoothstep(R["ctr"][2][0] - 0.10, R["ctr"][2][0] + 0.50, t)
+        down = smoothstep(R["ctr"][-2][0] - 0.40, R["ctr"][-2][0] + 0.30, t)
+        return up * (1.0 - down)
+    def docs_body(t, r=0):
+        R = DOCS_ROUNDS[r % len(DOCS_ROUNDS)]
+        load = docs_load(t, r)
+        lift_t = R["ctr"][2][0] if len(R["ctr"]) > 2 else -1.0
         bob = (0.010 * math.sin(2 * math.pi * t / MOD + 1.1)
                - 0.026 * load + idle(t, 9.1, 0.0, 1.15))
-        pitch = -0.10 * smoothstep(0.40, 0.95, t) * (1.0 - smoothstep(1.30, 1.90, t))
+        # a deeper look down at the rack at the start of the round: the bot is
+        # reaching for a page that is below its chin
+        pitch = (-0.155 * smoothstep(lift_t - 0.55, lift_t + 0.20, t)
+                 * (1.0 - smoothstep(lift_t + 0.55, lift_t + 1.15, t)))
         pitch += 0.05 * load
-        yaw = math.radians(-4.0) * smoothstep(2.10, 3.45, t) * (1.0 - smoothstep(4.60, 5.20, t))
+        turn = R["turn"]
+        yaw = (math.radians(-4.0 + 1.6 * (r % 4))
+               * smoothstep(turn[0], turn[1], t)
+               * (1.0 - smoothstep(turn[2], turn[3], t)))
         roll = (0.012 * math.sin(2 * math.pi * t / MOD + 2.2)
                 + 0.6 * idle(t, 9.1, 0.0, 1.15) + 0.020 * load)
         return bob, pitch, yaw, roll
-    def docs_look(t):
-        p = sheet_point(t, [0.0, 0.0, 0.0])
-        return p
-    BODY["docs"], LOOK["docs"] = wt("docs", docs_body), wtl("docs", docs_look)
+    def docs_look(t, r=0):
+        """The head watches the hand that is working, not a fixed point."""
+        return docs_right(t, r)
+    BODY["docs"], LOOK["docs"] = wtr("docs", docs_body), wtr("docs", docs_look)
+    BODY["docs"] = head_follow("docs", BODY["docs"], LOOK["docs"])
     # THE HAND-OVER IS GONE WITH THE SHEET. This station used to reach across
     # to the hero's palm at 26.7 s, take the top sheet off the pile and lift it
     # to him; the hero now points at the address and the sheet never leaves the
@@ -2822,12 +3165,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # tray: the sheet turned -31 deg to be read and the hand holding its corner
     # did not. The palm now follows the sheet it holds, so the grip stays put
     # relative to the paper and the hand reads as holding it, not balancing it.
-    def docs_wrist(t):
-        return math.radians(90.0) + 0.92 * docs_yaw_extra(t)
-    rig_docs_r.run(wt("docs", docs_right), wt("docs", docs_body),
-                   wt("docs", docs_grip_r), docs_wrist)
-    rig_docs_l.run(wt("docs", docs_left), wt("docs", docs_body),
-                   wt("docs", docs_grip_l), docs_wrist)
+    def docs_wrist(t, r=0):
+        c, e = docs_pose(t, r)
+        return math.radians(90.0) + 0.92 * (e[1] - math.radians(DOCS_YAW))
+    rig_docs_r.run(wtr("docs", docs_right), wtr("docs", docs_body),
+                   wtr("docs", docs_grip_r), docs_wrist)
+    rig_docs_l.run(wtr("docs", docs_left), wtr("docs", docs_body),
+                   wtr("docs", docs_grip_l), docs_wrist)
     if os.environ.get("DOCSDEBUG"):
         _pile = [PLACED["docs"][i] + rot_y([PILE_X, PILE_TOP + 0.009, PILE_Z],
                                            yaws["docs"])[i] for i in range(3)]
@@ -2860,16 +3204,17 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     nodes.append(rig_docs_l.node)
     anim.extend(rig_docs_r.tracks)
     anim.extend(rig_docs_l.tracks)
-    s_keys_t, s_keys_r = [], []
-    for i in range(STEPS // 4 + 1):
-        t = duration * i / float(STEPS // 4)
-        c, e = docs_pose(CLK["docs"](t))
-        s_keys_t.append([round(t, 4), [round(v, 5) for v in c]])
-        s_keys_r.append([round(t, 4), {"euler": [round(v, 5) for v in e]}])
-    anim.append({"tracks": [{"path": ["nodes", "sheetA", "translation"],
-                             "keys": s_keys_t, "interpolation": "LINEAR"}]})
-    anim.append({"tracks": [{"path": ["nodes", "sheetA", "rotation"],
-                             "keys": s_keys_r, "interpolation": "LINEAR"}]})
+    def sheet_pos_fn(f, t):
+        # the round index must come from the plate's clock: the page's path is
+        # a function of which round the station is on, not of module time alone
+        return docs_pose(CLK["docs"](t), ROUND["docs"](t))[0]
+    def sheet_rot_fn(f, t):
+        return {"euler": [round(v, 5) for v in
+                          docs_pose(CLK["docs"](t), ROUND["docs"](t))[1]]}
+    anim.append(track("sheetA", "translation", sheet_pos_fn, duration,
+                      steps=STEPS, interp="LINEAR"))
+    anim.append(track("sheetA", "rotation", sheet_rot_fn, duration,
+                      steps=STEPS, interp="LINEAR"))
     place("docs", docs_start)
     code_start = mark()
     CODE_YAW = yaws["code"]
@@ -2916,14 +3261,24 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     BIT_PITCH_X, BIT_PITCH_Y = 0.086, 0.074
     bit_x0 = PX - 0.5 * (BIT_COLS - 1) * BIT_PITCH_X
     bit_y0 = 0.354
+    # THE TABLE FILLS UP. Every line the coder commits lights one cell of the
+    # ruled table, in order, for good: twelve cells, three lines a round, so by
+    # the end of the plate the whole table is lit and the station's work has a
+    # visible result that is different at every point in the film. Before this
+    # the table was a static picture of a table and never changed.
+    BIT_CELL_MATS = []
+    CODE_CELL_MAT = {}
     for i in range(BIT_ROWS):
         for j in range(BIT_COLS):
             w = 0.052 if i == 0 else 0.030 + 0.004 * ((i * 7 + j * 5) % 5)
-            mat = BIT_MID if (i == 0 or (i * 5 + j * 3) % 3 == 0) else BIT_DIM
+            _nm = f"BITCELL{i}_{j}"
+            BIT_CELL_MATS.append((_nm, i * BIT_COLS + j))
+            CODE_CELL_MAT[_nm] = emissive(TEAL, 0.75, base=[0.010, 0.036, 0.033],
+                                          roughness=0.30)
             code["children"].append(cell_bar(
                 f"bit{i}_{j}",
                 [bit_x0 + j * BIT_PITCH_X, bit_y0 - i * BIT_PITCH_Y, PZ + 0.011],
-                w, 0.011 if i == 0 else 0.010, mat))
+                w, 0.011 if i == 0 else 0.010, _nm))
     N_CELLS = 4
     CELL_PITCH = 0.076
     CELL_X0 = -0.010
@@ -2956,8 +3311,20 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                    segments=2)
         lit["scale"] = [0.06, 0.06, 0.06]
         deck["children"].append(lit)
+    SEND_X = -0.152
+    deck["children"].append(rbox("keySend", [0.050, 0.018, 0.046],
+                                 [SEND_X, 0.022, 0.004], KEYS, radius=0.005,
+                                 segments=3))
+    _sl = rbox("keySendLit", [0.030, 0.009, 0.004], [SEND_X, 0.024, 0.028],
+               TYPED, radius=0.0016, segments=2)
+    _sl["scale"] = [0.06, 0.06, 0.06]
+    deck["children"].append(_sl)
     code["children"].append(deck)
     nodes.append(code)
+    def send_pt():
+        """The top face of the send key, in the code prop's own frame."""
+        off = rx(DECK_TILT, [SEND_X, 0.032, 0.004])
+        return [DECK_C[i] + off[i] for i in range(3)]
     def key_pt(k):
         """The top face of key k, in the code prop's own frame."""
         off = rx(DECK_TILT, [KEY_X0 + k * CELL_PITCH - DECK_C[0], 0.032, 0.0])
@@ -2965,72 +3332,147 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def cell_world(k):
         """World point the fingertip must reach to press key k."""
         return code_world(key_pt(k))
-    GAPS = [0.52, 0.45, 0.58, 0.44,
-            0.55, 0.47, 0.56, 0.44,
-            0.49, 0.55, 0.46, 0.53]
-    T_TYPE0 = 0.90
-    LINE_PAUSE = 0.38
-    PRESS_LEN = 0.20
-    presses = []
-    _t = T_TYPE0
-    for n, gap in enumerate(GAPS):
-        presses.append((_t, n % N_CELLS))
-        _t += gap
-        if n % N_CELLS == N_CELLS - 1:
-            _t += LINE_PAUSE
-    T_CLEAR = [presses[ln * N_CELLS + N_CELLS - 1][0] + 0.31
-               for ln in range(len(presses) // N_CELLS)]
-    cursor_keys = [(0.00, 0.0), (T_TYPE0, 0.0)]
-    for n, (tt, c) in enumerate(presses):
-        nxt = float(c + 1) if c < N_CELLS - 1 else 0.0
-        gap = GAPS[n % N_CELLS] + (LINE_PAUSE if c == N_CELLS - 1 else 0.0)
-        cursor_keys.append((tt, float(c)))
-        cursor_keys.append((tt + max(0.12, gap - 0.06), nxt))
-    def cursor_x(t):
-        return kf(t, cursor_keys)
-    def press(t):
+    # THE CODER'S FOUR ROUNDS. Three lines a round, but a different number of
+    # characters per line, a different width for each character, a different
+    # rhythm and a different start - so the row the bot leaves on the glass is
+    # never the same shape twice, and the left hand commits each line on the
+    # send key at the deck's left end instead of resting for seven seconds.
+    CODE_ROUNDS = [
+        {"w": [0.040, 0.040, 0.040, 0.040], "gaps": [0.48, 0.44, 0.52, 0.42],
+         "pause": 0.22, "t0": 0.90},
+        {"w": [0.032, 0.052, 0.038], "gaps": [0.56, 0.50, 0.62],
+         "pause": 0.40, "t0": 1.15},
+        {"w": [0.052, 0.034, 0.044, 0.028], "gaps": [0.44, 0.58, 0.42, 0.54],
+         "pause": 0.26, "t0": 0.80},
+        {"w": [0.058, 0.040], "gaps": [0.74, 0.62], "pause": 0.55, "t0": 1.45},
+    ]
+    LINES_PER_ROUND = 3
+    for _R in CODE_ROUNDS:
+        assert len(_R["w"]) == len(_R["gaps"])
+        _span = _R["t0"] + LINES_PER_ROUND * (sum(_R["gaps"]) + _R["pause"])
+        assert _span < 7.6, _span
+    def code_plan(r):
+        """(presses, sends) for round variant r, in module seconds.
+
+        presses: (time, cell, width) for the right hand on the key deck.
+        sends:   the time the left hand presses the send key at the deck's end,
+                 which is also the frame the line clears off the glass.
+        """
+        P = CODE_ROUNDS[r % len(CODE_ROUNDS)]
+        presses, sends = [], []
+        t = P["t0"]
+        for _ln in range(LINES_PER_ROUND):
+            for i, w in enumerate(P["w"]):
+                presses.append((round(t, 4), i, w))
+                t += P["gaps"][i]
+            sends.append(round(t + 0.08, 4))
+            t += P["pause"]
+        return presses, sends
+    def cursor_keys_for(r):
+        P = CODE_ROUNDS[r % len(CODE_ROUNDS)]
+        pr, _sn = code_plan(r)
+        keys = [(0.00, 0.0), (P["t0"], 0.0)]
+        n = len(P["w"])
+        for i, (tt, c, _w) in enumerate(pr):
+            nxt = float(c + 1) if c < n - 1 else 0.0
+            gap = P["gaps"][c] + (P["pause"] if c == n - 1 else 0.0)
+            keys.append((tt, float(c)))
+            keys.append((tt + max(0.12, gap - 0.06), nxt))
+        return keys
+    def cursor_x(t, r=0):
+        return kf(t, cursor_keys_for(r))
+    def press(t, r=0):
         v = 0.0
-        for tt, _ in presses:
+        pr, _sn = code_plan(r)
+        for tt, _c, _w in pr:
             a = smoothstep(tt - 0.24, tt - 0.02, t)
             b = 1.0 - smoothstep(tt + 0.02, tt + 0.26, t)
             v = max(v, a * b)
         return v
-    def cell_scale(k, t):
-        """Is character k on the line: typed, cleared, retyped, cleared again."""
+    def send(t, r=0):
+        """0..1: how far into a press of the send key the left hand is."""
         v = 0.0
-        for n, (tt, c) in enumerate(presses):
+        _pr, sn = code_plan(r)
+        for tt in sn:
+            a = smoothstep(tt - 0.22, tt - 0.02, t)
+            b = 1.0 - smoothstep(tt + 0.02, tt + 0.30, t)
+            v = max(v, a * b)
+        return v
+    def cell_on(k, t, r):
+        """0..1: is character k of the line on the glass at module time t."""
+        P = CODE_ROUNDS[r % len(CODE_ROUNDS)]
+        pr, sn = code_plan(r)
+        n = len(P["w"])
+        v = 0.0
+        for i, (tt, c, _w) in enumerate(pr):
             if c != k:
                 continue
+            ln = i // n
             on = smoothstep(tt, tt + 0.06, t)
-            end = T_CLEAR[n // N_CELLS]
-            on *= 1.0 - smoothstep(end, end + 0.16, t)
+            on *= 1.0 - smoothstep(sn[ln] - 0.04, sn[ln] + 0.14, t)
             v = max(v, on)
         return max(0.06, v)
     for k in range(N_CELLS):
-        anim.append(track(f"typed{k}", "scale",
-                          (lambda f, t, k=k: [cell_scale(k, CLK["code"](t))] * 3),
-                          duration, steps=STEPS, interp="LINEAR"))
-        anim.append(track(f"keyLit{k}", "scale",
-                          (lambda f, t, k=k: [max(0.06, cell_scale(k, CLK["code"](t)))] * 3),
-                          duration, steps=STEPS, interp="LINEAR"))
+        def _typed_scale(f, t, k=k):
+            tm, r = CLK["code"](t), ROUND["code"](t)
+            P = CODE_ROUNDS[r % len(CODE_ROUNDS)]
+            s = cell_on(k, tm, r)
+            w = P["w"][k] / 0.040 if k < len(P["w"]) else 0.0
+            return [max(0.06, s * max(0.35, w)), s, s]
+        anim.append(track(f"typed{k}", "scale", _typed_scale, duration,
+                          steps=STEPS, interp="LINEAR"))
+        def _lit_scale(f, t, k=k):
+            tm, r = CLK["code"](t), ROUND["code"](t)
+            P = CODE_ROUNDS[r % len(CODE_ROUNDS)]
+            n = len(P["w"])
+            if k >= n:
+                return [0.06, 0.06, 0.06]
+            pr, sn = code_plan(r)
+            v = 0.06
+            for i, (tt, c, _w) in enumerate(pr):
+                if c != k:
+                    continue
+                ln = i // n
+                on = smoothstep(tt - 0.02, tt + 0.10, tm)
+                on *= 1.0 - smoothstep(sn[ln] - 0.04, sn[ln] + 0.14, tm)
+                v = max(v, on)
+            return [v, v, v]
+        anim.append(track(f"keyLit{k}", "scale", _lit_scale, duration,
+                          steps=STEPS, interp="LINEAR"))
+    def cell_lum(ci):
+        """One cell of the table: dark until its line is committed, then lit."""
+        def fn(f, t):
+            tm, r = CLK["code"](t), ROUND["code"](t)
+            _pr, sn = code_plan(r)
+            k = r * LINES_PER_ROUND
+            v = 1.0 if ci < k else 0.0
+            ln = ci - k
+            if 0 <= ln < len(sn):
+                v = max(v, smoothstep(sn[ln] - 0.02, sn[ln] + 0.20, tm))
+            return 0.75 + 1.15 * v
+        return fn
+    for _nm, _ci in BIT_CELL_MATS:
+        anim.append(track_mat(_nm, cell_lum(_ci), duration, steps=STEPS,
+                              interp="LINEAR"))
     code["children"].append(rbox("cursor", [0.044, 0.044, 0.006],
                                  [CELL_X0, IN_Y, PZ + 0.012], BIT_HOT,
                                  radius=0.005, segments=3))
     def cursor_pos(f, t):
-        tm = CLK["code"](t)
-        return [CELL_X0 + cursor_x(tm) * CELL_PITCH, IN_Y, PZ + 0.012]
+        tm, r = CLK["code"](t), ROUND["code"](t)
+        return [CELL_X0 + cursor_x(tm, r) * CELL_PITCH, IN_Y, PZ + 0.012]
     anim.append(track("cursor", "translation", cursor_pos, duration, steps=STEPS,
                       interp="LINEAR"))
     def cursor_pop(f, t):
-        s = 1.0 + 0.22 * press(CLK["code"](t))
+        tm, r = CLK["code"](t), ROUND["code"](t)
+        s = 1.0 + 0.22 * press(tm, r)
         return [s, s, s]
     anim.append(track("cursor", "scale", cursor_pop, duration, steps=STEPS,
                       interp="LINEAR"))
     def code_world(p):
         r = rot_y(p, CODE_YAW)
         return [-0.585 + r[0], BENCH_TOP + r[1], 0.10 + r[2]]
-    def code_right(t):
-        cx = cursor_x(t)
+    def code_right(t, r=0):
+        cx = cursor_x(t, r)
         i0 = int(math.floor(cx))
         k0 = key_pt(max(0, min(N_CELLS - 1, i0)))
         k1 = key_pt(max(0, min(N_CELLS - 1, i0 + 1)))
@@ -3038,33 +3480,75 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         u = u * u * (3.0 - 2.0 * u)   # dwell on the key, quick step to the next
         return code_world([k0[0] + (k1[0] - k0[0]) * u,
                            k0[1] + (k1[1] - k0[1]) * u
-                           + 0.042 + 0.030 * (1.0 - press(t)),
+                           + 0.042 + 0.030 * (1.0 - press(t, r)),
                            k0[2] + (k1[2] - k0[2]) * u + 0.004])
-    def code_left(t):
-        return code_world([KEY_X0 - 0.055, 0.052, 0.196])
-    def code_grip_r(t):
-        return 0.25 + 0.60 * press(t)
-    def code_grip_l(t):
-        return 0.50
-    def code_body(t):
+    def code_left(t, r=0):
+        """The left hand commits each line on the send key at the deck's end.
+
+        It used to rest on one point for the whole plate - 177 px of travel
+        over forty seconds and a 7.7 s standstill inside the film - which is a
+        statue with a hand on it. It now works the send key once per line, so
+        it has as many moves as the typing does, and the line leaves the glass
+        on a real press.
+        """
+        rest = code_world([SEND_X - 0.048, 0.052, 0.198])
+        key = code_world(send_pt())
+        hit = [key[0], key[1] + 0.003, key[2]]
+        _pr, sn = code_plan(r)
+        mid_in = [hit[0] + (rest[0] - hit[0]) * 0.45, hit[1] + 0.014,
+                  hit[2] + (rest[2] - hit[2]) * 0.45]
+        mid_out = [hit[0] + (rest[0] - hit[0]) * 0.55, hit[1] + 0.012,
+                   hit[2] + (rest[2] - hit[2]) * 0.55]
+        keys = [(0.00, rest)]
+        for tt in sn:
+            keys += [(tt - 0.54, rest),
+                     (tt - 0.36, mid_in),
+                     (tt - 0.06, hit), (tt + 0.10, hit),
+                     (tt + 0.32, mid_out),
+                     (tt + 0.58, [rest[0], rest[1] + 0.010, rest[2]]),
+                     (tt + 0.74, rest)]
+        keys = [k for k in keys if k[0] < MOD - 0.05]
+        keys.append((MOD, rest))
+        keys.sort(key=lambda k: k[0])
+        return kf_c1(t, keys, duration=MOD)
+    def code_grip_r(t, r=0):
+        return 0.25 + 0.60 * press(t, r)
+    def code_grip_l(t, r=0):
+        return 0.30 + 0.62 * send(t, r)
+    def code_body(t, r=0):
+        p_ = press(t, r)
+        s_ = send(t, r)
         bob = (0.009 * math.sin(2 * math.pi * t / MOD + 0.4)
-               - 0.007 * press(t) + idle(t, 7.3, 1.3))
-        pitch = 0.03 + 0.04 * press(t)
-        yaw = math.radians(2.0) * math.sin(2 * math.pi * t / MOD)
+               - 0.007 * p_ - 0.004 * s_ + idle(t, 7.3, 1.3))
+        pitch = 0.03 + 0.04 * p_ + 0.02 * s_
+        yaw = (math.radians(2.0) * math.sin(2 * math.pi * t / MOD)
+               - math.radians(2.6) * s_)
         roll = 0.010 * math.sin(2 * math.pi * t / MOD + 1.7) + 0.6 * idle(t, 7.3, 1.3)
         return bob, pitch, yaw, roll
-    def code_look(t):
-        return code_world([CELL_X0 + cursor_x(t) * CELL_PITCH, IN_Y, PZ + 0.02])
-    BODY["code"], LOOK["code"] = wt("code", code_body), wtl("code", code_look)
+    def code_look(t, r=0):
+        p = code_world([CELL_X0 + cursor_x(t, r) * CELL_PITCH, IN_Y, PZ + 0.02])
+        if send(t, r) > 0.02:
+            p = blend_dir(p, code_world(send_pt()), 0.55 * send(t, r),
+                          [bases["code"][0], bases["code"][1] + HEAD_Y,
+                           bases["code"][2]])
+        return p
+    BODY["code"], LOOK["code"] = wtr("code", code_body), wtr("code", code_look)
+    BODY["code"] = head_follow("code", BODY["code"], LOOK["code"])
     rig_code_r = ArmRig("code", bases["code"], CODE_YAW, 1, duration, steps=STEPS)
     rig_code_l = ArmRig("code", bases["code"], CODE_YAW, -1, duration, steps=STEPS)
-    def code_wrist(t):
+    def sendlit(f, t):
+        tm, r = CLK["code"](t), ROUND["code"](t)
+        v = max(0.06, send(tm, r))
+        return [v, v, v]
+    anim.append(track("keySendLit", "scale", sendlit, duration, steps=STEPS,
+                      interp="LINEAR"))
+    def code_wrist(t, r=0):
         # the palm rolls a few degrees into each key press and out of it
-        return math.radians(90.0) + 0.16 * press(t) - 0.05
-    rig_code_r.run(wt("code", code_right), wt("code", code_body),
-                   wt("code", code_grip_r), code_wrist)
-    rig_code_l.run(wt("code", code_left), wt("code", code_body),
-                   wt("code", code_grip_l))
+        return math.radians(90.0) + 0.16 * press(t, r) - 0.05
+    rig_code_r.run(wtr("code", code_right), wtr("code", code_body),
+                   wtr("code", code_grip_r), code_wrist)
+    rig_code_l.run(wtr("code", code_left), wtr("code", code_body),
+                   wtr("code", code_grip_l))
     nodes.append(rig_code_r.node)
     nodes.append(rig_code_l.node)
     anim.extend(rig_code_r.tracks)
@@ -3081,18 +3565,27 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return [0.585 + r[0], BENCH_TOP + r[1], 0.10 + r[2]]
     CANV_X, CANV_Y, CANV_Z = -0.325, 0.315, 0.200
     CANV_W, CANV_H = 0.290, 0.240
+    # IN THE VERTICAL CUT THE CANVAS SITS LOWER. The two stations are on the
+    # same bench and the portrait frame is narrow, so the media worker's canvas
+    # stood in front of the coder's terminal and hid the entry row - the whole
+    # visible result of the typing. The canvas is a tablet on a low stand here
+    # instead of a board on a tall one, so its top edge passes under the
+    # terminal's bottom edge. Nothing else about the station moves.
+    CANV_DY = LAY.get("canvas_dy", 0.0)
+    CANV_H = LAY.get("canvas_h", 0.240)
+    CANV_Y = CANV_Y + CANV_DY
     media["children"].append(rbox("canvas", [CANV_W, CANV_H, 0.014],
                                   [CANV_X, CANV_Y, CANV_Z], CANVAS,
                                   radius=0.008, segments=4))
     media["children"].append(rbox("canvasEdge", [CANV_W + 0.014, CANV_H + 0.014, 0.008],
                                   [CANV_X, CANV_Y, CANV_Z - 0.006], CANVAS_EDGE,
                                   radius=0.007, segments=4))
-    media["children"].append(rbox("canvasConsole", [0.320, 0.200, 0.170],
-                                  [CANV_X, 0.100, CANV_Z - 0.030], SHELL_DARK,
-                                  radius=0.014, segments=4))
+    media["children"].append(rbox("canvasConsole", [0.320, 0.200 + CANV_DY, 0.170],
+                                  [CANV_X, 0.100 + 0.5 * CANV_DY, CANV_Z - 0.030],
+                                  SHELL_DARK, radius=0.014, segments=4))
     media["children"].append(rbox("canvasLedge", [0.320, 0.016, 0.060],
-                                  [CANV_X, 0.205, CANV_Z + 0.010], CANVAS_EDGE,
-                                  radius=0.005, segments=3))
+                                  [CANV_X, 0.205 + CANV_DY, CANV_Z + 0.010],
+                                  CANVAS_EDGE, radius=0.005, segments=3))
     GATE_X, STRIP_Y, STRIP_Z = 0.315, 0.150, 0.235
     STRIP_HALF = 0.150
     STRIP_H = 0.058
@@ -3127,23 +3620,74 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     contact_under(media, "contactCanvas", CANV_X, CANV_Z - 0.030, 0.185)
     contact_under(media, "contactGate", GATE_X, STRIP_Z - 0.020, 0.215)
     nodes.append(media)
-    STROKES = []
-    def add_stroke(name, pts, t0, t1):
-        STROKES.append({"name": name, "pts": pts, "t0": t0, "t1": t1})
-    add_stroke("title", [(-0.020, 0.078), (-0.120, 0.078)], 1.00, 1.26)
-    add_stroke("copy1", [(-0.040, 0.040), (-0.120, 0.040)], 1.46, 1.66)
-    add_stroke("copy2", [(-0.062, 0.004), (-0.120, 0.004)], 1.84, 2.02)
-    add_stroke("copy3", [(-0.048, -0.032), (-0.120, -0.032)], 2.20, 2.38)
-    add_stroke("copy4", [(-0.070, -0.068), (-0.120, -0.068)], 2.56, 2.70)
-    add_stroke("axis", [(0.108, -0.074), (-0.010, -0.074)], 3.10, 3.40)
-    add_stroke("bar4", [(0.100, -0.074), (0.100, -0.020)], 3.58, 3.72)
-    add_stroke("bar3", [(0.070, -0.074), (0.070, -0.046)], 3.90, 4.02)
-    add_stroke("bar2", [(0.040, -0.074), (0.040, 0.004)], 4.20, 4.38)
-    add_stroke("bar1", [(0.010, -0.074), (0.010, -0.038)], 4.56, 4.70)
-    WIPE = (7.16, 7.66)
-    HOLD_END = 6.95
+    # THE CANVAS IS REDRAWN DIFFERENTLY EVERY ROUND, and the wipe is a contact.
+    # The module used to lay out the same slide three times and then clear it
+    # with a single horizontal sweep at y=-0.020, so the title 100 mm above the
+    # hand's line vanished while the hand was a hand's width away from it. The
+    # wipe is now four passes over the canvas and a stroke goes when the hand is
+    # over it, not when a clock says so.
+    STROKE_GEOM = {
+        "title": [(-0.020, 0.078), (-0.120, 0.078)],
+        "copy1": [(-0.040, 0.040), (-0.120, 0.040)],
+        "copy2": [(-0.062, 0.004), (-0.120, 0.004)],
+        "copy3": [(-0.048, -0.032), (-0.120, -0.032)],
+        "copy4": [(-0.070, -0.068), (-0.120, -0.068)],
+        "axis": [(0.108, -0.074), (-0.010, -0.074)],
+        "bar4": [(0.100, -0.074), (0.100, -0.020)],
+        "bar3": [(0.070, -0.074), (0.070, -0.046)],
+        "bar2": [(0.040, -0.074), (0.040, 0.004)],
+        "bar1": [(0.010, -0.074), (0.010, -0.038)],
+    }
+    MEDIA_ROUNDS = [
+        # 0  a slide: title, four lines, then the chart, left to right
+        [("title", 1.00, 1.26), ("copy1", 1.46, 1.66), ("copy2", 1.84, 2.02),
+         ("copy3", 2.20, 2.38), ("copy4", 2.56, 2.70), ("axis", 3.10, 3.40),
+         ("bar4", 3.58, 3.72), ("bar3", 3.90, 4.02), ("bar2", 4.20, 4.38),
+         ("bar1", 4.56, 4.70)],
+        # 1  a page of copy: no title, no chart, a slower hand
+        [("copy1", 1.30, 1.62), ("copy2", 1.86, 2.12), ("copy3", 2.36, 2.58),
+         ("copy4", 2.86, 3.06)],
+        # 2  a chart: the chart first, then two lines of copy
+        [("title", 0.95, 1.18), ("axis", 1.66, 1.94), ("bar1", 2.16, 2.30),
+         ("bar2", 2.52, 2.68), ("bar3", 2.88, 3.00), ("bar4", 3.18, 3.34),
+         ("copy1", 3.64, 3.84), ("copy2", 4.04, 4.20)],
+        # 3  three lines and one long bar
+        [("copy1", 1.60, 1.90), ("copy2", 2.16, 2.40), ("copy3", 2.70, 2.92),
+         ("axis", 3.30, 3.56), ("bar2", 3.80, 3.98)],
+    ]
+    # THE WIPE IS A CONTACT, NOT A PROXIMITY. A stroke went when the hand came
+    # within 46 mm of the segment's midpoint, so a stroke vanished with the pen
+    # up to 43 mm away - 14 px at 1080p, a canvas erasing itself. The radius is
+    # now 20 mm and the hand sweeps seven passes 26 mm apart instead of three
+    # passes 80 mm apart, so every segment really is passed over: the worst
+    # distance from the pen tip to the piece that goes is 20 mm, and the pieces
+    # are 20 mm long so the vanish travels along the stroke with the hand.
+    WIPE_START, WIPE_END = 5.10, 7.75
+    WIPE_R = 0.020
+    WIPE_PATH = [(-0.132, 0.086), (0.132, 0.086), (0.132, 0.045),
+                 (-0.132, 0.045), (-0.132, 0.004), (0.132, 0.004),
+                 (0.132, -0.038), (-0.132, -0.038), (-0.132, -0.079),
+                 (0.132, -0.079)]
+    _WLEN = [math.dist(WIPE_PATH[i], WIPE_PATH[i + 1])
+             for i in range(len(WIPE_PATH) - 1)]
+    _WTOT = sum(_WLEN) or 1e-9
+    def wipe_path(t):
+        if t <= WIPE_START:
+            return list(WIPE_PATH[0])
+        if t >= WIPE_END:
+            return list(WIPE_PATH[-1])
+        want = (t - WIPE_START) / (WIPE_END - WIPE_START) * _WTOT
+        for i, ln in enumerate(_WLEN):
+            if want <= ln:
+                u = want / ln
+                u = u - math.sin(2.0 * math.pi * u) / (2.0 * math.pi)
+                a, b = WIPE_PATH[i], WIPE_PATH[i + 1]
+                return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+            want -= ln
+        return list(WIPE_PATH[-1])
+    HOLD_END = 4.85      # must stay below WIPE_START: a zero-length ramp is a jump
     REST_C = (-0.120, -0.100)
-    def densify(points, max_len=0.024):
+    def densify(points, max_len=0.020):
         out = []
         for a, b in zip(points, points[1:]):
             n = max(1, int(math.ceil(math.dist(a, b) / max_len)))
@@ -3154,33 +3698,49 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return out
     STROKE_R = 0.010
     SEGMENTS = []
-    for st in STROKES:
-        segs = densify(st["pts"])
-        n = len(segs)
-        for k, (a, b) in enumerate(segs):
-            on = st["t0"] + (st["t1"] - st["t0"]) * (k / max(1, n - 1))
-            nm = f"stk_{st['name']}_{k}"
-            seg = rod(nm,
+    for _nm, _pts in STROKE_GEOM.items():
+        _segs = densify(_pts)
+        _n = len(_segs)
+        for k, (a, b) in enumerate(_segs):
+            _nm2 = f"stk_{_nm}_{k}"
+            seg = rod(_nm2,
                       [CANV_X + a[0], CANV_Y + a[1], CANV_Z + 0.020],
                       [CANV_X + b[0], CANV_Y + b[1], CANV_Z + 0.020],
                       STROKE_R, STROKE, 8)
             seg["scale"] = [1.0, 1.0, 1.0]
             media["children"].append(seg)
-            SEGMENTS.append({"name": nm, "mid": (a[0] + b[0]) * 0.5, "on": on})
-    def seg_scale(t):
+            _mid = ((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5)
+            _wt = None
+            for _i in range(int((WIPE_END - WIPE_START) * 240) + 1):
+                _t = WIPE_START + _i / 240.0
+                if math.dist(wipe_path(_t), _mid) <= WIPE_R:
+                    _wt = _t
+                    break
+            if _wt is None and os.environ.get("MEDIADEBUG"):
+                print(f"  canvas: {_nm2} is never wiped", file=sys.stderr)
+            SEGMENTS.append({"name": _nm2, "mid": _mid, "stroke": _nm, "k": k,
+                             "n": _n, "wipe": _wt})
+    # WHEN A PIECE GOES IS DECIDED BY THE HAND, NOT BY THE CLOCK. The authored
+    # path says where the hand should be; the arm that actually plays it is
+    # eased, and on a sweep it lags the path by up to 200 mm - so a stroke timed
+    # off the path vanished while the visible hand was still a hand's width
+    # away. These times are filled in from the solved hand, below, after the
+    # arm runs: a piece goes the first frame the hand is over it.
+    WIPE_T = [s["wipe"] for s in SEGMENTS]
+    def seg_scale(t, r):
+        R = {nm: (a, b) for (nm, a, b) in MEDIA_ROUNDS[r % len(MEDIA_ROUNDS)]}
         out = []
-        for s in SEGMENTS:
-            up = smoothstep(s["on"] - 0.02, s["on"] + 0.05, t)
-            x = (s["mid"] + 0.144) / 0.288
-            x = max(0.0, min(1.0, x))
-            t_off = WIPE[0] + x * (WIPE[1] - WIPE[0])
-            off = smoothstep(t_off - 0.04, t_off + 0.06, t)
+        for k, s in enumerate(SEGMENTS):
+            tm = R.get(s["stroke"])
+            if tm is None:
+                out.append(0.05)
+                continue
+            on = tm[0] + (tm[1] - tm[0]) * (s["k"] / max(1, s["n"] - 1))
+            up = smoothstep(on - 0.02, on + 0.05, t)
+            wt = WIPE_T[k]
+            off = smoothstep(wt - 0.02, wt + 0.06, t) if wt is not None else 0.0
             out.append(max(0.05, up * (1.0 - off)))
         return out
-    for k, s in enumerate(SEGMENTS):
-        anim.append(track(s["name"], "scale",
-                          (lambda f, t, k=k: [seg_scale(CLK["media"](t))[k]] * 3),
-                          duration, steps=STEPS, interp="LINEAR"))
     def tip_point(points, p):
         """Point at fraction p of a polyline's length."""
         segs = list(zip(points, points[1:]))
@@ -3200,53 +3760,61 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             return 1.0
         u = (t - t0) / (t1 - t0)
         return u - math.sin(2.0 * math.pi * u) / (2.0 * math.pi)
-    def tip_at(t):
-        first = STROKES[0]["pts"][0]
-        if t <= STROKES[0]["t0"]:
-            return list(first)
-        for si, st in enumerate(STROKES):
-            if st["t0"] <= t <= st["t1"]:
-                return tip_point(st["pts"], draw_p(t, st["t0"], st["t1"]))
-            nxt = STROKES[si + 1] if si + 1 < len(STROKES) else None
-            if nxt is not None and st["t1"] < t < nxt["t0"]:
-                u = smoothstep(st["t1"], nxt["t0"], t)
-                a, b = st["pts"][-1], nxt["pts"][0]
+    def tip_at(t, r=0):
+        """The hand's point on the canvas: drawing, waiting, or wiping."""
+        ST = MEDIA_ROUNDS[r % len(MEDIA_ROUNDS)]
+        first = STROKE_GEOM[ST[0][0]][0]
+        if t <= 0.0:
+            return list(REST_C)
+        if t < ST[0][1]:
+            # The hand waits at its rest point between rounds, so the module
+            # wraps with the hand where it started, and comes to the canvas
+            # instead of appearing on it.
+            u = smoothstep(0.0, ST[0][1], t)
+            return [REST_C[0] + (first[0] - REST_C[0]) * u,
+                    REST_C[1] + (first[1] - REST_C[1]) * u]
+        for si, (nm, t0, t1) in enumerate(ST):
+            pts = STROKE_GEOM[nm]
+            if t0 <= t <= t1:
+                return tip_point(pts, draw_p(t, t0, t1))
+            nxt = ST[si + 1] if si + 1 < len(ST) else None
+            if nxt is not None and t1 < t < nxt[1]:
+                u = smoothstep(t1, nxt[1], t)
+                a, b = pts[-1], STROKE_GEOM[nxt[0]][0]
                 return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
-        last = STROKES[-1]["pts"][-1]
+        last = STROKE_GEOM[ST[-1][0]][-1]
         if t < HOLD_END:
-            u = smoothstep(STROKES[-1]["t1"],
-                           min(HOLD_END, STROKES[-1]["t1"] + 0.45), t)
+            u = smoothstep(ST[-1][2], min(HOLD_END, ST[-1][2] + 0.50), t)
             return [last[0] + (REST_C[0] - last[0]) * u,
                     last[1] + (REST_C[1] - last[1]) * u]
-        if t < WIPE[0]:
-            u = smoothstep(HOLD_END, WIPE[0], t)
-            return [REST_C[0] + (-0.144 - REST_C[0]) * u,
-                    REST_C[1] + (-0.020 - REST_C[1]) * u]
-        if t <= WIPE[1]:
-            u = (t - WIPE[0]) / (WIPE[1] - WIPE[0])
-            u = u - math.sin(2.0 * math.pi * u) / (2.0 * math.pi)
-            return [-0.144 + 0.288 * u, -0.020]
-        u = smoothstep(WIPE[1], 7.95, t)
-        return [0.144 + (first[0] - 0.144) * u, -0.020 + (first[1] + 0.020) * u]
+        if t < WIPE_START:
+            u = smoothstep(HOLD_END, WIPE_START, t)
+            return [REST_C[0] + (WIPE_PATH[0][0] - REST_C[0]) * u,
+                    REST_C[1] + (WIPE_PATH[0][1] - REST_C[1]) * u]
+        if t <= WIPE_END:
+            return wipe_path(t)
+        p_end = wipe_path(WIPE_END)
+        u = smoothstep(WIPE_END, 7.96, t)
+        return [p_end[0] + (REST_C[0] - p_end[0]) * u,
+                p_end[1] + (REST_C[1] - p_end[1]) * u]
     media["children"].append(sphere("penTip", 0.010, [CANV_X, CANV_Y, CANV_Z + 0.022],
                                     STROKE_TIP, segments=10, rings=7))
-    def pen_pos(f, t):
-        p = tip_at(t)
-        return [CANV_X + p[0], CANV_Y + p[1], CANV_Z + 0.010]
-    anim.append(track("penTip", "translation",
-                      lambda f, t: pen_pos(f, CLK["media"](t)), duration,
-                      steps=STEPS, interp="LINEAR"))
-    def bar_down(t):
+    # The cut moves round to round too: same blade, a different moment in the
+    # round and a different number of test presses before it.
+    CUT_AT = [5.05, 3.35, 5.60, 4.30]
+    TEST_AT = [[1.70, 3.50], [2.60], [1.90, 3.20], [2.40, 3.60]]
+    def bar_down(t, r=0):
         # The cut is a firm press, not a flick: at 0.16 s the handle covered its
         # 85 mm in five frames and the hand peaked at 0.93 m/s against a
         # neighbourhood of 0.12 - the loudest single-frame hand speed left in
         # the plate, and the one the probe kept reporting. Spread over 0.48 s
         # the blade still comes down decisively and the hand no longer spikes.
-        return kf(t, [(0.00, 0.0), (4.98, 0.0), (5.14, 0.55, "in"),
-                      (5.46, 1.04, "out3"), (5.58, 0.99),
-                      (5.82, 1.00), (6.10, 0.0, "out"), (8.00, 0.0)])
-    def bar_test(t):
-        """0..1: the two shallow presses before the cut.
+        c = CUT_AT[r % len(CUT_AT)]
+        return kf(t, [(0.00, 0.0), (c - 0.07, 0.0), (c + 0.09, 0.55, "in"),
+                      (c + 0.41, 1.04, "out3"), (c + 0.53, 0.99),
+                      (c + 0.77, 1.00), (c + 1.05, 0.0, "out"), (8.00, 0.0)])
+    def bar_test(t, r=0):
+        """0..1: the shallow presses before the cut.
 
         A raised cosine, not a parabola: a parabola that is cut off at its
         window ends at zero with a non-zero slope, so the blade started and
@@ -3254,77 +3822,78 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         0.56 m/s between two frames. A cosine arrives and leaves at rest.
         """
         v = 0.0
-        for tc in (1.70, 3.50):
+        for tc in TEST_AT[r % len(TEST_AT)]:
             d = abs(t - tc)
             if d < 0.34:
                 v = max(v, 0.11 * (1.0 + math.cos(math.pi * d / 0.34)))
         return v
-    def bar_total(t):
+    def bar_total(t, r=0):
         # NOT CLIPPED AT 1.0. The handle's press overshoots to 1.04 and settles
         # back - that overshoot is the follow-through - and clamping it cut the
         # move off at the top, so the hand arrived and stopped dead inside a
         # frame. The clamp only guards against the two gestures summing.
-        return min(1.12, bar_down(t) + bar_test(t))
+        return min(1.12, bar_down(t, r) + bar_test(t, r))
     BAR_TOP, BAR_THROW = 0.252, 0.082
     def bar_pos(f, t):
-        d = bar_total(t)
+        d = bar_total(CLK["media"](t), ROUND["media"](t))
         return [GATE_X, BAR_TOP - BAR_THROW * d, STRIP_Z]
-    anim.append(track("cutBar", "translation",
-                      lambda f, t: bar_pos(f, CLK["media"](t)), duration,
+    anim.append(track("cutBar", "translation", bar_pos, duration,
                       steps=STEPS, interp="LINEAR"))
     def blade_pos(f, t):
-        d = bar_total(t)
+        d = bar_total(CLK["media"](t), ROUND["media"](t))
         return [GATE_X, 0.212 - BAR_THROW * d, STRIP_Z]
-    anim.append(track("cutBlade", "translation",
-                      lambda f, t: blade_pos(f, CLK["media"](t)), duration,
+    anim.append(track("cutBlade", "translation", blade_pos, duration,
                       steps=STEPS, interp="LINEAR"))
     def handle_pos(f, t):
-        d = bar_total(t)
+        d = bar_total(CLK["media"](t), ROUND["media"](t))
         return [GATE_X, 0.299 - BAR_THROW * d, STRIP_Z]
-    anim.append(track("cutHandle", "translation",
-                      lambda f, t: handle_pos(f, CLK["media"](t)), duration,
+    anim.append(track("cutHandle", "translation", handle_pos, duration,
                       steps=STEPS, interp="LINEAR"))
-    def strip_gap(t):
-        return kf(t, [(0.00, 0.0), (5.32, 0.0), (5.72, 0.115, "out"),
-                      (7.10, 0.115), (7.55, 0.0, "settle2"), (8.00, 0.0)])
+    def strip_gap(t, r=0):
+        c = CUT_AT[r % len(CUT_AT)]
+        return kf(t, [(0.00, 0.0), (c + 0.27, 0.0), (c + 0.67, 0.115, "out"),
+                      (c + 1.55, 0.115), (c + 2.00, 0.0, "settle2"),
+                      (8.00, 0.0)])
     def piece_pos(sd):
         def fn(f, t):
-            return [GATE_X + 0.5 * STRIP_HALF * sd + sd * strip_gap(t),
+            return [GATE_X + 0.5 * STRIP_HALF * sd
+                    + sd * strip_gap(CLK["media"](t), ROUND["media"](t)),
                     STRIP_Y, STRIP_Z]
         return fn
     for sd in (-1, 1):
         anim.append(track(f"stripPiece{sd}", "translation",
-                          (lambda f, t, g=piece_pos(sd): g(f, CLK["media"](t))),
-                          duration, steps=STEPS, interp="LINEAR"))
+                          piece_pos(sd), duration, steps=STEPS, interp="LINEAR"))
         for k in range(3):
             def mark_fn(f, t, sd=sd, k=k):
                 return [GATE_X + 0.5 * STRIP_HALF * sd + (k - 1) * 0.047
-                        + sd * strip_gap(t), STRIP_Y, STRIP_Z + 0.008]
+                        + sd * strip_gap(CLK["media"](t), ROUND["media"](t)),
+                        STRIP_Y, STRIP_Z + 0.008]
             anim.append(track(f"stripMark{sd}_{k}", "translation",
-                              (lambda f, t, g=mark_fn: g(f, CLK["media"](t))),
-                              duration, steps=STEPS, interp="LINEAR"))
+                              mark_fn, duration, steps=STEPS, interp="LINEAR"))
     def flash_lum(f, t):
-        d = bar_down(t)
+        d = bar_down(CLK["media"](t), ROUND["media"](t))
         v = 6.5 * smoothstep(0.45, 0.90, d) * (1.0 - smoothstep(0.96, 1.0, d))
         return v * (0.12 if state == "night" else 1.0)
-    anim.append(track_mat("CUTFLASH",
-                          lambda f, t: flash_lum(f, CLK["media"](t)), duration,
+    anim.append(track_mat("CUTFLASH", flash_lum, duration,
                           steps=STEPS, interp="LINEAR"))
-    def media_left(t):
-        p = tip_at(t)
+    def media_left(t, r=0):
+        p = tip_at(t, r)
         return media_world([CANV_X + p[0], CANV_Y + p[1], CANV_Z + 0.040])
-    def media_right(t):
-        d = bar_total(t)
+    def media_right(t, r=0):
+        d = bar_total(t, r)
         return media_world([GATE_X, 0.299 - BAR_THROW * d + 0.011,
                             STRIP_Z + 0.014])
-    def media_grip_l(t):
+    def media_grip_l(t, r=0):
         return 0.90
-    def media_grip_r(t):
+    def media_grip_r(t, r=0):
         return 0.92
-    def media_body(t):
-        draw = smoothstep(1.00, 1.40, t) * (1.0 - smoothstep(5.40, 5.85, t))
-        sweep = smoothstep(6.85, 7.15, t) * (1.0 - smoothstep(7.55, 7.90, t))
-        cut = smoothstep(5.05, 5.30, t) * (1.0 - smoothstep(5.95, 6.30, t))
+    def media_body(t, r=0):
+        draw = smoothstep(1.00, 1.40, t) * (1.0 - smoothstep(4.40, 4.90, t))
+        sweep = smoothstep(WIPE_START - 0.06, WIPE_START + 0.22, t) \
+            * (1.0 - smoothstep(WIPE_END - 0.06, WIPE_END + 0.10, t))
+        c = CUT_AT[r % len(CUT_AT)]
+        cut = smoothstep(c - 0.05, c + 0.20, t) * (1.0 - smoothstep(c + 0.90,
+                                                                   c + 1.25, t))
         lean = draw + sweep
         bob = (0.010 * math.sin(2 * math.pi * t / MOD + 2.6)
                - 0.012 * lean - 0.014 * cut + idle(t, 11.7, 2.6))
@@ -3332,27 +3901,70 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         yaw = (math.radians(-5.0) * lean + math.radians(5.0) * cut)
         roll = 0.012 * math.sin(2 * math.pi * t / MOD + 0.3) + 0.6 * idle(t, 11.7, 2.6)
         return bob, pitch, yaw, roll
-    def media_look(t):
-        cut = smoothstep(4.72, 5.48, t) * (1.0 - smoothstep(5.92, 6.58, t))
+    def media_look(t, r=0):
+        c = CUT_AT[r % len(CUT_AT)]
+        cut = (smoothstep(c - 0.33, c + 0.43, t)
+               * (1.0 - smoothstep(c + 0.87, c + 1.53, t)))
         origin = [bases["media"][0], bases["media"][1] + HEAD_Y, bases["media"][2]]
-        p = tip_at(t)
+        p = tip_at(t, r)
         a = media_world([CANV_X + p[0], CANV_Y + p[1], CANV_Z + 0.02])
         b = media_world([GATE_X, STRIP_Y, STRIP_Z + 0.02])
         if cut <= 0.0:
             return a
         return blend_dir(a, b, cut, origin)
-    BODY["media"], LOOK["media"] = wt("media", media_body), wtl("media", media_look)
+    BODY["media"], LOOK["media"] = wtr("media", media_body), wtr("media", media_look)
+    BODY["media"] = head_follow("media", BODY["media"], LOOK["media"])
     rig_media_r = ArmRig("media", bases["media"], MEDIA_YAW, 1, duration, steps=STEPS)
     rig_media_l = ArmRig("media", bases["media"], MEDIA_YAW, -1, duration, steps=STEPS)
-    def media_wrist_r(t):
-        return math.radians(90.0) + 0.34 * bar_total(t)
-    def media_wrist_l(t):
-        p = tip_at(t)
-        return math.radians(90.0) + 2.4 * (p[0] - p[1])
-    rig_media_r.run(wt("media", media_right), wt("media", media_body),
-                    wt("media", media_grip_r), media_wrist_r)
-    rig_media_l.run(wt("media", media_left), wt("media", media_body),
-                    wt("media", media_grip_l), media_wrist_l)
+    def media_wrist_r(t, r=0):
+        return math.radians(90.0) + 0.34 * bar_total(t, r)
+    def media_wrist_l(t, r=0):
+        p = tip_at(t, r)
+        return math.radians(90.0) + 1.1 * (p[0] - p[1])
+    rig_media_r.run(wtr("media", media_right), wtr("media", media_body),
+                    wtr("media", media_grip_r), media_wrist_r)
+    rig_media_l.run(wtr("media", media_left), wtr("media", media_body),
+                    wtr("media", media_grip_l), media_wrist_l)
+    # THE HAND IS THE PEN AND THE HAND IS THE ERASER. Both are read off the
+    # solved arm here, so what the viewer sees and what the canvas does cannot
+    # disagree: the marker rides the palm, and a piece of a stroke goes on the
+    # first frame the palm is over it.
+    def media_local(p):
+        d = [p[0] - 0.585, p[1] - BENCH_TOP, p[2] - 0.10]
+        return rot_y(d, -MEDIA_YAW)
+    _hand = [media_local(s[1]) for s in rig_media_l.samples]
+    _cm = [CLK["media"](s[0]) for s in rig_media_l.samples]
+    _missed = 0
+    for k, s in enumerate(SEGMENTS):
+        mx, my = CANV_X + s["mid"][0], CANV_Y + s["mid"][1]
+        wt = None
+        for i, (t, _h, _q, _sh) in enumerate(rig_media_l.samples):
+            # the wipe is a window of MODULE time; the samples are the plate's
+            if not (WIPE_START - 0.06 <= _cm[i] <= WIPE_END + 0.40):
+                continue
+            lp = _hand[i]
+            if math.hypot(lp[0] - mx, lp[1] - my) <= WIPE_R:
+                # MODULE time, because that is the clock seg_scale is played on
+                wt = _cm[i]
+                break
+        if wt is None:
+            _missed += 1
+            if os.environ.get("MEDIADEBUG"):
+                print(f"  canvas: {s['name']} is never under the hand",
+                      file=sys.stderr)
+            continue
+        WIPE_T[k] = wt
+    for k, s in enumerate(SEGMENTS):
+        anim.append(track(s["name"], "scale",
+                          (lambda f, t, k=k: [seg_scale(CLK["media"](t),
+                                                        ROUND["media"](t))[k]] * 3),
+                          duration, steps=STEPS, interp="LINEAR"))
+    def pen_pos(f, t):
+        i = max(0, min(STEPS, int(round(t / duration * STEPS))))
+        lp = _hand[i]
+        return [lp[0], lp[1], CANV_Z + 0.010]
+    anim.append(track("penTip", "translation", pen_pos, duration,
+                      steps=STEPS, interp="LINEAR"))
     nodes.append(rig_media_r.node)
     nodes.append(rig_media_l.node)
     anim.extend(rig_media_r.tracks)
@@ -3380,9 +3992,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         net["children"].append(disc(f"netCollar{_i}", 0.024, 0.014,
                                     [_x, 0.092, NET_PORT_Z], SHELL,
                                     axis="y", segments=18))
-        net["children"].append(disc(f"netPort{_i}", 0.018, 0.007,
-                                    [_x, 0.096, NET_PORT_Z], f"NET_PORT{_i}",
-                                    axis="y", segments=18))
+        net["children"].append(disc(f"netPort{_i}", 0.026, 0.009,
+                                    [_x, 0.097, NET_PORT_Z], f"NET_PORT{_i}",
+                                    axis="y", segments=20))
     NET_POST = {}
     for _sd, _nm in ((-1, "L"), (1, "R")):
         NET_POST[_nm] = [0.155 * _sd, 0.060, 0.195]
@@ -3397,45 +4009,110 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         (1, [0.155, 0.118, 0.225], [0.185, 0.070, 0.225], 1, 19.15, 19.90),
         (-1, [-0.155, 0.118, 0.225], [-0.185, 0.070, 0.225], 3, 23.45, 24.20),
     ]
-    # THE BOARD IS WORKED, NOT WATCHED. Before the first plug is pulled the
-    # integrations worker has a service round: it lifts a hand, crosses to a
-    # socket, presses it twice and comes back. Without it the station stood
-    # still for the first sixteen seconds of the plate - the longest freeze in
-    # the row - while the film played its opening over it.
+    # THE BOARD IS WORKED, NOT WATCHED - AND NOT METRONOMICALLY. The station
+    # used to press a socket thirteen times at a fixed 1.8 s interval with the
+    # same two presses in the same 1.75 s every time, and it went on pressing
+    # sockets that had nothing left to give after the fourth cord was seated at
+    # 24.20 s. A round is now one of four gestures - a single press, a double
+    # press, a held press, a slide across two sockets - on a socket of its own,
+    # at its own interval; and once every cord is home the worker checks the
+    # connections it has made and then rests.
     NET_SERVICE = [
-        (1, 1, 1.50), (-1, 2, 3.30), (1, 3, 5.10), (-1, 0, 6.90),
-        (1, 0, 8.70), (-1, 3, 10.50), (1, 2, 12.30), (-1, 1, 14.10),
-        (1, 1, 20.95), (-1, 0, 25.00), (1, 1, 26.90), (-1, 2, 28.80),
-        (1, 3, 30.70),
+        (1, 1, 1.35, "tap"), (-1, 2, 3.05, "double"), (1, 3, 5.25, "hold"),
+        (-1, 0, 7.55, "tap"), (1, 0, 9.60, "slide"), (-1, 3, 12.10, "double"),
+        (1, 2, 14.35, "hold"),
     ]
-    NET_SRV_LEN = 1.75
-    def net_service(u, port, side):
-        """Local hand point during one service press, u in seconds from its start."""
-        px = NET_PORT_X[port]
+    NET_CHECK = [(1, 0, 25.35, "double"), (-1, 3, 27.35, "tap")]
+    # Gesture shape: (length, [(time, port offset, what)]). A press is a hand
+    # that arrives over the socket, goes down onto it and comes back up.
+    NET_GESTURE = {
+        "tap": (1.45, [(0.20, 0, "approach"), (0.44, 0, "over"),
+                       (0.62, 0, "press"), (0.80, 0, "lift"),
+                       (1.08, 0, "back"), (1.45, 0, "rest")]),
+        "double": (1.75, [(0.18, 0, "approach"), (0.40, 0, "over"),
+                          (0.58, 0, "press"), (0.72, 0, "lift"),
+                          (0.80, 0, "over"), (0.96, 0, "press"),
+                          (1.10, 0, "over"), (1.30, 0, "back"),
+                          (1.62, 0, "rest"), (1.75, 0, "rest")]),
+        "hold": (1.95, [(0.20, 0, "approach"), (0.44, 0, "over"),
+                        (0.66, 0, "press"), (1.16, 0, "press"),
+                        (1.32, 0, "lift"), (1.60, 0, "back"),
+                        (1.95, 0, "rest")]),
+        "slide": (2.35, [(0.18, 0, "approach"), (0.40, 0, "over"),
+                         (0.60, 0, "press"), (0.76, 0, "lift"),
+                         (1.02, 1, "over"), (1.24, 1, "press"),
+                         (1.40, 1, "lift"), (1.70, 0, "back"),
+                         (2.35, 0, "rest")]),
+    }
+    def net_ports_of(port, kind):
+        """The sockets a gesture touches, in order."""
+        return [max(0, min(len(NET_PORT_X) - 1, port + off))
+                for (_u, off, _w) in NET_GESTURE[kind][1]]
+    def net_press_events(gest):
+        """(plate time, socket) for every press in a gesture - the sockets'
+        lamps and the head's look both read this, so they cannot disagree with
+        the hand."""
+        _sd, port, t0, kind = gest
+        _L, keys = NET_GESTURE[kind]
+        out = []
+        for (u, off, what) in keys:
+            if what == "press":
+                out.append((t0 + u, max(0, min(len(NET_PORT_X) - 1, port + off))))
+        return out
+    def net_service(u, port, side, kind):
+        """Local hand point during one service gesture, u in seconds from its start."""
+        L, keys = NET_GESTURE[kind]
         rest = REST_NET[side]
-        over = [px, NET_PLUG_Y + NET_PALM_UP + 0.034, NET_PORT_Z]
-        press = [px, NET_PLUG_Y + NET_PALM_UP - 0.009, NET_PORT_Z]
-        lift = [px, NET_PLUG_Y + NET_PALM_UP + 0.017, NET_PORT_Z]
-        keys = [(0.00, rest),
-                (0.18, [rest[0] + (px - rest[0]) * 0.10, rest[1] + 0.013,
-                        rest[2] + 0.002]),
-                (0.40, over), (0.58, press), (0.72, lift),
-                (0.90, press), (1.04, over),
-                (1.24, [rest[0] + (px - rest[0]) * 0.30, rest[1] + 0.028,
-                        rest[2] + 0.003]),
-                (1.54, [rest[0], rest[1] + 0.004, rest[2]]),
-                (NET_SRV_LEN, rest)]
-        return kf_c1(max(0.0, min(NET_SRV_LEN, u)), keys, loop=False)
-    def _srv_env(d):
-        """0 -> 1 -> 0 across one service gesture, with no corner at either end.
-
-        The old shape was sin(pi*d/L)**0.55, whose slope at d=0 is infinite: the
-        body's lean and the head's look both started on a discontinuity.
-        """
-        if d <= 0.0 or d >= NET_SRV_LEN:
+        out = []
+        for (ut, off, what) in keys:
+            pi = max(0, min(len(NET_PORT_X) - 1, port + off))
+            px = NET_PORT_X[pi]
+            if what == "rest":
+                p = rest
+            elif what == "approach":
+                p = [rest[0] + (px - rest[0]) * 0.12, rest[1] + 0.013,
+                     rest[2] + 0.002]
+            elif what == "over":
+                p = [px, NET_PLUG_Y + NET_PALM_UP + 0.034, NET_PORT_Z]
+            elif what == "press":
+                p = [px, NET_PLUG_Y + NET_PALM_UP - 0.009, NET_PORT_Z]
+            elif what == "lift":
+                p = [px, NET_PLUG_Y + NET_PALM_UP + 0.017, NET_PORT_Z]
+            else:   # back
+                p = [rest[0] + (px - rest[0]) * 0.30, rest[1] + 0.028,
+                     rest[2] + 0.003]
+            out.append((ut, p))
+        return kf_c1(max(0.0, min(L, u)), out, loop=False)
+    def net_check(u, ci, side, kind):
+        """Local hand point while the worker presses a seated plug home."""
+        L, keys = NET_GESTURE[kind]
+        _sd, _anch, _park, _pi, _take, seat = NET_CORDS[ci]
+        plug = cord_plug(ci, seat)
+        rest = REST_NET[side]
+        out = []
+        for (ut, _off, what) in keys:
+            if what == "rest":
+                p = rest
+            elif what == "approach":
+                p = [rest[0] + (plug[0] - rest[0]) * 0.12, rest[1] + 0.014,
+                     rest[2] + 0.002]
+            elif what == "over":
+                p = [plug[0], plug[1] + NET_PALM_UP + 0.040, plug[2]]
+            elif what == "press":
+                p = [plug[0], plug[1] + NET_PALM_UP + 0.001, plug[2]]
+            elif what == "lift":
+                p = [plug[0], plug[1] + NET_PALM_UP + 0.022, plug[2]]
+            else:
+                p = [rest[0] + (plug[0] - rest[0]) * 0.30, rest[1] + 0.026,
+                     rest[2] + 0.003]
+            out.append((ut, p))
+        return kf_c1(max(0.0, min(L, u)), out, loop=False)
+    def _srv_env(d, L):
+        """0 -> 1 -> 0 across one service gesture, with no corner at either end."""
+        if d <= 0.0 or d >= L:
             return 0.0
         return (smoothstep(0.0, 0.32, d)
-                * (1.0 - smoothstep(NET_SRV_LEN - 0.32, NET_SRV_LEN, d)))
+                * (1.0 - smoothstep(L - 0.32, L, d)))
     def net_service_env(t):
         """How far into a service press the worker is, and which way it leans.
 
@@ -3446,8 +4123,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         moved the head and both shoulders 16 mm.
         """
         w_sum, s_sum = 0.0, 0.0
-        for (sd, _port, t0) in NET_SERVICE:
-            w = _srv_env(t - t0)
+        for (sd, _port, t0, kind) in NET_SERVICE + NET_CHECK:
+            w = _srv_env(t - t0, NET_GESTURE[kind][0])
             if w > 0.0:
                 w_sum += w
                 s_sum += w * sd
@@ -3535,17 +4212,23 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def net_port_lum(i):
         """A socket comes on when its plug is seated, and stays on: the panel
         records what the bot has connected, the way the stars do. A service
-        press flashes it twice, so the gesture has a result on screen."""
+        press flashes it, so the gesture has a result on screen.
+
+        The lamp is also the station's readable result in the film: at 1080p the
+        panel is about 110 px wide, so a socket is a 20 px disc, and it goes
+        from a dark rim to a bright teal lamp and stays lit. That is the trace
+        the viewer can actually see, in both cuts and in the night window.
+        """
         _t0 = [c[5] for c in NET_CORDS if c[3] == i][0]
-        _press = [(t0, sd) for (sd, port, t0) in NET_SERVICE if port == i]
+        _press = [pt for g in NET_SERVICE + NET_CHECK
+                  for pt in net_press_events(g) if pt[1] == i]
         def fn(f, t):
-            v = 0.07 + 0.85 * smoothstep(_t0 - 0.04, _t0 + 0.16, t)
-            for (t0, _sd) in _press:
-                for u in (0.58, 0.90):
-                    d = t - (t0 + u)
-                    if -0.03 < d < 0.55:
-                        v += 0.55 * math.exp(-max(0.0, d) / 0.22) * smoothstep(
-                            -0.03, 0.03, d)
+            v = 0.10 + 2.10 * smoothstep(_t0 - 0.04, _t0 + 0.16, t)
+            for (tp, _pi) in _press:
+                d = t - tp
+                if -0.03 < d < 0.55:
+                    v += 0.80 * math.exp(-max(0.0, d) / 0.22) * smoothstep(
+                        -0.03, 0.03, d)
             return v
         return fn
     NET_SEAT = [c[5] for c in NET_CORDS]
@@ -3616,12 +4299,18 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         keys = [(0.0, rest)]
         def up(p):
             return [p[0], p[1] + NET_PALM_UP, p[2]]
-        for (sd, port, t0) in NET_SERVICE:
+        for (sd, port, t0, kind) in NET_SERVICE:
             if sd != side:
                 continue
-            for u in (0.00, 0.18, 0.40, 0.58, 0.72, 0.90, 1.04, 1.24,
-                      1.54, NET_SRV_LEN):
-                keys.append((t0 + u, net_world(net_service(u, port, side))))
+            _L, _keys = NET_GESTURE[kind]
+            for (u, _off, _what) in _keys:
+                keys.append((t0 + u, net_world(net_service(u, port, side, kind))))
+        for (sd, ci, t0, kind) in NET_CHECK:
+            if sd != side:
+                continue
+            _L, _keys = NET_GESTURE[kind]
+            for (u, _off, _what) in _keys:
+                keys.append((t0 + u, net_world(net_check(u, ci, side, kind))))
         for ci, (sd, _anch, _park, _pi, take, seat) in enumerate(NET_CORDS):
             if sd != side:
                 continue
@@ -3655,14 +4344,20 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         # blended as points, not picked between: returning the first match made
         # the look jump from one socket to the other inside a frame.
         acc, w_sum = [0.0, 0.0, 0.0], 0.0
-        for (sd, port, t0) in NET_SERVICE:
+        for g in NET_SERVICE + NET_CHECK:
+            _sd, port, t0, kind = g
+            L = NET_GESTURE[kind][0]
             d = t - t0
-            if -0.22 < d < NET_SRV_LEN + 0.30:
+            if -0.22 < d < L + 0.30:
                 w = (smoothstep(-0.22, 0.16, d)
-                     * (1.0 - smoothstep(NET_SRV_LEN - 0.30, NET_SRV_LEN + 0.30,
-                                         d)))
+                     * (1.0 - smoothstep(L - 0.30, L + 0.30, d)))
                 if w > 0.0:
-                    p = net_world([NET_PORT_X[port], NET_PLUG_Y + 0.030,
+                    if kind == "slide":
+                        _ev = net_press_events(g)
+                        _pi = _ev[-1][1] if d > 0.95 else _ev[0][1]
+                    else:
+                        _pi = port
+                    p = net_world([NET_PORT_X[_pi], NET_PLUG_Y + 0.030,
                                    NET_PORT_Z])
                     for k in range(3):
                         acc[k] += p[k] * w
@@ -3679,6 +4374,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                 return p
         return base
     BODY["net"], LOOK["net"] = net_body, net_target_hand
+    BODY["net"] = head_follow("net", BODY["net"], LOOK["net"])
     rig_net = {}
     for side in (-1, 1):
         keys = net_hand_path(side)
@@ -3691,6 +4387,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                     continue
                 if take - 0.10 <= t <= seat + 0.22:
                     g = 0.90
+            for (sd, _p, t0, kind) in NET_SERVICE + NET_CHECK:
+                if sd == side and t0 + 0.34 <= t <= t0 + NET_GESTURE[kind][0] - 0.30:
+                    g = max(g, 0.55)
             return g
         rig = ArmRig("net", bases["net"], NET_YAW, side, duration, steps=STEPS)
         rig.run(tgt_fn, net_body, grip_fn)
@@ -3717,13 +4416,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     place("net", net_start)
     STAR_MATS = []
     for i, tp in enumerate(STARS):
-        m = emissive([1.0, 0.90, 0.72], 0.9, base=[0.02, 0.02, 0.02],
+        m = emissive([1.0, 0.84, 0.58], 2.4, base=[0.05, 0.04, 0.02],
                      roughness=0.25)
         STAR_MATS.append(m)
         dist = math.dist([LAY["camera"]["pos"][0], LAY["camera"]["pos"][1],
                           LAY["camera"]["pos"][2]], tp)
-        nodes.append(sphere(f"star{i}", round(0.00108 * dist, 5),
-                            tp, f"STAR{i}", 12, 8))
+        # 1.7 mm of radius per metre of distance: 19 px at the far wall, where
+        # 1.08 mm read as 12 px and vanished among the dust.
+        nodes.append(sphere(f"star{i}", round(0.00170 * dist, 5),
+                            tp, f"STAR{i}", 14, 10))
     MB_TUBE = MARK_TUBE_R
     MB_XH = 0.235
     MB_ASC = 0.330
@@ -5582,6 +6283,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             "S6_SEAL_P": S6_SEAL_P,
             "ASSIST_TIP": ASSIST_TIP,
             "NET_CABLE": NET_CABLE, "NET_SEAM": NET_SEAM}
+    for _nm, _m in CODE_CELL_MAT.items():
+        mats[_nm] = _m
     for i in range(4):
         mats[f"NET_PORT{i}"] = NET_PORT[i]
     for i in range(3):

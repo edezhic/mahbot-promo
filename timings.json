@@ -46,12 +46,12 @@
     },
     "files": {
       "landscape": {
-        "day": "bots-v84.mp4",
-        "night": "bots-v84n.mp4"
+        "day": "bots-v86.mp4",
+        "night": "bots-v86n.mp4"
       },
       "portrait": {
-        "day": "bots-v84-vertical.mp4",
-        "night": "bots-v84n-vertical.mp4"
+        "day": "bots-v86-vertical.mp4",
+        "night": "bots-v86n-vertical.mp4"
       }
     }
   },
@@ -167,6 +167,13 @@
     }
   ],
   "overlap": {
-    "known": []
+    "known": [
+      {
+        "object": "head_docsTip",
+        "overlay": "#tag1",
+        "frame": 13,
+        "why": "the s1 tagline's block is the full width of the frame (0-1920 x 664-739) while its ink is centred at about x 810-1110; the documents worker's antenna bead is at x 278-299, 530 px from any glyph, and only the block's rectangle reaches it"
+      }
+    ]
   }
 }
