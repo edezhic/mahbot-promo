@@ -57,11 +57,14 @@ the hero - stands in front of them, facing the lens. Each station must read as
              lines, a chart), a page of copy only, a chart first, or three lines
              and one long bar - a different drawing every round. The wipe is a
              CONTACT: the hand sweeps the canvas in five passes and a stroke
-             goes on the first frame the HAND is over it - the times are read
-             off the solved arm, not off the authored path, because the eased
-             arm lags the path by up to 200 mm on a sweep (a stroke used to
-             vanish 34-104 mm from the fingertip; it is now 7 mm median, 15 mm
-             worst, and the pen marker rides the palm). On its RIGHT, a film
+             goes on the first frame the PALM OF ITS OWN ROUND is within 25 mm of
+             it - the times are read off the solved arm of that round, not off
+             the authored path and not off another round's hand, because the
+             eased arm lags the path by up to 200 mm on a sweep and each round
+             reaches the canvas on a different path (one table for all four
+             rounds put the third round's strokes up to 154 mm from the palm;
+             the worst erasure in a round is 18/13/19/12 mm now, hand surface to
+             stroke surface, and the pen marker rides the palm). On its RIGHT, a film
              gate with a cutter over it, worked by the right hand, which rides
              the handle, tests the blade and brings it down: the strip parts, the
              far piece slides away, then the blade lifts and the pieces are
@@ -116,6 +119,20 @@ learned:
     mean of the sides: an argmax flipped the sign inside one frame. The hero's
     head runs through the same follower as the stations', off a table, so
     bead_pt() and the emitted track agree frame for frame.
+  - THE BODY FOLLOWS THE HEAD, and it follows all of it. A station's trunk takes
+    a share (0.42) of the head's relative turn, two frames behind it, and its
+    arms are then solved against the turned trunk, so the shoulder socket turns
+    with the body instead of hanging off it by up to 55 mm. What it must not do
+    is follow only part of the head's motion: the glance at the core used to be
+    composed onto the look AFTER the follow, so the trunk never saw it and the
+    head did the whole 24-45 deg alone; and where an authored body turn ran the
+    other way the trunk counter-swung - the documents station took 0.25 of the
+    head's angle, in the wrong direction for the first third of a second. The
+    glance is composed before the follow now, the follow measures against the
+    trunk's own yaw, and its lag is two frames: measured on the emitted scene,
+    every station's body turns the same way as its head on 97-100 % of the
+    frames where the head turns faster than 2 deg/frame, by 0.34-0.54 of the
+    angle, and no body turns faster than 2.7 deg/frame doing it.
   - a BODY is sampled at 30 fps and is periodic in MOD. Both were wrong: at
     15 Hz a turn that took two frames became a two-frame linear ramp with a
     corner at each end (a 16 mm step of the integrations worker's head and both
@@ -1251,9 +1268,14 @@ HEAD_FOLLOW_K = 0.42
 # A HEAD TURNS, A BODY TURNS WITH IT. Before this the four station heads turned
 # on a fixed neck: a head swung up to 7 deg a frame while its body turned 0.5,
 # which is a head on a pedestal. The body now takes a share of the head's turn,
-# lagged behind it, so the shoulders follow through (see head_follow).
+# lagged behind it, so the shoulders follow through (see head_follow). The lag
+# is two frames: at 0.20 s the body was still finishing the previous move while
+# the head had already started the next one, so through a glance the trunk
+# turned against the head for a third of a second - a counter-swing, which is
+# worse than no follow at all.
 BODY_FOLLOW_SHARE = 0.42
-BODY_FOLLOW_LAG = 0.20
+BODY_FOLLOW_LAG = 0.07
+BODY_FOLLOW_FADE = 0.30
 def upper_arm_vec(side):
     return [UPPER_ARM[0] * side, UPPER_ARM[1], UPPER_ARM[2]]
 def forearm_vec(side):
@@ -2150,6 +2172,13 @@ class ArmRig:
         for _pass in range(8):
             kr, kp, kw, ke = [], [], [], []
             ja, jb, smp = [], [], []
+            # The aim continuity starts fresh at the first frame of every pass.
+            # It used to carry the LAST frame's aim into frame 0 through the
+            # swing clamp, so the plate's first frame was pulled toward the aim
+            # of its final one - a coupling across the whole plate that showed
+            # up as a 31 mm step of the documents worker's hand between frame 0
+            # and frame 1 the moment the trunk began to follow its head.
+            prev_aim, prev_elbow = None, None
             for t, sh, tgt in frames:
                 # NEVER AT FULL STRETCH. Near the end of a two-bone arm's
                 # reach the elbow angle is hypersensitive: a millimetre of hand
@@ -2496,17 +2525,31 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             tgt = look_fn(max(0.0, t - 3.0 * duration / float(n)))
             d = [tgt[k] - hp[k] for k in range(3)]
             yaw = math.atan2(d[0], d[2])
-            r = (yaw - math.radians(yaws[kind]) + math.pi) % (2 * math.pi) - math.pi
+            # Relative to the TRUNK's own yaw, not the station's base yaw: the
+            # authored body turn is part of the body, so a trunk that leans one
+            # way while the head looks the other way is a bigger relative turn
+            # and the follow has to take it back. Measured against the base yaw
+            # instead, the documents station's authored -4 deg page-turn pulse
+            # ran against the glance and the net share of the head's turn fell
+            # to 0.25 - a counter-swing, which is what this is here to prevent.
+            r = (yaw - math.radians(yaws[kind]) - yaw_extra + math.pi) \
+                % (2 * math.pi) - math.pi
             rel.append(max(-0.85, min(0.85, r)))
-        follow = follow_rate(unwrap_series(rel), 0.040, 0.010, 0.16)
+        follow = follow_rate(unwrap_series(rel), HEAD_VMAX_YAW, HEAD_AMAX_YAW,
+                             HEAD_FOLLOW_K)
         lag = max(1, int(round(BODY_FOLLOW_LAG * n / duration)))
         # The lag is a delay, and a delay that is spliced in with zeros is a
         # step at the splice: the body yawed 16 deg in one frame at 0.2 s. The
-        # delayed series is faded in over the lag instead.
+        # delayed series is faded in at the start of the plate instead, over a
+        # fixed time rather than over the lag - the lag is two frames now, and
+        # a two-frame fade put 7.6 deg/frame into the plate's first tenth of a
+        # second. Nothing is spliced after that, so the fade is the only thing
+        # between a settled body and a jump.
+        fade = max(lag, int(round(BODY_FOLLOW_FADE * n / duration)))
         tab = []
         for i in range(len(follow)):
             j = max(0, i - lag)
-            w = min(1.0, i / float(lag))
+            w = min(1.0, i / float(fade))
             w = w * w * (3.0 - 2.0 * w)
             tab.append(BODY_FOLLOW_SHARE * follow[j] * w)
         def fn(t):
@@ -2630,6 +2673,64 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                               brow_tilt=BROW_TILT.get(kind, 0.0)))
         place(kind, m)
     BODY, LOOK = {}, {}
+    # (kind, station, launch, land, release, gone)
+    #
+    # TWO OBJECTS, ONE PALM. The code window and the research sheet are both
+    # delivered to the hero's left hand, and their windows used to overlap: the
+    # code was released at 18.55 and the sheet landed at 18.66, so for seven
+    # frames the two panels shared the same volume (59 mm deep in the portrait
+    # cut, where the camera sits close enough for the pass-through to read as
+    # one object). No spatial re-route can fix that - both are at the palm
+    # inside 0.11 s, and a panel cannot travel far enough in that time without
+    # a snap. So the two windows are pulled apart instead: the code is released
+    # 0.20 s earlier (its catch moves with it, so it is still held 0.40 s) and
+    # the sheet lands 0.20 s later, which leaves 0.51 s between the release and
+    # the catch. The film's card pulse follows t_rel in the template; the
+    # receipts, the order of the three jobs and every other time are untouched.
+    #
+    # It is declared here, above the stations, because the moment a card leaves
+    # its station is also the moment that station looks up at it: the glance is
+    # composed onto the look BEFORE the body follows the look (see with_glance
+    # and head_follow), and that happens station by station.
+    S4_PLAN = (
+        ("check",     "docs",   15.70,  16.88, 17.50,   18.15),
+        ("code",      "code",   16.95,  17.95, 18.35,   19.20),
+        ("research",  "media",  17.87,  18.86, 19.35,   19.95),
+    )
+    S4_SEND = {st: launch - 0.02 for (k, st, launch, land, rel, gone) in S4_PLAN}
+    # THE GLANCE AT THE CORE, and the body under it. A station looks up at the
+    # violet core once early in the plate and again when it hands its object to
+    # the hero. This used to be composed onto the look AFTER head_follow had
+    # already turned the body, so the trunk stood still - or, where the authored
+    # body turn ran the other way, swung against the head - and the head did all
+    # 24-45 deg on its own, on a fixed body. It is composed before the follow
+    # now, so the trunk takes its share of the glance in the same direction and
+    # the head turns the remainder, which is what the other stations' bodies do
+    # for an ordinary look.
+    GLANCE = {"docs": ((4.10, 0.55, 0.20, 0.70), (S4_SEND["docs"], 0.55, 0.30, 1.00)),
+              "code": ((9.30, 0.55, 0.20, 0.70), (S4_SEND["code"], 0.55, 0.30, 1.00)),
+              "media": ((13.70, 0.55, 0.20, 0.70),
+                        (S4_SEND["media"], 0.55, 0.30, 1.00))}
+    GLANCE_AMOUNT = 0.72
+    CORE_LOOK = [LAY["assist"]["pos"][0], BENCH_TOP + 0.66, LAY["assist"]["pos"][2]]
+    def with_glance(kind, fn):
+        if kind not in GLANCE:
+            return fn
+        times = GLANCE[kind]
+        origin = [bases[kind][0], bases[kind][1] + HEAD_Y, bases[kind][2]]
+        def g(t):
+            p = fn(t)
+            w = 0.0
+            for t0, rise, hold, fall in times:
+                t1 = t0 + rise + hold
+                t2 = t1 + fall
+                w = max(w, smoothstep(t0, t0 + rise, t)
+                        * (1.0 - smoothstep(t1, t2, t)))
+            if w <= 0.0:
+                return p
+            return blend_dir(p, CORE_LOOK, w * GLANCE_AMOUNT, origin)
+        return g
+
     def emit_body(kind, fn):
         kr, kt = [], []
         # Sampled at the frame rate. At 15 Hz a body turn that took two frames
@@ -2912,7 +3013,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         round 1, and only between the frames where the right hand closes on its
         corner and where it lets go.
         """
-        r = r % len(DOCS_ROUNDS)
+        # NOT a modulo. The plate runs one pass further than the film needs
+        # (round 4 starts at 39.03 s), and wrapping the index put the loose
+        # sheet back in the rack in a single frame - 21.6 mm of teleport with no
+        # hand near it, the one thing this station is supposed to have none of.
+        # A round may reuse the last variant; it may not undo what it did.
+        r = min(r, len(DOCS_ROUNDS) - 1)
         if r == 0:
             return IN_POS, IN_EUL
         if r != 1:
@@ -3152,6 +3258,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         """The head watches the hand that is working, not a fixed point."""
         return docs_right(t, r)
     BODY["docs"], LOOK["docs"] = wtr("docs", docs_body), wtr("docs", docs_look)
+    LOOK["docs"] = with_glance("docs", LOOK["docs"])
     BODY["docs"] = head_follow("docs", BODY["docs"], LOOK["docs"])
     # THE HAND-OVER IS GONE WITH THE SHEET. This station used to reach across
     # to the hero's palm at 26.7 s, take the top sheet off the pile and lift it
@@ -3168,9 +3275,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def docs_wrist(t, r=0):
         c, e = docs_pose(t, r)
         return math.radians(90.0) + 0.92 * (e[1] - math.radians(DOCS_YAW))
-    rig_docs_r.run(wtr("docs", docs_right), wtr("docs", docs_body),
+    # The arms are solved against the FOLLOWED body, not the authored one: the
+    # trunk turns under the head, so the shoulder socket turns with it, and an
+    # arm solved against the unturned trunk hangs off its own shoulder by up to
+    # 0.175 m x sin(turn) - 55 mm at the documents station's glance.
+    rig_docs_r.run(wtr("docs", docs_right), BODY["docs"],
                    wtr("docs", docs_grip_r), docs_wrist)
-    rig_docs_l.run(wtr("docs", docs_left), wtr("docs", docs_body),
+    rig_docs_l.run(wtr("docs", docs_left), BODY["docs"],
                    wtr("docs", docs_grip_l), docs_wrist)
     if os.environ.get("DOCSDEBUG"):
         _pile = [PLACED["docs"][i] + rot_y([PILE_X, PILE_TOP + 0.009, PILE_Z],
@@ -3533,6 +3644,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                            bases["code"][2]])
         return p
     BODY["code"], LOOK["code"] = wtr("code", code_body), wtr("code", code_look)
+    LOOK["code"] = with_glance("code", LOOK["code"])
     BODY["code"] = head_follow("code", BODY["code"], LOOK["code"])
     rig_code_r = ArmRig("code", bases["code"], CODE_YAW, 1, duration, steps=STEPS)
     rig_code_l = ArmRig("code", bases["code"], CODE_YAW, -1, duration, steps=STEPS)
@@ -3545,9 +3657,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def code_wrist(t, r=0):
         # the palm rolls a few degrees into each key press and out of it
         return math.radians(90.0) + 0.16 * press(t, r) - 0.05
-    rig_code_r.run(wtr("code", code_right), wtr("code", code_body),
+    rig_code_r.run(wtr("code", code_right), BODY["code"],
                    wtr("code", code_grip_r), code_wrist)
-    rig_code_l.run(wtr("code", code_left), wtr("code", code_body),
+    rig_code_l.run(wtr("code", code_left), BODY["code"],
                    wtr("code", code_grip_l))
     nodes.append(rig_code_r.node)
     nodes.append(rig_code_l.node)
@@ -3658,12 +3770,14 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # THE WIPE IS A CONTACT, NOT A PROXIMITY. A stroke went when the hand came
     # within 46 mm of the segment's midpoint, so a stroke vanished with the pen
     # up to 43 mm away - 14 px at 1080p, a canvas erasing itself. The radius is
-    # now 20 mm and the hand sweeps seven passes 26 mm apart instead of three
-    # passes 80 mm apart, so every segment really is passed over: the worst
-    # distance from the pen tip to the piece that goes is 20 mm, and the pieces
-    # are 20 mm long so the vanish travels along the stroke with the hand.
+    # now 25 mm, measured from the palm's SURFACE (its own 62 x 34 x 24 mm box,
+    # turned with the wrist) to the piece that goes, and the hand sweeps five
+    # passes 40 mm apart, so 25 mm of surface gap means the hand is over the
+    # piece - a couple of pixels at 1080p, where the hand is twenty-odd pixels
+    # wide. The pieces are 20 mm long, so the vanish travels along the stroke
+    # with the hand.
     WIPE_START, WIPE_END = 5.10, 7.75
-    WIPE_R = 0.020
+    WIPE_R = 0.025
     WIPE_PATH = [(-0.132, 0.086), (0.132, 0.086), (0.132, 0.045),
                  (-0.132, 0.045), (-0.132, 0.004), (0.132, 0.004),
                  (0.132, -0.038), (-0.132, -0.038), (-0.132, -0.079),
@@ -3710,25 +3824,23 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             seg["scale"] = [1.0, 1.0, 1.0]
             media["children"].append(seg)
             _mid = ((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5)
-            _wt = None
-            for _i in range(int((WIPE_END - WIPE_START) * 240) + 1):
-                _t = WIPE_START + _i / 240.0
-                if math.dist(wipe_path(_t), _mid) <= WIPE_R:
-                    _wt = _t
-                    break
-            if _wt is None and os.environ.get("MEDIADEBUG"):
-                print(f"  canvas: {_nm2} is never wiped", file=sys.stderr)
             SEGMENTS.append({"name": _nm2, "mid": _mid, "stroke": _nm, "k": k,
-                             "n": _n, "wipe": _wt})
-    # WHEN A PIECE GOES IS DECIDED BY THE HAND, NOT BY THE CLOCK. The authored
-    # path says where the hand should be; the arm that actually plays it is
-    # eased, and on a sweep it lags the path by up to 200 mm - so a stroke timed
-    # off the path vanished while the visible hand was still a hand's width
-    # away. These times are filled in from the solved hand, below, after the
-    # arm runs: a piece goes the first frame the hand is over it.
-    WIPE_T = [s["wipe"] for s in SEGMENTS]
+                             "n": _n})
+    # WHEN A PIECE GOES IS DECIDED BY THE HAND OF THAT ROUND, NOT BY THE CLOCK.
+    # The authored path says where the hand should be; the arm that actually
+    # plays it is eased, and on a sweep it lags the path by up to 200 mm. A
+    # single table of erase times read off one round's solved hand was wrong in
+    # every other round: the rounds draw different things, so the hand arrives
+    # at the canvas from a different place and the whole sweep sits somewhere
+    # else. In the third round - the night window of the film - strokes went
+    # with the palm up to 154 mm away, which is the "work with no contact" this
+    # station is supposed to have none of. The erase moment is now read off the
+    # solved arm PER ROUND, below, after the arm runs.
+    WIPE_T = {}
+    WIPE_MISS = []
     def seg_scale(t, r):
         R = {nm: (a, b) for (nm, a, b) in MEDIA_ROUNDS[r % len(MEDIA_ROUNDS)]}
+        erase = WIPE_T.get(r, {})
         out = []
         for k, s in enumerate(SEGMENTS):
             tm = R.get(s["stroke"])
@@ -3737,8 +3849,14 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                 continue
             on = tm[0] + (tm[1] - tm[0]) * (s["k"] / max(1, s["n"] - 1))
             up = smoothstep(on - 0.02, on + 0.05, t)
-            wt = WIPE_T[k]
-            off = smoothstep(wt - 0.02, wt + 0.06, t) if wt is not None else 0.0
+            wt = erase.get(k)
+            # The fade is centred on the contact, not started by it: a stroke
+            # that begins to go when the palm is over it and is gone 40 ms later
+            # (1.2 frames) is a vanish under the hand. A fade that *starts* at
+            # the contact frame is still half visible two frames on, when the
+            # hand has swept 20-40 mm past it - which is how a contact reads as
+            # a proximity again.
+            off = smoothstep(wt - 0.02, wt + 0.02, t) if wt is not None else 0.0
             out.append(max(0.05, up * (1.0 - off)))
         return out
     def tip_point(points, p):
@@ -3913,6 +4031,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
             return a
         return blend_dir(a, b, cut, origin)
     BODY["media"], LOOK["media"] = wtr("media", media_body), wtr("media", media_look)
+    LOOK["media"] = with_glance("media", LOOK["media"])
     BODY["media"] = head_follow("media", BODY["media"], LOOK["media"])
     rig_media_r = ArmRig("media", bases["media"], MEDIA_YAW, 1, duration, steps=STEPS)
     rig_media_l = ArmRig("media", bases["media"], MEDIA_YAW, -1, duration, steps=STEPS)
@@ -3921,39 +4040,83 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     def media_wrist_l(t, r=0):
         p = tip_at(t, r)
         return math.radians(90.0) + 1.1 * (p[0] - p[1])
-    rig_media_r.run(wtr("media", media_right), wtr("media", media_body),
+    rig_media_r.run(wtr("media", media_right), BODY["media"],
                     wtr("media", media_grip_r), media_wrist_r)
-    rig_media_l.run(wtr("media", media_left), wtr("media", media_body),
+    rig_media_l.run(wtr("media", media_left), BODY["media"],
                     wtr("media", media_grip_l), media_wrist_l)
     # THE HAND IS THE PEN AND THE HAND IS THE ERASER. Both are read off the
     # solved arm here, so what the viewer sees and what the canvas does cannot
     # disagree: the marker rides the palm, and a piece of a stroke goes on the
-    # first frame the palm is over it.
+    # first frame THE PALM OF ITS OWN ROUND is over it. The table is per round
+    # because the rounds draw different drawings and the hand therefore reaches
+    # the canvas on a different path each time; one table for all four rounds
+    # put the third round's erasures up to 174 mm away from the palm. These
+    # times are module times read off the full-length samples, before any
+    # --window shift, so the night clip - a 4.9 s window of this same
+    # performance - erases exactly where the day plate does.
     def media_local(p):
         d = [p[0] - 0.585, p[1] - BENCH_TOP, p[2] - 0.10]
         return rot_y(d, -MEDIA_YAW)
     _hand = [media_local(s[1]) for s in rig_media_l.samples]
     _cm = [CLK["media"](s[0]) for s in rig_media_l.samples]
-    _missed = 0
-    for k, s in enumerate(SEGMENTS):
-        mx, my = CANV_X + s["mid"][0], CANV_Y + s["mid"][1]
-        wt = None
-        for i, (t, _h, _q, _sh) in enumerate(rig_media_l.samples):
-            # the wipe is a window of MODULE time; the samples are the plate's
-            if not (WIPE_START - 0.06 <= _cm[i] <= WIPE_END + 0.40):
-                continue
-            lp = _hand[i]
-            if math.hypot(lp[0] - mx, lp[1] - my) <= WIPE_R:
-                # MODULE time, because that is the clock seg_scale is played on
-                wt = _cm[i]
-                break
-        if wt is None:
-            _missed += 1
-            if os.environ.get("MEDIADEBUG"):
-                print(f"  canvas: {s['name']} is never under the hand",
-                      file=sys.stderr)
+    _cr = [ROUND["media"](s[0]) for s in rig_media_l.samples]
+    WIPE_HOLD = WIPE_END + 0.12
+    # THE PALM'S SURFACE, NOT ITS CENTRE. The palm is a 62 x 34 mm box, so a
+    # stroke 28 mm from its centre is under the hand - and in the vertical cut
+    # that is exactly where the bottom-left corner of the canvas sits, 3 mm
+    # outside a centre-to-midpoint radius of 25 mm. The contact is measured the
+    # way a viewer reads it: the distance from the palm's surface to the piece
+    # that goes.
+    # The palm's WORLD orientation is a yaw - the rig authors it that way (see
+    # the wrist track in ArmRig.run), so the box is axis-aligned apart from
+    # that turn and its half-extents are the geometry's.
+    PALM_HALF = (0.031, 0.017, 0.012)
+    def palm_gap(pw, hp, yaw):
+        d = [pw[i] - hp[i] for i in range(3)]
+        c, s = math.cos(-yaw), math.sin(-yaw)
+        l = [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c]
+        out = [max(abs(l[i]) - PALM_HALF[i], 0.0) for i in range(3)]
+        return math.sqrt(sum(c * c for c in out))
+    _best = {}
+    _seen = set()
+    for i in range(len(rig_media_l.samples)):
+        # the wipe is a window of MODULE time; the samples are the plate's
+        if not (WIPE_START - 0.02 <= _cm[i] <= WIPE_END + 0.02):
             continue
-        WIPE_T[k] = wt
+        _seen.add(_cr[i])
+        have = WIPE_T.setdefault(_cr[i], {})
+        if len(have) >= len(SEGMENTS):
+            continue
+        _t, lp, _lq, _sh = rig_media_l.samples[i]
+        _yaw = media_wrist_l(_t, _cr[i])
+        for k, s in enumerate(SEGMENTS):
+            if k in have:
+                continue
+            pw = media_world([CANV_X + s["mid"][0], CANV_Y + s["mid"][1],
+                              CANV_Z + 0.020])
+            d = palm_gap(pw, lp, _yaw)
+            if d < _best.get((_cr[i], k), (9e9, 0.0))[0]:
+                _best[(_cr[i], k)] = (d, _cm[i])
+            if d <= WIPE_R:
+                have[k] = _cm[i]
+    # A ROUND THAT NEVER PASSES OVER A PIECE DOES NOT ERASE IT. If the hand of a
+    # round never comes within reach of some stroke, that stroke stays for the
+    # rest of the round and clears with the canvas at the round's end - it is
+    # not deleted in front of the viewer while the hand is elsewhere. Measured
+    # on the emitted scenes every drawn stroke is reached in every round, so
+    # this net does not fire; it exists so that a staging change cannot quietly
+    # bring the old defect back.
+    for _r in sorted(_seen):
+        have = WIPE_T.setdefault(_r, {})
+        for k in range(len(SEGMENTS)):
+            if k not in have:
+                have[k] = WIPE_HOLD
+                WIPE_MISS.append((_r, SEGMENTS[k]["name"], _best.get((_r, k), (0, 0))))
+    if WIPE_MISS and os.environ.get("MEDIADEBUG"):
+        for _r, _nm, _bd in WIPE_MISS:
+            print(f"  canvas: round {_r} never reaches {_nm} "
+                  f"(closest {_bd[0] * 1000:.0f} mm at clk {_bd[1]:.2f})",
+                  file=sys.stderr)
     for k, s in enumerate(SEGMENTS):
         anim.append(track(s["name"], "scale",
                           (lambda f, t, k=k: [seg_scale(CLK["media"](t),
@@ -4392,7 +4555,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                     g = max(g, 0.55)
             return g
         rig = ArmRig("net", bases["net"], NET_YAW, side, duration, steps=STEPS)
-        rig.run(tgt_fn, net_body, grip_fn)
+        rig.run(tgt_fn, BODY["net"], grip_fn)
         rig_net[side] = rig
         nodes.append(rig.node)
         anim.extend(rig.tracks)
@@ -4828,25 +4991,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     }
     A_POSE = {sd: [(k[0],) + tuple(k[1]) if len(k) == 2 else k for k in ks]
               for sd, ks in A_POSE.items()}
-    # (kind, station, launch, land, release, gone)
-    #
-    # TWO OBJECTS, ONE PALM. The code window and the research sheet are both
-    # delivered to the hero's left hand, and their windows used to overlap: the
-    # code was released at 18.55 and the sheet landed at 18.66, so for seven
-    # frames the two panels shared the same volume (59 mm deep in the portrait
-    # cut, where the camera sits close enough for the pass-through to read as
-    # one object). No spatial re-route can fix that - both are at the palm
-    # inside 0.11 s, and a panel cannot travel far enough in that time without
-    # a snap. So the two windows are pulled apart instead: the code is released
-    # 0.20 s earlier (its catch moves with it, so it is still held 0.40 s) and
-    # the sheet lands 0.20 s later, which leaves 0.51 s between the release and
-    # the catch. The film's card pulse follows t_rel in the template; the
-    # receipts, the order of the three jobs and every other time are untouched.
-    S4_PLAN = (
-        ("check",     "docs",   15.70,  16.88, 17.50,   18.15),
-        ("code",      "code",   16.95,  17.95, 18.35,   19.20),
-        ("research",  "media",  17.87,  18.86, 19.35,   19.95),
-    )
+    # S4_PLAN lives near the top of the build (see the block above the stations)
+    # because the glance at the core is composed onto the look before the body
+    # follows it, and that happens station by station.
     S4_SIZE = {"check": (0.22, 0.30), "code": (0.28, 0.21),
                "research": (0.22, 0.30)}
     def s4_side(station):
@@ -6178,31 +6325,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                              "keys": kb, "interpolation": "LINEAR"}]})
     anim.append({"tracks": [{"path": ["nodes", "assistBody", "rotation"],
                              "keys": kr2, "interpolation": "LINEAR"}]})
-    S4_SEND = {st: launch - 0.02 for (k, st, launch, land, rel, gone) in S4_PLAN}
-    GLANCE = {"docs": ((4.10, 0.55, 0.20, 0.70), (S4_SEND["docs"], 0.55, 0.30, 1.00)),
-              "code": ((9.30, 0.55, 0.20, 0.70), (S4_SEND["code"], 0.55, 0.30, 1.00)),
-              "media": ((13.70, 0.55, 0.20, 0.70),
-                        (S4_SEND["media"], 0.55, 0.30, 1.00))}
-    GLANCE_AMOUNT = 0.72
-    CORE_LOOK = [LAY["assist"]["pos"][0], BENCH_TOP + 0.66, LAY["assist"]["pos"][2]]
-    def with_glance(kind, fn):
-        times = GLANCE[kind]
-        origin = [bases[kind][0], bases[kind][1] + HEAD_Y, bases[kind][2]]
-        def g(t):
-            p = fn(t)
-            w = 0.0
-            for t0, rise, hold, fall in times:
-                t1 = t0 + rise + hold
-                t2 = t1 + fall
-                w = max(w, smoothstep(t0, t0 + rise, t)
-                        * (1.0 - smoothstep(t1, t2, t)))
-            if w <= 0.0:
-                return p
-            return blend_dir(p, CORE_LOOK, w * GLANCE_AMOUNT, origin)
-        return g
-    for kind in STATION_ORDER:
-        if kind in GLANCE:
-            LOOK[kind] = with_glance(kind, LOOK[kind])
+    # The glance is already in every LOOK: it is composed station by station,
+    # before that station's body follows it (see with_glance above).
     for kind_, u0, u1 in FEED_PLAN:
         ARRIVALS[kind_].extend((u0, u1))
     for x, kind in stations:

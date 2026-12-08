@@ -23,7 +23,7 @@ assets/promo-film/assets/  the four plates the film plays, bed-v53.wav, the
                            checkout has none of it
 assets/promo-bots/         build_scene.py, the plate generator, its four scenes and
                            the movement probes (hand_speed.py, move_profile.py,
-                           part_motion.py)
+                           part_motion.py, row_probe.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py,
                            media.py, delivery.py
 generated/                 the two delivered films, named in tools/delivery.py,
@@ -72,8 +72,8 @@ are there and whole, that the films render, and that the folder holds nothing it
 should not. It does not police what the picture contains - the count, size,
 place or motion of anything in a scene or an overlay. The probes that measure
 those (`tools/overlap_check.py`, `assets/promo-bots/part_motion.py`,
-`hand_speed.py`, `move_profile.py`) are diagnostics run by hand: they print
-their readings and always exit zero, and no build mode runs them.
+`hand_speed.py`, `move_profile.py`, `row_probe.py`) are diagnostics run by hand:
+they print their readings and always exit zero, and no build mode runs them.
 
 `--check` prints one verdict line per fact and fails if any of them fails.
 
@@ -191,7 +191,14 @@ trusted as a substitute.
   instruments that measure this on an emitted scene and print their readings;
   all three always exit zero, and nothing in the build runs them. `part_motion.py`
   is the same audit for every other node - heads, wrists, cords, sheets - and
-  reports the worst single-frame turn and travel of each.
+  reports the worst single-frame turn and travel of each. `row_probe.py` asks
+  the row's own questions over the whole forty seconds of a plate: how fast each
+  head turns and whether its body turns with it on that frame, the worst palm
+  step, whether every prop that moves has a hand SURFACE within 20 mm of its
+  SURFACE (palm or finger, and the parts that move by design - the cutter, the
+  film strip, the marker, the terminal's screen - named and set aside rather
+  than counted as unheld), how long before an unheld frame the hand was last on
+  the prop, and whether any station plays the same round twice.
 - A time the plate and the film share inside the finale is `settle` in
   `timings.json`: the hero's point has arrived by it, and the film's first
   pulse on the address is cued by it. Both read it; neither writes it twice.

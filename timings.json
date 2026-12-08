@@ -46,12 +46,12 @@
     },
     "files": {
       "landscape": {
-        "day": "bots-v86.mp4",
-        "night": "bots-v86n.mp4"
+        "day": "bots-v87.mp4",
+        "night": "bots-v87n.mp4"
       },
       "portrait": {
-        "day": "bots-v86-vertical.mp4",
-        "night": "bots-v86n-vertical.mp4"
+        "day": "bots-v87-vertical.mp4",
+        "night": "bots-v87n-vertical.mp4"
       }
     }
   },
@@ -171,8 +171,14 @@
       {
         "object": "head_docsTip",
         "overlay": "#tag1",
-        "frame": 13,
-        "why": "the s1 tagline's block is the full width of the frame (0-1920 x 664-739) while its ink is centred at about x 810-1110; the documents worker's antenna bead is at x 278-299, 530 px from any glyph, and only the block's rectangle reaches it"
+        "frame": 26,
+        "why": "the s1 tagline's block is the full width of the frame (0-1920 x 646-739) while its ink spans x 648-1271 (measured on frame 80, where the line is fully in); the documents worker's antenna bead is at x 278-299, 349 px from the nearest glyph, and only the block's rectangle reaches it - at the flagged frame 26 the line is still at the start of its 0.55 s fade in"
+      },
+      {
+        "object": "arm_media_-1Palm",
+        "overlay": "#draft",
+        "frame": 290,
+        "why": "the request card (68 x 17 px, 1076-1144 x 911-928) sits in front of the media station's canvas and the media worker's palm passes behind its left edge: 89% covered on the middle frame, 84% on its neighbours, 4 frames over 80% - an object passing behind a panel, not one flickering in and out"
       }
     ]
   }

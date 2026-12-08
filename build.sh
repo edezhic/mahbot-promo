@@ -20,8 +20,9 @@
 # nothing it should not. It does not police what the picture contains - the
 # presence, count, size, place or motion of anything in a scene or in an overlay.
 # The probes that measure those (tools/overlap_check.py and, beside the
-# generator, part_motion.py, hand_speed.py and move_profile.py) are diagnostics
-# run by hand: they print and always exit zero, and no build mode runs them.
+# generator, part_motion.py, hand_speed.py, move_profile.py and row_probe.py)
+# are diagnostics run by hand: they print and always exit zero, and no build
+# mode runs them.
 #
 # Nothing is rendered unless asked: the two day plates take ~54 min each and the
 # two night windows ~7 min each (~2 h for all four). The manifest records the
