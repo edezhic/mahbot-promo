@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders every hero-face candidate the way its plate will be delivered.
+"""Renders the hero's face the way its plate will be delivered.
 
 This is the round's renderer, not a gate: nothing in ./build.sh runs it, and it
 touches no canonical file. It writes only into the folder it is given.
@@ -19,15 +19,16 @@ faces comparable:
 and a 1:1 crop of the face from each, `<name>-face.png`, cut at delivery pixel
 size so nothing is enlarged. Beside every still it writes `<name>.png.scene.json`:
 the digest of the scene that rendered it, taken at render time. That file is what
-the probe checks a scene against, and nothing else can tell one candidate from
-another - the goggle's eye parts and the slit's have the same node names.
+the probe checks a scene against, and nothing else can tell one face from
+another - the shipped face and the reference carry the same node names, so only
+the bytes of the scene identify it.
 
-Faces: `delivered` (the face the delivered plates carry, rendered through the
-same path so the candidates can be judged against it) plus every entry in
-FACE_CANDIDATES. `--face NAME` restricts the run.
+Faces: the shipped one (no `--face`, i.e. the scene a build renders) and the
+reference (the old pupil face, `--face reference`), so the sheet carries what
+the owner's change was measured against. `--face NAME` restricts the run.
 
-    python3 tools/faces_render.py --out generated/faces-v92
-    python3 tools/faces_render.py --out /tmp/try --face goggle --only portrait-day
+    python3 tools/faces_render.py --out generated/faces-v93
+    python3 tools/faces_render.py --out /tmp/try --face reference --only portrait-day
 
 It also writes `measurements.txt` into the output folder: the face probe's
 reading of every still it rendered.
@@ -61,14 +62,14 @@ CROP = {"landscape": (300, 260), "portrait": (400, 360)}
 
 
 def candidate_names():
-    """The candidate names, read from the generator itself."""
+    """The face names the generator still accepts by name, read from it."""
     out = subprocess.run([sys.executable, "-c",
                           "import sys; sys.path.insert(0, %r);"
                           "import build_scene as b;"
-                          "print(' '.join(sorted(b.FACE_CANDIDATES)))"
+                          "print(' '.join(sorted(b.FACE_CHOICES)))"
                           % SCENES], capture_output=True, text=True)
     if out.returncode:
-        raise SystemExit(out.stderr.strip() or "cannot read FACE_CANDIDATES")
+        raise SystemExit(out.stderr.strip() or "cannot read FACE_CHOICES")
     return out.stdout.split()
 
 
@@ -82,7 +83,7 @@ def build(face, cut, state, out):
     cmd += ["--out", out]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
-        raise SystemExit(f"build {face or 'delivered'} {cut} {state} failed:\n"
+        raise SystemExit(f"build {face or 'shipped'} {cut} {state} failed:\n"
                          f"{r.stdout[-2000:]}{r.stderr[-2000:]}")
 
 
@@ -100,7 +101,7 @@ def scene_digest(scene, face, cut, state):
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)
     return {"md5": h.hexdigest(), "bytes": os.path.getsize(scene),
-            "face": face or "delivered", "cut": cut, "state": state}
+            "face": face or "shipped", "cut": cut, "state": state}
 
 
 def render(scene, out, at, samples, seed):
@@ -152,16 +153,16 @@ def face_crop(src, dst, cut, box):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.path.join(ROOT, "generated", "faces-v92"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "generated", "faces-v93"))
     ap.add_argument("--face", action="append", default=None,
-                    help="render only these (delivered, or a candidate name)")
+                    help="render only these (shipped, or reference)")
     ap.add_argument("--only", default=None, metavar="CUT-STATE",
                     help="one plate only, e.g. portrait-day")
     ap.add_argument("--measure-only", action="store_true",
                     help="re-run the probe over stills already in --out and "
                          "rewrite measurements.txt, rendering nothing")
     a = ap.parse_args()
-    faces = [("delivered", None)] + [(n, n) for n in candidate_names()]
+    faces = [("shipped", None)] + [(n, n) for n in candidate_names()]
     if a.face:
         faces = [(n, f) for n, f in faces if n in a.face]
         if not faces:

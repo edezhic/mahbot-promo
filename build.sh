@@ -338,7 +338,9 @@ plates() {
   # day's second mark (frame 96) and the portrait day's only mark (frame 1047)
   # are in the meta and not in the file. The film plays frames 0-983, so one mark
   # reaches the landscape film (frame 362, 12.07 s) and none reaches the portrait
-  # film.
+  # film. That mark is at (704,904) - 145 px left of the hero's head box
+  # (849,706)-(1040,916) on that frame and 108 px left of his eye - so it is not
+  # on the face, which is the one place a two-pixel mark would be visible at 1:1.
   # The rule this project works by: one sample on one frame, a couple of pixels
   # wide, is a note wherever it falls; a mark that persists across frames, grows
   # or repeats is a blocker, and then the cure is geometry, not another seed. Do

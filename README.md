@@ -182,6 +182,20 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   fails on it.
 - Edit `src/film.tmpl.html` and `src/cuts/*.json`, never the generated
   `index.html` or `index-vertical.html`.
+- The hero's face is the owner's choice out of the round that followed the
+  rejected pupils: a round lit lens sitting in a dark rim, no pupil and nothing
+  small in or on the eye. The rim's INNER edge is the circle the lens is seen
+  through, and it is the edge that stays put when the rim's thickness changes -
+  the tube went 5.0 -> 2.5 mm, the centre radius 37.5 -> 35.0 mm, the outer edge
+  42.5 -> 37.5 mm, while the visible lens moved 65.2 -> 65.3 mm across, i.e. a
+  tenth of a pixel. In both DAY plates the rim is the only thing separating the
+  eye: the lens sits +7.6 luma over the forehead in the landscape day (its p10
+  below the skull's) and a shade below the skull in the portrait day. In both
+  NIGHT plates the lens is +40 and +23 over the forehead and reads on its own,
+  and the rim frames rather than separates. So thinning it is a separation risk
+  in the two plates the film shows most, and is judged in the picture, never by
+  going back to a thick frame. `--face reference` renders
+  the old pupil face beside it; there is no other face in the generator.
 - Every hand is a palm and two fingers, one size, one arrangement: no pose
   resizes a finger or hides one, and a grip slides the pair over the prop. That
   is how the rig is built and how the acting is authored, not something the
@@ -226,12 +240,22 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   measures the hero's face on a rendered still: the eye's visible extent and its
   node box (two different numbers, both named), the luma of the lens's INSIDE -
   four quadrant medians and the share of the area within +-5 of the median, which
-  is the flatness test, since the spread over the whole lens can be all rim - and
-  the step across the eye's edge, with its sign: the portrait day plate has the
-  eye darker than the skull and the landscape day plate has it lighter, so a
-  design that only works one way round fails the other. It also reports, for a
-  design with a dark mount, how far that mount's outline is from an ellipse,
-  which is how a mount cut by the skull's facets shows itself. The measurements
+  is the flatness test, since the spread over the whole lens can be all rim -
+  the step across the eye's edge, with its sign, and the dark band immediately
+  outside the lens, `rim`: the median of the darkest pixel on each of 360 rays
+  1-8 px beyond the lens's own visible edge, and how wide that dark run is. The
+  rim is the figure that matters on the shipped face, because the lens sits
+  within 8 luma of the skull in the landscape day plate (its p10 below the
+  skull's) and is slightly DARKER than the skull in the portrait day plate: in
+  both day plates it is the ring, not the lens, that makes the eye read. At
+  night the lens is +40 and +23 over the forehead and reads on its own, and the
+  ring frames rather than separates. The old note here that called the eye
+  simply lighter than the skull was wrong.
+  `step` is read for what it samples - the luma 4 px outside the lens's box,
+  which on the shipped face is the skull in the landscape cut, because the rim
+  is only 2.8 px wide there; it used to be the rim, so the two figures are not
+  interchangeable. It also reports how far a dark mount's outer outline is from
+  an ellipse, which is how a mount cut by the skull's facets shows itself. The measurements
   are centred on the eye node's own origin, projected through the scene's camera:
   a deep lens's box centre is 9 px off the axis, and a window centred there
   measures the wrong pixels. The face's own width is measured on one basis for
@@ -246,9 +270,9 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   `tools/faces_render.py` writes `<still>.scene.json` beside every still at
   render time - the md5 of the scene file vork rendered it from - and the probe
   recomputes it and refuses on any difference. Node names cannot do this job:
-  the goggle's eye parts and the slit's are both `<eye>Seat` and `<eye>Body`, 821
-  nodes each, so a name comparison reported the goggle's node box as the slit's
-  without a word. A still with no `.scene.json`, or with no vork sidecar, is
+  the shipped face and the reference carry the same eye node names and the same
+  node count, so a name comparison cannot tell which face a still shows. A still
+  with no `.scene.json`, or with no vork sidecar, is
   refused rather than measured, because its frame and its scene cannot be
   established at all. Three cheaper checks give a clearer line for the common
   mistakes - the image's size against the scene's resolution, the frame's time
@@ -256,17 +280,19 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   name declares against the state the scene's duration puts it in - so a crop, a
   contact sheet or a night still handed to a day scene says exactly that. A run
   with no vork on PATH gets one line too: it cannot be asked for a box at all.
-  `tools/faces_render.py` renders the candidate faces: four plates per face,
-  six stills, a 1:1 crop of the face from each, a `<still>.scene.json` digest of
-  the scene that rendered it and `measurements.txt`, from the face names alone -
-  `python3 tools/faces_render.py --out generated/faces-v92`. The digest is
+  `tools/faces_render.py` renders the hero's face: four plates per face, six
+  stills, a 1:1 crop of the face from each, a `<still>.scene.json` digest of the
+  scene that rendered it and `measurements.txt`, from the face names alone - the
+  shipped face and, beside it, the reference (the old pupil face, `--face
+  reference`) - `python3 tools/faces_render.py --out generated/faces-v93`. The
+  digest is
   written at render time and is the only exact tie between a still and its
   scene; `--measure-only` re-runs the probe over stills already on disk and
   writes no digest, because one rebuilt later would be an inference, not a
   record.
   `tools/contact_sheet.py` builds the round's contact sheets from those crops,
   each panel labelled with its face and the sheet with its plate and moment -
-  `python3 tools/contact_sheet.py --dir generated/faces-v92`. It carries its own
+  `python3 tools/contact_sheet.py --dir generated/faces-v93`. It carries its own
   5x7 bitmap font, because no imaging library on this machine can draw text and
   an unlabelled grid says nothing about which face is which.
 - A time the plate and the film share inside the finale is `settle` in

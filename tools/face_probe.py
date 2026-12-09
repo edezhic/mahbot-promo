@@ -43,11 +43,12 @@ Two bases are reported and they are NOT the same number, so both are named:
 
   visible   what the frame shows of the eye's LENS: the lit body that comes
             within 18 px of the eye's axis, found on the image itself. For the
-            delivered face that is the lit disc (the pupil sits inside it and
-            does not change the span). It is not the whole eye: a design's dark
-            mount is not lit, so a mount is outside this number - the goggle's
-            bezel is 77 px across in the portrait cut while its lens, which is
-            what this reports, is 67 px. Two ways of reading it, and the output
+            reference face that is the lit disc (the pupil sits inside it and
+            does not change the span); for the shipped face it is the lens
+            inside the rim. It is not the whole eye: a design's dark
+            mount is not lit, so a mount is outside this number - the shipped
+            face's rim is 68 px across in the portrait cut while its lens, which
+            is what this reports, is 62 px. Two ways of reading it, and the output
             says which was used: a region of teal, lit pixels where the lens
             separates from the skull by hue, and chords along the eye's own axes
             where it does not - a lens whose lit body runs into its own lit mount
@@ -89,8 +90,22 @@ It also reports the things the eye has to do besides being the right size:
             design with a curved lens reads 24 and 42 %.
   edge      the mean luma step across the eye's boundary, against the skull,
             and which way it goes (a lit eye on a darker skull or the reverse).
-            The portrait day plate has the eye DARKER than the skull, so a
-            design that only works as a lit disc on a dark face fails there.
+            Read the number by what it samples: it is the luma 4 px outside the
+            lens's box, and on the shipped face that is the SKULL in the
+            landscape cut, because the rim is only 2.8 px wide there. It used to
+            be the rim, so this figure changed meaning when the rim was halved;
+            `rim` is the basis for the ring itself, below.
+  rim       the dark band immediately outside the lens: the median of the
+            darkest pixel on each of 360 rays, 1-8 px beyond the lens's own
+            visible edge, and how many pixels of each ray stay below skull-25.
+            This is the figure that says whether the eye is separated. It is
+            the ring that separates it in both day plates - the lens is +7.6
+            luma over the forehead in the landscape day (its p10 below the
+            skull's) and a shade DARKER than the skull in the portrait day - and
+            in both night plates the lens is far above the skull and reads on
+            its own, with the rim framing rather than separating it. It does not
+            depend on mount_outline's fit, which refuses when a second dark band
+            falls on some rays.
   mount     for a design with ONE dark band round the lens: how far that band's
             outer outline is from an ellipse, in pixels peak-to-peak, read on
             360 rays and fitted with a shifted, tilted ellipse. A mount that
@@ -495,6 +510,56 @@ def _harmonics(radii):
     for i in reversed(range(5)):
         c[i] = (B[i] - sum(A[i][j] * c[j] for j in range(i + 1, 5))) / A[i][i]
     return [v - sum(c[j] * f[j] for j in range(5)) for f, v in rows]
+
+
+def rim_band(rows, w, h, centre, r_lens, skull, reach=8):
+    """The dark band immediately outside the lens: its luma and its width.
+
+    This is the basis the rim is reported on, and it is named because the
+    probe's other figures move under a rim change. `step` samples 4 px outside
+    the lens's box, which was on the ring while the ring was 5.6 px wide in the
+    landscape cut; at half that thickness the same sample lands on the skull, so
+    `step` now reports the lens-against-skull contrast and says nothing about the
+    ring. `rim` walks OUT from the lens's own visible edge instead: on each of
+    360 rays it takes the darkest pixel between 1 and 8 px beyond that edge, and
+    the width is how many of those pixels stay below `skull - 25` (the same
+    margin mount_outline uses). A ring is read where the ring is; a skull beside
+    the ring cannot be mistaken for it.
+
+    It is deliberately not built on mount_outline's fitted radius: that fit
+    refuses when a second dark band (a brow's shadow) falls on some of the rays,
+    and a measurement of separation cannot be allowed to disappear exactly on
+    the eye that needs it most.
+    """
+    cx, cy = int(round(centre[0])), int(round(centre[1]))
+    dark = skull - 25.0
+    mins, widths = [], []
+    for deg in range(360):
+        a = math.radians(deg)
+        dx, dy = math.cos(a), math.sin(a)
+        vals = []
+        for k in range(1, reach + 1):
+            r = r_lens + k
+            x, y = int(round(cx + dx * r)), int(round(cy + dy * r))
+            if not (0 <= x < w and 0 <= y < h):
+                break
+            vals.append(luma(rows[y][x]))
+        if not vals:
+            continue
+        mins.append(min(vals))
+        n = 0
+        for v in vals:
+            if v < dark:
+                n += 1
+            else:
+                break
+        if n < len(vals):        # the run ended inside the reach: a real width
+            widths.append(n)
+    if len(mins) < 180:
+        return None
+    return {"luma": pct(mins, 0.50),
+            "width": pct(widths, 0.50) if len(widths) >= 90 else None,
+            "width_rays": len(widths), "rays": len(mins), "dark": dark}
 
 
 def mount_outline(rows, w, h, centre, reach, skull):
@@ -1042,6 +1107,17 @@ def main():
         print(f"{tag}      luma p10 {p10:5.1f}  p50 {p50:5.1f}  p90 {p90:5.1f}  "
               f"spread {p90 - p10:5.1f}  sd {sd:5.2f}  "
               f"skull beside {ring_mean:5.1f}  step {p50 - ring_mean:+6.1f}")
+        rb = rim_band(rows, w, h, (cx, cy), 0.5 * max(ew, eh),
+                      skull if skull else 160.0)
+        if rb:
+            wd = (f"width {rb['width']:3.0f} px ({rb['width_rays']}/360 rays "
+                  f"ended inside 8 px)" if rb["width"] is not None
+                  else f"width not read ({rb['width_rays']}/360 rays ended "
+                       f"inside 8 px)")
+            print(f"{tag}      rim {rb['luma']:5.1f} luma  {wd}  "
+                  f"(1-8 px beyond the lens edge; "
+                  f"rim-skull {rb['luma'] - (skull if skull else 160.0):+6.1f}  "
+                  f"rim-lens {rb['luma'] - p50:+6.1f})")
         it = interior(rows, w, h, bx)
         if it:
             print(f"{tag}      interior (22 % in) quadrants "

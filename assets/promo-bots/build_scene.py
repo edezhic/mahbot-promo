@@ -204,36 +204,59 @@ THE HERO'S FACE is the one place where the rig is forked, and the fork is a set
 of VALUES (FACE_HERO beside FACE_STATION), not a second rig: the stations keep
 the face they had, frame for frame (their nodes and their smile/brow/blink
 tracks are byte-identical), and only the hero's head is built from the other
-dict. What the fork changes, and why, is measured on the delivered v87 plates:
+dict. FACE_HERO is FACE_REFERENCE with its eye replaced, so the brow and the
+mouth are the same values on both and the eye is the only thing that forks.
 
-  - the eye's emission comes down from 5.2 to 0.7. At 5.2 the eye ran 234 luma
-    with the pupil at 234 and the spark at 243 - everything above 200, so the
-    eye was one clipped pale disc with a white-hot dot buried in it. At 0.7 the
-    eye is a teal disc: measured on the delivered plates its visible part runs
-    152-183 luma in the landscape day, 173-202 in the portrait day and 143-168
-    at night, against a skull of 156, 196 and 120. There is NO bright rim: the
-    disc meets the skull on a step of 12-14 luma in the landscape day, and in
-    the portrait day the disc is DARKER than the skull (median 188 against 196,
-    a step of -7). What the eye has is a visible EDGE - the line where one lit
-    surface stops and another begins - not a rim.
-  - the pupil is a SHADED BEAD, not a disc. It is a sphere of radius 17 mm whose
-    centre stands 22 mm in front of the eye's centre, so a third of its own
-    diameter is outside the disc it sits on: the visible ball is about 19 px
-    across in the landscape cut. Its material is matte (roughness 0.92,
-    specular_weight 0.10, base 0.002) because a smooth dielectric cap mirrors
-    the fill light across its whole face and reads as a grey ball, but matte does
-    not make it flat: on the delivered landscape day frame at 5.0 s its own
-    pixels run from 71 luma at its lower right (939,817) to 216 at its upper
-    left, p10 86 and p90 188 across the bead, and at 19 px that gradient is what
-    reads as an eyeball. The clipped 255 pixels beside it are the SPARK's, not
-    the bead's - the spark's core is at (933,804) - which is why the bead's upper
-    left reads wet. Two rounds of "darker base colour" could not fix the ball,
-    because the ball was never the problem the colour could reach.
-  - the spark is a separate sphere (0.0055 -> 0.0062, emission 26) standing
-    13.5 mm in front of the pupil's centre, i.e. 6.5 mm in front of the eye's own
-    surface, on the pupil's upper left. It is a bright DOT on a ball, and at
-    delivery size it is the white-hot point that makes the bead read as a wet
-    eye.
+THE SHIPPED EYE is a round lit lens sitting in a dark ring - the design the
+owner chose out of the round that followed the pupils' rejection, with one
+change of his: "давай вариант goggle и оправу еще в 2 раза тоньше".
+
+  - no pupil and no catchlight body. Nothing sits in the middle of the eye and
+    nothing small sits in front of it: the bead that read as a glass eyeball is
+    gone rather than darkened or shrunk, and the highlight is a soft patch of
+    the key on the lens's own curved surface. The structure comes from the
+    lens's SHAPE, its EDGE and its own SHADING, which is why the lens is a cap
+    of a sphere (rho 34.5 mm, 9 mm proud) and not a flat face: a flat face has
+    one normal, takes the room's light as one value and reads as a lit tile.
+  - the RIM is a torus standing proud of the skull, 2.5 mm tube. The INNER edge
+    is the circle the lens is seen through and it did not move (32.5 mm): that
+    is what keeps the lit lens the size he chose. The tube halved 5.0 -> 2.5 mm,
+    so the centre radius moved 37.5 -> 35.0 mm and the outer edge came in
+    42.5 -> 37.5 mm - the dark footprint round the eye shrank from 85 to 75 mm
+    across, 47.6 -> 42.0 px in the landscape cut and 77 -> 68 px in the
+    portrait. The visible lens moved 65.2 -> 65.3 mm, which is a tenth of a
+    pixel. Holding the centre instead would have grown the lens 2-3 px; holding
+    the outer edge would have pushed the ring into the lens.
+  - the rim is LOAD-BEARING IN THE TWO DAY PLATES, a frame at night. In the
+    day plates the lens sits close to the skull's own luma: +7.6 over the
+    forehead in the landscape day (its p10 BELOW the skull's, so on part of its
+    circumference there is no step at all) and -0.9 in the portrait day, where
+    it is a shade DARKER than the skull - so there the dark ring is the only
+    thing that makes the eye read as an eye rather than a shadow. In the two
+    night plates it is not what makes the eye visible: the lens is +40 and +23
+    over the forehead and 80-110 over the skull beside it, so a lit disc reads
+    on its own, and the rim only frames it and stops it blooming into the dark.
+    Halving it could therefore cost the two day plates their separation, and
+    the delivered look was read on stills for exactly that before the plates
+    were rendered. The old note here said the eye is simply lighter than the
+    skull and that the rim mattered in three states; the first was wrong by
+    8 luma, the second by one state, and together they underrated the rim for a
+    round.
+  - the ring keeps the candidate's own tessellation: 40 segments, 12 rings. Its
+    outline is that polygon, whose edges stand at most 0.07 px inside the true
+    circle at the landscape's 21 px radius and 0.10 px at the portrait's 34 px,
+    so the facet count is not where a ragged edge here could come from - a
+    trial 128-segment ring bought nothing and was reverted. What could bite the
+    outline is the SKULL's own faceting cutting it, and that is why the ring
+    stands proud: at its outer edge its back is 1.3 mm clear of the skull, and
+    the skull's facets sit up to 0.8 mm inside the ideal sphere, so the ring's
+    silhouette is its own and nothing else's. That margin was 2.6 mm on the
+    5 mm candidate; it halved with the tube and is still enough, which is the
+    one thing the thinner rim could have broken.
+
+WHAT SURVIVES from the old face, unchanged, because the owner's complaint was
+about the eye and about nothing else:
+
   - the brow is shorter (0.073 -> 0.062), thinner (0.030 -> 0.017), higher, matte
     instead of glossy, and YAWED by 0.34 rad so it follows the skull. A flat slab
     on a sphere stands 22 mm proud at its outer end, and the shadow that end
@@ -263,64 +286,30 @@ dict. What the fork changes, and why, is measured on the delivered v87 plates:
     tips vanished into the head as the smile opened, and a 4.8 mm brow lift spent
     itself sinking rather than lifting. That is why the old smile moved 2-3 px.
   - the blink is longer (0.11 -> 0.18 s, closed for 0.10) so it reads as a blink
-    at 30 fps rather than a two-frame flicker. The spark is squashed to 2 % of
-    its height on the closed frames, NOT scaled out of sight: on the shut lid the
-    frame carries a bright dash about 10 px wide, which is the squashed spark on
-    top of the squashed eye. It is visible on both closed frames of the blink.
+    at 30 fps rather than a two-frame flicker. With no spark and no pupil there
+    is now nothing left on the shut lid: the blink squashes the one eye node -
+    the whole assembly, ring and lens - and the lid is clean. The bright dash
+    the reference face carries on its closed frames is the squashed spark, and
+    it is one of the reasons the bead is gone.
   - a soft neutral fill 0.95 m in front of his head (landscape only, 14.0 day
     and night; nothing in the portrait, which is already lit close and bright)
     lifts the face out of the shadow the key leaves on it. It moves the frame's
     mean exposure by nothing (0.24 before and after) and the stations' heads by
     0.5-1.1 luma, which is denoiser noise.
 
-CANDIDATE FACES (--face NAME) are the same rig with the eye replaced, and they
-exist for the round in which the owner called the pupils an error: at delivery
-size the bead plus its dot is a glass eye, and no value of the bead fixes that.
-Each candidate is a complete face spec in FACE_CANDIDATES, built by bot_head
-like FACE_HERO, and `--face goggle|squircle|pill|slit|halo` selects one.
-Without the flag the scene is the delivered face, byte for byte. What every
-candidate shares: no pupil, no catchlight body, nothing in the middle of the eye
-and nothing small in front of it; the eye is ONE node at the eye's own centre
-with all its parts under it, so the blink squashes the whole eye and no part is
-left hanging on a shut lid; and the structure comes from the eye's SHAPE, its
-EDGE and its own SHADING. The edge is NOT shared: four of the five are framed by
-a near-black mount, which separates the eye from the skull in the landscape cut,
-where the eye is lighter than the skull, and in the portrait day plate, where it
-is darker; PILL has no mount at all and its only edge is where its dome leaves
-the skull. Nor is the shading shared: a FLAT lit face has one normal, so it
-takes the room's light as one value and reads as a lit tile - that is what the
-squircle's first version was, and what the slit's was until its lens became a
-tube - so every lens here is curved: a cap of a sphere, a tube, or an ellipsoid.
-The MOUTH is the delivered one on every candidate, so the eye is the only thing
-that varies. An earlier pass gave all six of that round's candidates a wider
-centre piece with the arms 1 mm further out, on the theory that the delivered
-joint reads as a hard "v" at the portrait cut's 55 px; the renders say the
-opposite - the wider piece makes a plateau at the top of the joint that reads as
-a kink - and it is reverted.
-Where a mount meets the skull, it is a RING standing proud, not a shallow dome,
-and that is what makes its outline clean: a dome meets the skull at 11 deg, and
-the skull is a 32x20 mesh whose facets sit up to 0.8 mm inside the ideal sphere,
-so at 11 deg the meeting line moves by 4 mm and the mount's edge comes out as a
-polygon with notches. A ring standing 2-3 mm clear of the skull is bounded by
-its own silhouette, which is the ring's own tessellation and nothing else.
-The five: goggle (round lens in a dark bezel), squircle (curved lens in a square
-frame), pill (wide oval dome, no mount), slit (a lit tube lying in a narrow dark
-slot), halo (lens inside a lit ring, the whole set in a dark bowl ringed by the
-same bezel). Two of an earlier six are gone: "bare" (the delivered dome with the
-pupil and spark deleted) was the pill's construction at another aspect ratio -
-34x35 px against 39x28 in the landscape - and could not be told from it in the
-night frame; the delivered face is still rendered beside the candidates as the
-reference for that comparison, with its pupils, so nothing is lost but a
-duplicate.
-How they were shown, and the numbers, belong to the ticket: the stills live in
-generated/faces-v92/ and are measured by tools/face_probe.py; tools/faces_render.py
-renders them again from the face names alone.
+THE REFERENCE FACE (--face reference) is the old one - the lit disc with the
+bead pupil and its spark - kept for one job: tools/faces_render.py renders it
+beside the shipped face so a comparison sheet still has both. No build selects
+it, and the four losing candidates of that round (squircle, pill, slit, halo)
+are gone: one face is the face, and a menu in the generator is dead weight a
+reader has to rule out.
 
 Nothing else about him moves: the head's radius, its screen size and place, the
 antenna bead (its box is pixel-identical at 1.32, 3.52, 23.0 and 28.42 s), and
 the two palms the film's request and its point are solved from. The four
-stations keep FACE_STATION in every candidate, so they keep their bright pupils
-and the hero becomes the only bot in the row without one.
+stations keep FACE_STATION, so they keep their bright pupils and the hero
+becomes the only bot in the row without one - a row-level change that follows
+from the design he chose and is visible in the frames.
 
 THE TOP OF THE FRAME IS EMPTY. The upper half is where the film puts its
 titles. What is left up there is the back wall, the stars the integrations bot
@@ -1719,39 +1708,37 @@ EYE_PUPIL = emissive([0.60, 1.00, 0.96], 9.0, base=[0.05, 0.20, 0.18],
                      roughness=0.06)
 EYE_SPARK = emissive([1.00, 1.00, 1.00], 26.0, base=[0.6, 0.6, 0.6],
                      roughness=0.05)
-# THE HERO'S FACE, the same rig with the values turned down so the parts can be
-# told apart at 1080p. Measured on the delivered v87 plates, the stations' eye
-# ran 234 luma in the pupil against 187-210 in the ring around it, the spark sat
-# at 243 on a 234 pupil (9 luma - invisible), and the mouth was 7 luma off the
-# cheek. Everything was above 200: the eye was one pale disc with a white-hot
-# dot buried in it, and the parts that would have made the face read were the
-# ones the exposure had already clipped.
-#   - the eye comes down from 5.2 to 0.7 (a lit teal disc, not a lamp): it is a
-#     lit surface with a visible EDGE, not a clipped white field - and not a
-#     bright rim, which is what an earlier version of this note claimed. The
-#     disc's own visible part runs 152-183 luma in the landscape day against a
-#     156 skull, and 173-202 in the portrait day against a 196 skull, i.e. the
-#     eye is lighter than the skull in one cut and darker in the other;
-#   - the pupil goes dark - a real pupil, the dark dot in a lit eye is what reads
-#     as an eye at 20 px - and it is matte (roughness 0.92, specular_weight 0.10,
-#     base 0.002), because a smooth dielectric cap on a lit eye reflects the fill
-#     light across its whole face and reads as a grey ball, which is what two
-#     rounds of "darker base colour" could not fix. Matte does not make it flat:
-#     it is a BEAD, a sphere standing 22 mm in front of the eye's centre, and on
-#     the delivered landscape day frame at 5.0 s its own pixels run from 71 luma
-#     at its lower right (939,817) to 216 at its upper left, p10 86 and p90 188
-#     across the bead. The clipped 255 pixels beside it belong to the SPARK, not
-#     to the bead (the spark's core is at (933,804)), and that is what makes the
-#     upper left of the bead read wet;
+# THE REFERENCE FACE's materials - the old pupil face, kept for the comparison
+# render only (FACE_REFERENCE, above). The values were tuned on the v87 plates so
+# that the parts could be told apart at 1080p: the stations' eye ran 234 luma in
+# the pupil against 187-210 in the ring around it, the spark sat at 243 on a 234
+# pupil (9 luma - invisible), and the mouth was 7 luma off the cheek, so the eye
+# was one pale disc with a white-hot dot buried in it.
+#   - the eye comes down from 5.2 to 0.7 (a lit teal disc, not a lamp): a lit
+#     surface with a visible EDGE, not a clipped white field. Its own visible part
+#     runs 152-183 luma in the landscape day against a 156 skull and 173-202 in
+#     the portrait day against a 196 skull - LIGHTER than the skull by a handful
+#     of luma in the landscape cut and DARKER in the portrait. It is never a
+#     strong contrast in either, which is exactly why the shipped face gives its
+#     lens a dark rim to read against (THE SHIPPED FACE, above): the old note
+#     here said "the eye is lighter than the skull in one cut and darker in the
+#     other" as if that were enough, and a round was lost to it.
+#   - the pupil is a dark matte BEAD (roughness 0.92, specular_weight 0.10, base
+#     0.002), a sphere standing 22 mm in front of the eye's centre, because a
+#     smooth dielectric cap mirrors the fill light across its whole face and
+#     reads as a grey ball. On the v89 landscape day frame at 5.0 s its own
+#     pixels run from 71 luma at its lower right (939,817) to 216 at its upper
+#     left. It is the part the owner called "откровенно крипово".
 #   - the spark is a separate sphere standing 13.5 mm in front of the pupil's
-#     centre, 6.5 mm in front of the eye's own surface: a bright dot on a ball,
-#     which is what makes the bead read as a wet eye at delivery size;
-#   - the mouth is a DARK matte line, not a glowing one. Measured: the face it
-#     sits on runs 135 luma in the landscape cut and 215 in the portrait, and an
-#     emissive mouth at that exposure read 195 in the landscape (fine) but 212 in
-#     the portrait against a 215 cheek - invisible in the cut that needed it
-#     most. A matte dark line reads against both, and against the night face
-#     too, so one material serves all three and no state hack is needed.
+#     centre, 6.5 mm in front of the eye's own surface: a bright dot on a ball.
+#     On a shut lid it survives as a bright dash, because the blink squashes it
+#     to 2 % of its height rather than removing it - one of the reasons the
+#     shipped face has no spark.
+#   - the mouth is a DARK matte line, not a glowing one. The face it sits on runs
+#     135 luma in the landscape cut and 215 in the portrait, and an emissive
+#     mouth read 195 in the landscape (fine) but 212 in the portrait against a
+#     215 cheek - invisible in the cut that needed it most. One material serves
+#     every state.
 EYE_HERO = emissive(TEAL, 0.70, base=[0.015, 0.075, 0.070], roughness=0.08)
 EYE_PUPIL_HERO = {"inputs": {"base_color": [0.0020, 0.0040, 0.0040],
                              "specular_roughness": 0.92,
@@ -2154,18 +2141,24 @@ FACE_STATION = {
     "mouth_side": ((0.016, 0.0085, 0.006), (0.020, -0.058, 0.1505), MOUTH,
                    0.003, 0.0),
 }
-# The hero: the same anatomy, softened and opened up. The eye is a touch bigger
-# (0.031 -> 0.0325) and much dimmer, so it reads as a lit eye rather than a lamp
-# (a lit surface with a visible edge - not a bright rim, see THE HERO'S FACE);
-# the pupil is a smaller, darker BEAD - a sphere standing 22 mm in front of the
-# eye's centre, not a disc in its surface - so the eye has a centre the viewer
-# can follow; the catchlight is its own sphere on that bead; the brow is shorter,
-# thinner, matte and lies flat on the skull; the mouth is wider, and its side
-# pieces are turned up 0.30 rad at rest, so he holds a soft smile instead of a
-# straight bar. Nothing is added: no lid, no cheeks, no teeth, and the head's own
-# radius and the bead are untouched, because the bead has 2-4 px of clearance
-# under the film's s1 caps line and the portrait cut's media worker stands
-# tangent to his skull.
+# THE REFERENCE FACE - the hero's anatomy as the v89 plates carried it and as
+# the face round's candidate stills were shot against: softened and opened up
+# from the stations' face, with the eye as a lit disc (0.031 -> 0.0325) carrying
+# a smaller, darker BEAD for a pupil (a sphere standing 22 mm in front of the
+# eye's centre, not a disc in its surface) and a separate spark on that bead;
+# the brow shorter, thinner, matte and lying flat on the skull; the mouth wider
+# with its side pieces turned up 0.30 rad at rest, so he holds a soft smile
+# instead of a straight bar.
+#
+# IT IS NOT THE SHIPPED FACE ANY MORE. The owner read the bead as creepy -
+# "стало не мило а откровенно крипово" - and chose a pupil-less design out of
+# the round that followed. This dict survives for one job only: letting
+# tools/faces_render.py put the shipped face and this one on the same contact
+# sheet, `--face reference`. No build selects it.
+#
+# Its brow and mouth ARE the shipped face's: the shipped face is this dict with
+# the eye replaced (see THE SHIPPED FACE below), so the fork between the hero
+# and the stations is still a set of values in one rig.
 def face_z(x, y, depth, proud=0.002):
     """The z that puts a face part's front face `proud` of the skull at (x, y).
 
@@ -2175,7 +2168,7 @@ def face_z(x, y, depth, proud=0.002):
     """
     return round(math.sqrt(max(0.0, HEAD_R ** 2 - x * x - y * y)) + proud
                  - depth * 0.5, 5)
-FACE_HERO = {
+FACE_REFERENCE = {
     "eye": (0.0325, 0.058, 0.014, 0.138, EYE_HERO),
     "pupil": (0.0170, 0.058, 0.014, 0.160, EYE_PUPIL_HERO),
     "spark": (0.0062, -0.0058, 0.0068, 0.0135, EYE_SPARK),
@@ -2214,164 +2207,102 @@ def lens_sphere(rho, proud):
     a = math.sqrt(max(1e-9, R * R - rho * rho))
     d = (dr * dr - R * R) / (2.0 * (dr - a))
     return round(dr - d, 5), round(-(R - d), 5)
-# CANDIDATE FACES. The round of the ticket: the owner called the pupils an error
-# ("стало не мило а откровенно крипово") and asked for options before another
-# face ships. Each entry is a complete face spec in the same shape as FACE_HERO,
-# built by the same rig, and `--face NAME` selects one; the default is the face
-# the delivered plates carry, so the scene is unchanged unless asked.
+# THE SHIPPED FACE - the owner's choice out of the round that followed the
+# pupils' rejection, with one change of his own: "давай вариант goggle и оправу
+# еще в 2 раза тоньше". A round lit lens sitting in a dark ring.
 #
-# What every candidate is built from, and why:
-#   - NO pupil and NO catchlight body. Nothing sits in the middle of the eye and
-#     nothing small sits in front of it: the ball that read as an eyeball is gone
-#     rather than darkened or shrunk.
-#   - the eye is a lit lens whose structure comes from three things that survive
-#     at 30 px: its SHAPE, its EDGE and its own SHADING. The edge is not shared:
-#     four of the five are framed by a near-black mount, darker than both the
-#     lens and the skull, which separates the eye in the landscape cut, where the
-#     eye is lighter than the skull, and in the portrait day plate, where it is
-#     darker; PILL has no mount at all and its only edge is where its dome leaves
-#     the skull (a step of +2.9 luma in the landscape day plate and -9.3 in the
-#     portrait, against the tens of luma a near-black frame gives). Shading needs
-#     a CURVED surface: a flat face has one normal, so it takes the room's light
-#     as one value and reads as a lit tile - which is what the squircle's first
-#     version and the slit's were - so every lens here is a cap of a sphere, a
-#     tube, or an ellipsoid, never a flat face.
-#   - the eye is one node at the eye's own centre (`{head}Eye{side}`) with every
-#     part under it, so the blink squashes the whole eye about its middle and no
-#     part is left hanging on a shut lid.
-# Geometry is head-local; the cut's scale is applied by the head group. The
-# numbers below are the eye's parts in the plane tangent to the skull at the
-# eye's axis (face_plane), so a flat mount sits ON the skull.
+# No pupil and no catchlight body: nothing sits in the middle of the eye and
+# nothing small sits in front of it. The structure comes from three things that
+# survive at 30 px - the lens's SHAPE, its EDGE and its own SHADING - and the
+# highlight is a soft patch of the key on the lens's own curved surface, not a
+# body. A flat face would have one normal, take the room's light as one value
+# and read as a lit tile; this lens is a cap of a sphere (rho 34.5 mm, standing
+# 9 mm proud of the skull), so the key runs a gradient across it.
+#
+# THE RIM is a TORUS standing proud of the skull, not a shallow dome, and that
+# is what makes its outline clean. A dome meets the skull at 11 deg, and the
+# skull is a 32x20 mesh whose facets sit up to 0.8 mm inside the ideal sphere:
+# at 11 deg that moves the meeting line by 4 mm, so the mount's edge comes out
+# as a polygon with notches (measured 4.3 px peak-to-peak against a fitted
+# ellipse). A ring standing clear of the skull is bounded by its own silhouette,
+# which is the ring's own tessellation and nothing else.
+#
+# HALF AS THICK, AND WHICH EDGE STAYED PUT. A torus has three radii to hold: the
+# inner (R - tube), the centre (R) and the outer (R + tube). The owner asked for
+# a thinner frame, not a smaller eye, so the INNER edge is the one that stays at
+# 32.5 mm: that is the circle the lens is seen through, and holding it is what
+# keeps the lit lens at the 65.2 mm it had in the stills he chose (measured on
+# the frames: the lens's visible diameter moves 65.2 -> 65.3 mm). The tube halves
+# 5.0 -> 2.5 mm, so the centre radius moves 37.5 -> 35.0 mm and the outer edge
+# comes in 42.5 -> 37.5 mm. The dark footprint round the eye therefore shrinks
+# from 85 to 75 mm across - 47.6 -> 42.0 px in the landscape cut, 77 -> 68 px in
+# the portrait - and that shrink is what he asked for. Holding the CENTRE
+# instead would have grown the lens 2-3 px, and holding the OUTER edge would
+# have pushed the ring into the lens; both are the change he did not ask for.
+#
+# WHAT THE RIM IS DOING, measured on the candidate stills rather than assumed,
+# because the old note here got it wrong twice over. In the two DAY plates the
+# rim is the only thing separating the eye: the lens sits +7.6 luma over the
+# forehead in the landscape day (p10 BELOW the skull's, so on part of its
+# circumference there is no step at all) and -0.9 in the portrait day, where it
+# is a shade darker than the skull. In the two NIGHT plates it is not what makes
+# the eye visible - the lens is +40 and +23 over the forehead there, and 80-110
+# over the skull beside it, so a lit disc reads on its own - but it still frames
+# the eye and stops it blooming into the dark. Halving it is therefore the
+# change that could cost the day plates their separation, and the stills of the
+# delivered look were read for exactly that before the plates were rendered.
+# The old note said the eye is simply lighter than the skull and that the rim
+# mattered in three states; the first was wrong by 8 luma, the second by one
+# state, and together they underrated the rim for a round.
+#
+# The lens is the same cap of a sphere it was - same geometry, same material,
+# same 9 mm apex - and the ring keeps the candidate's own tessellation (40
+# segments, 12 rings): its outline is that polygon, whose edges stand at most
+# 0.07 px inside the true circle at the landscape's 21 px radius and 0.10 px at
+# the portrait's 34 px, so the facet count is not what a ragged edge here could
+# come from. What could bite the outline is the SKULL's own faceting cutting it,
+# and that is why the ring stands proud: at its outer edge its back is 1.3 mm
+# clear of the skull, and the skull's facets sit up to 0.8 mm inside the ideal
+# sphere, so the ring's silhouette is its own and nothing else's. That margin was
+# 2.6 mm on the 5 mm candidate; it is halved with the tube and it is still
+# enough, which is the one thing the thinner rim could have broken.
 EYE_LENS = emissive(TEAL, 0.55, base=[0.008, 0.070, 0.058], roughness=0.075)
-EYE_LENS_SOFT = emissive(TEAL, 0.52, base=[0.010, 0.075, 0.062], roughness=0.16)
-EYE_MOUNT = {"inputs": {"base_color": [0.0035, 0.0090, 0.0100],
-                        "specular_roughness": 0.50, "base_metalness": 0.35,
-                        "specular_weight": 0.35}}
 EYE_SEAT = {"inputs": {"base_color": [0.0022, 0.0060, 0.0068],
                        "specular_roughness": 0.62, "base_metalness": 0.25,
                        "specular_weight": 0.22}}
-EYE_RING = emissive(TEAL, 0.70, base=[0.010, 0.050, 0.044], roughness=0.25)
-# A face spec for a candidate: the hero's brow, mouth and skull untouched, the
-# eye replaced by a list of parts. `tilt` squares the assembly to the skull.
-# The MOUTH is the delivered one on every candidate, so the eye is the only
-# thing that varies between them. An earlier pass gave all six a wider centre
-# piece and the arms moved 1 mm out, on the theory that the delivered joint
-# reads as a hard "v" at the portrait cut's 55 px. The renders say otherwise:
-# the delivered mouth is a soft curve, and the wider centre piece makes a
-# plateau at the top of the joint that reads as a kink - a "v" with a bump in
-# the middle. Reverted; the delivered mouth is the better one at both sizes.
-CAND_MOUTH = FACE_HERO["mouth"]
-CAND_MOUTH_SIDE = FACE_HERO["mouth_side"]
-def _cand(parts, brow=None, mouth=None, mouth_side=None):
-    f = dict(FACE_HERO)
-    f["pupil"] = None
-    f["spark"] = None
-    f["eye_parts"] = parts
-    f["brow"] = brow if brow is not None else FACE_HERO["brow"]
-    f["mouth"] = mouth if mouth is not None else CAND_MOUTH
-    f["mouth_side"] = (mouth_side if mouth_side is not None
-                       else CAND_MOUTH_SIDE)
-    return f
-_Z = face_plane(0.058, 0.014)[0]
+# The rim's two figures, named here because the whole look of this face rests on
+# them: the inner edge is the lens's visible circle and does not move, the tube
+# is the half-thickness he asked for.
+EYE_RIM_INNER = 0.0325
+EYE_RIM_TUBE = 0.0025
 def _dome(rho, proud, mat):
     """A shallow dome standing `proud` of the skull, its edge on a circle of
-    radius `rho`: the eye's lens, or the dark seat it sits in."""
+    radius `rho`: the eye's lens."""
     r, dz = lens_sphere(rho, proud)
     return {"kind": "sphere", "radius": r}, (0.0, 0.0, dz), mat
-FACE_CANDIDATES = {
-    # 1. GOGGLE - the lens in a mount: a glass lens standing 9 mm proud of a dark
-    # bezel that stands 2.5 mm off the skull on its own rim. The edge is a dark
-    # ring all round; the lens's own gloss is the shading; nothing inside it.
-    #
-    # The bezel is a RING, not a shallow dome, and that is what makes its outline
-    # clean. A dome meets the skull at 11 deg, and the skull is a 32x20 mesh whose
-    # facets sit up to 0.8 mm inside the ideal sphere: at 11 deg that moves the
-    # meeting line by 4 mm, so the mount's edge comes out as a polygon with
-    # notches (measured 4.3 px peak-to-peak against a fitted ellipse). A ring
-    # standing clear of the skull is bounded by its own silhouette, which is the
-    # ring's own tessellation and nothing else.
-    "goggle": _cand([
-        ("Seat", {"kind": "torus", "radius": 0.0375, "tube": 0.0050},
+# The shipped eye, in the plane tangent to the skull at the eye's axis: the ring
+# at its own centre radius and z, and the lens inside it. The z of the ring is
+# the candidate's own -3.0 mm: with a 2.5 mm tube the ring stands 3.8 mm proud of
+# the skull at its outer edge, so its silhouette is still its own, and its back
+# is 1.3 mm clear of the skull there, which is hidden by the ring's own body and
+# is less than the 2.6 mm the 5 mm candidate had.
+FACE_HERO = dict(
+    FACE_REFERENCE,
+    pupil=None,
+    spark=None,
+    eye_parts=[
+        ("Seat", {"kind": "torus",
+                  "radius": round(EYE_RIM_INNER + EYE_RIM_TUBE, 5),
+                  "tube": EYE_RIM_TUBE},
          (0.0, 0.0, -0.0030), EYE_SEAT),
         ("Body",) + _dome(0.0345, 0.009, EYE_LENS),
-    ]),
-    # 2. SQUIRCLE - a small square screen: a dark slab frame with a square
-    # opening, and a curved lens filling it. The square is the idea; the lens is
-    # a cap of a sphere, dished back to the corners, and that curvature is what
-    # gives the inside a falloff. It started as a flat rounded-box tile, and a
-    # flat face has one normal, so it shades as one value: in the landscape night
-    # plate its interior read 5 luma from quadrant to quadrant with 69 % of it
-    # within +-5 of the median - the uniform lit tile this round calls a failure.
-    #
-    # The frame is 10 mm wide for a geometric reason, not a taste one. The skull
-    # is a solid sphere: the lens can only be seen where it stands in front of
-    # it, so its visible edge is the circle where the two spheres cross, and that
-    # circle has to fall UNDER the frame's body - behind it, out of sight - or
-    # the lens shows as a bright fringe round the outside of the frame (a 6 mm
-    # frame did exactly that, 2 px of mint outside the black on every side).
-    # With the crossing at 32.5 mm and the frame's body from 28 to 38 mm, the
-    # cap fills the 56x52 mm opening and its edge is hidden. The corners of the
-    # opening reach 38 mm, past the crossing, so each corner keeps a small dark
-    # wedge - it reads as a rounded corner on the lit panel.
-    "squircle": _cand([
-        ("BarT", {"kind": "rbox", "size": (0.076, 0.010, 0.022), "radius": 0.003},
-         (0.0, 0.031, -0.009), EYE_SEAT),
-        ("BarB", {"kind": "rbox", "size": (0.076, 0.010, 0.022), "radius": 0.003},
-         (0.0, -0.031, -0.009), EYE_SEAT),
-        ("BarR", {"kind": "rbox", "size": (0.010, 0.072, 0.022), "radius": 0.003},
-         (0.033, 0.0, -0.009), EYE_SEAT),
-        ("BarL", {"kind": "rbox", "size": (0.010, 0.072, 0.022), "radius": 0.003},
-         (-0.033, 0.0, -0.009), EYE_SEAT),
-        ("Body", {"kind": "sphere", "radius": 0.053},
-         (0.0, 0.0, -0.045), EYE_LENS_SOFT),
-    ]),
-    # 3. PILL - no mount at all: a wide oval dome, the eye as a soft bar of
-    # light. Its structure is the gradient across the dome and the line where it
-    # leaves the skull; with no frame there is no dark edge to lean on, so this
-    # is the softest of the five and the one most dependent on its own shading.
-    "pill": _cand([
-        ("Body", {"kind": "sphere", "radius": 0.0262,
-                  "scale": (1.36, 0.96, 1.0)},
-         (0.0, 0.0, -0.0100), EYE_LENS),
-    ]),
-    # 4. SLIT - a lit tube lying in a narrow dark slot: the eye as a sensor. The
-    # lens is a CYLINDER along X, not a flat bar, because a flat bar has one
-    # normal and shaded as one value: its inside measured 5 luma from quadrant to
-    # quadrant in the landscape night plate with 63-77 % of it within +-5 of the
-    # median. A tube curves across its height, so the key light runs a highlight
-    # along its top and the surface falls away below: 11.6 in the same frame, and
-    # 30.5 against 10.3 in the portrait day plate. The tube is 74 mm long and
-    # 32 mm across, inside the 80x38 mm slot, so the slot's dark edge shows above
-    # and below it.
-    "slit": _cand([
-        ("Seat", {"kind": "rbox", "size": (0.080, 0.038, 0.026), "radius": 0.014},
-         (0.0, 0.0, -0.0100), EYE_SEAT),
-        ("Body", {"kind": "cylinder", "radius": 0.016, "height": 0.074,
-                  "segments": 28},
-         (0.0, 0.0, -0.0080), EYE_LENS),
-    ]),
-    # 5. HALO - a lit ring outside the lens, set into the same dark seat: the
-    # structure is a circle of light around the eye, not a mark inside it. The
-    # seat is ringed by a proud bezel for the reason given under GOGGLE: its own
-    # outline is a silhouette, and the seat's edge - which is a shallow dome and
-    # cannot help being cut by the skull's facets - is buried inside it.
-    #
-    # What the frames show: dark bezel, a bright 4-6 px ring, a 2 px dark gap,
-    # then the lit lens - three concentric boundaries on a 59 px eye in the
-    # portrait and 36 px in the landscape. So the ring does read as an annulus
-    # round a lit centre, i.e. as an iris, and this note used to claim the
-    # opposite. It is not a pupil - the ring is light and it is outside the lens,
-    # not a mark in the middle - but "like an iris" is the risk this design
-    # carries at delivery size and it belongs to the owner's read, not to ours.
-    "halo": _cand([
-        ("Seat", {"kind": "torus", "radius": 0.0400, "tube": 0.0050},
-         (0.0, 0.0, -0.0032), EYE_SEAT),
-        ("Bowl",) + _dome(0.0385, 0.003, EYE_SEAT),
-        ("Ring", {"kind": "torus", "radius": 0.0300, "tube": 0.0022},
-         (0.0, 0.0, 0.0022), EYE_RING),
-        ("Body",) + _dome(0.0255, 0.011, EYE_LENS_SOFT),
-    ]),
-}
+    ],
+)
+# The one face a build can still ask for by name: the reference, for the contact
+# sheet that puts the shipped face and the old one side by side. The four losing
+# candidates of that round are gone - one face is the face, and a menu in the
+# generator is dead weight a reader has to rule out.
+FACE_CHOICES = {"reference": FACE_REFERENCE}
 def eye_assembly(name, side, face):
     """The eye as one node at the eye's own centre, every part under it.
 
@@ -3046,13 +2977,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     nodes, anim = [], []
     rnd = random.Random(7)
     DUR = duration
-    # The hero's face: the delivered one unless a candidate is named. Only his
-    # head and his own face tracks read this; the four stations keep FACE_STATION
-    # and are byte-identical in every candidate.
-    if face is not None and face not in FACE_CANDIDATES:
-        raise SystemExit(f"no face candidate called {face!r}; "
-                         f"try one of {', '.join(sorted(FACE_CANDIDATES))}")
-    hero_face = FACE_CANDIDATES[face] if face else FACE_HERO
+    # The hero's face: the shipped one unless the reference is asked for. Only
+    # his head and his own face tracks read this; the four stations keep
+    # FACE_STATION, frame for frame.
+    if face is not None and face not in FACE_CHOICES:
+        raise SystemExit(f"no face called {face!r}; "
+                         f"try one of {', '.join(sorted(FACE_CHOICES))}")
+    hero_face = FACE_CHOICES[face] if face else FACE_HERO
     # One module is 8 s. Each station plays it on its own period and phase, so
     # the four never beat in unison.
     MOD = 8.0
@@ -6600,8 +6531,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     HERO_BLINK = dict(dur=0.18, closed=0.10)
     for head_name, times in BLINKS.items():
         hero = head_name == "assistHead"
-        # The parts a blink scales: the delivered face has three per eye, a
-        # candidate has the one assembly node that carries all its parts.
+        # The parts a blink scales: the shipped face has ONE node per eye, the
+        # assembly that carries the rim and the lens; the reference face has
+        # three (eye, pupil, spark).
         parts = ("Eye",) if (hero and hero_face.get("eye_parts")) \
             else ("Eye", "Pupil", "Spark")
         for side in (-1, 1):
@@ -6611,7 +6543,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                     # A closed eye does not carry a catchlight: the spark is
                     # squashed to 2 % of its height, not removed - it still shows
                     # as a bright dash on the shut lid, which is why the
-                    # candidate faces have no spark at all.
+                    # shipped face has no spark at all.
                     kw = dict(kw, closed=0.02)
                 anim.append(blink(f"{head_name}{part}{side}", times, **kw))
     SMILES = {
@@ -7196,9 +7128,10 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--window", nargs=2, type=float, default=None,
                     metavar=("START", "END"))
-    ap.add_argument("--face", default=None, choices=sorted(FACE_CANDIDATES),
-                    help="the hero's face: the delivered one unless a candidate "
-                         "is named here")
+    ap.add_argument("--face", default=None, choices=sorted(FACE_CHOICES),
+                    help="the hero's face: the shipped one unless 'reference' "
+                         "is named here, which is the old pupil face kept for "
+                         "the comparison render")
     args = ap.parse_args()
     if args.selftest:
         raise SystemExit(selftest())

@@ -8,11 +8,12 @@ labels are drawn with a 5x7 bitmap font kept in this file: no imaging library
 on this machine has text, and the sheet has to be reproducible from the
 workspace alone.
 
-    python3 tools/contact_sheet.py --dir generated/faces-v92
+    python3 tools/contact_sheet.py --dir generated/faces-v93
 
 Writes contact-landscape-day-neutral.png, contact-landscape-night.png and
-contact-portrait-day-neutral.png into that folder, panels in the order
-delivered, then the candidates in the generator's own order.
+contact-portrait-day-neutral.png into that folder, panels in the order the
+shipped face first and then the reference, which is the only other face the
+generator still renders.
 """
 import argparse
 import os
@@ -134,16 +135,16 @@ def write_png(path, w, h, rows):
 
 
 def names():
-    """delivered, then the candidates in the generator's own order."""
+    """The shipped face, then the reference - the order the sheets are read in."""
     out = subprocess.run([sys.executable, "-c",
                           "import sys; sys.path.insert(0, %r);"
                           "import build_scene as b;"
-                          "print(' '.join(sorted(b.FACE_CANDIDATES)))"
+                          "print(' '.join(sorted(b.FACE_CHOICES)))"
                           % os.path.join(ROOT, "assets", "promo-bots")],
                          capture_output=True, text=True)
     if out.returncode:
-        raise SystemExit(out.stderr.strip() or "cannot read FACE_CANDIDATES")
-    return ["delivered"] + out.stdout.split()
+        raise SystemExit(out.stderr.strip() or "cannot read FACE_CHOICES")
+    return ["shipped"] + out.stdout.split()
 
 
 def sheet(folder, fname, cut, state, moment, header, panels):
