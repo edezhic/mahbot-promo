@@ -142,12 +142,35 @@ The delivered plate is scanned once for the renderer's own sentinel mark - a
 saturated magenta patch of a few pixels, which is what a refused sample or a
 non-finite pixel is written as - on every frame the film plays, and the frame and
 its coordinates are reported in the round's ticket. It is not a step in
-`./build.sh` and not a gate: the documents station's findings sheet carries an
-authored violet seal that is close enough to that magenta that a colour threshold
-would either miss the mark or fire on the art, and decoding 984 frames is not
-something an instant manifest check should start doing. The renderer's own
-warning about samples that encode invisibly is not the same thing and is not
-trusted as a substitute.
+`./build.sh` and not a gate: decoding 984 frames is not something an instant
+manifest check should start doing. `python3 tools/sentinel_scan.py <file>...` is
+the scan used each round. It decodes every frame and prints the frames,
+coordinates and RGB it found; its mask is magenta = R >= 100, B >= 110, G <= 80,
+which the film's own violet (#9b8cff, G ~ 140) and the documents station's
+authored seal, the same family, cannot reach - across the delivered set it has
+fired on nothing but the one mark the generator's header describes. It is a
+colour threshold and not a semantic check, so a hit is read against its frame
+before it is believed, and the tool exits 0 whether it finds a mark or not:
+only a file it cannot read to its end makes it exit 2 - a missing path, a file
+that is not a video, or a truncated one. It judges "to the end" three ways,
+because a truncated stream does not always fail loudly: ffmpeg's exit status,
+anything ffmpeg writes to stderr (it runs at `-v error`), and the decoded count
+against the container's own where the container states one. So a truncated file
+is named with what it did decode - "decoded 157 of 984 frames", or "decoded 158
+frames, ffmpeg said: …" where the container states no count - and never reported
+as a clean file. The renderer's own warning about samples that encode invisibly
+is not the same thing and is not trusted as a substitute.
+
+A mark that is found is judged by how long it lasts and how far it spreads: one
+non-finite sample on one frame, a couple of pixels wide, is a note wherever it
+falls; a mark that persists across frames, grows or repeats is a blocker. Count
+what the file carries, not what the renderer reports: a sample can be present in
+a still and absent from the encoded video, so a plate's `meta.json` and the file
+it describes can disagree and only a frame-by-frame scan of the delivered media
+says what a viewer sees. The residual is renderer-side and moves with the sample
+sequence, so re-rolling a plate for a single-frame pixel has never produced a
+clean one - the record of what was tried, and of the one real scene bug this hunt
+found, is the generator's header, "THE NON-FINITE SAMPLE".
 
 ## Rules
 

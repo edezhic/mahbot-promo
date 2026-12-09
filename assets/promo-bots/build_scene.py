@@ -200,6 +200,66 @@ learned:
     visible 15 px snaps over the typing beat, where the eased move reads as
     4 px, 4 px, 3 px.
 
+THE HERO'S FACE is the one place where the rig is forked, and the fork is a set
+of VALUES (FACE_HERO beside FACE_STATION), not a second rig: the stations keep
+the face they had, frame for frame (their nodes and their smile/brow/blink
+tracks are byte-identical), and only the hero's head is built from the other
+dict. What the fork changes, and why, is measured on the delivered v87 plates:
+
+  - the eye's emission comes down from 5.2 to 0.7. At 5.2 the eye ran 234 luma
+    with the pupil at 234 and the spark at 243 - everything above 200, so the
+    eye was one clipped pale disc with a white-hot dot buried in it. At 0.7 the
+    eye is a teal disc (about 150 in the landscape cut, 190 in the portrait)
+    with a rim the viewer can see.
+  - the pupil goes from a bright bump to a small dark matte disc. A pupil is
+    what makes a lit eye read as an eye, and it has to be matte: a smooth
+    dielectric cap on a lit eye mirrors the fill light across its whole face and
+    reads as a grey ball, which is what three rounds of "darker base colour"
+    could not fix (roughness 0.92, specular_weight 0.10, base 0.002).
+  - the spark is bigger (0.0055 -> 0.0062) and sits on the pupil's upper-left
+    surface instead of inside it, so it reads as a catchlight.
+  - the brow is shorter (0.073 -> 0.062), thinner (0.030 -> 0.017), higher, matte
+    instead of glossy, and YAWED by 0.34 rad so it follows the skull. A flat slab
+    on a sphere stands 22 mm proud at its outer end, and the shadow that end
+    casts is the frown the owner saw. The yaw also has to be carried in
+    brow_raise, because the brow's rotation track replaces the rig's.
+  - the brow's material is darker and matte (base 0.030 -> 0.013, roughness
+    0.55 -> 0.88, specular_weight 0.10). Under the day key it read 124 against a
+    145 skull; at night, where one lamp lights one side of his face, the
+    shadowed brow sat at 62-80 against an 85-90 skull and the face carried ONE
+    eyebrow for the whole night window. A darker, matte brow reads on both: 125
+    against 169 by day and 76 against 96 at night (medians 90 against 96, 68
+    against 96), and the night face fill keeps its day energy instead of being
+    halved, which is what put light on the shadowed side.
+  - the mouth is wider and curved at rest: the side pieces are turned up by
+    0.30 rad at rest and 0.62 at the top of a smile, and they turn about their
+    INNER ends (hinge=True), which keeps the joint closed. The rest angle is the
+    LAST field of FACE_*["mouth_side"] and it was read from index 3 (the corner
+    radius, 0.0024) for a whole round, which is why the delivered mouth was a
+    flat 34x6 px bar and the smile rose 6 px; with the rest angle in place the
+    corners stand 8.9 mm above the vertex at rest and the smile lifts them a
+    further 8 px. The centre piece is a 3.6 mm nub AND it rides the smile's own
+    envelope (smile_bend `centre`): left where it was placed, the arms' hinged
+    inner ends rose 6 mm at the top of a smile and the nub stayed behind, which
+    is the dark tick that hung under the vertex.
+  - the smile, the brow raise and the mouth all re-solve their z from the skull
+    (face_z). A part that only moves up the sphere slides into it: the mouth's
+    tips vanished into the head as the smile opened, and a 4.8 mm brow lift spent
+    itself sinking rather than lifting. That is why the old smile moved 2-3 px.
+  - the blink is longer (0.11 -> 0.18 s, closed for 0.10) so it reads as a blink
+    at 30 fps rather than a two-frame flicker, and the catchlight is scaled out
+    of sight on the closed frames instead of being squashed into a bright dash
+    lying on a shut lid.
+  - a soft neutral fill 0.95 m in front of his head (landscape only, 14.0 day
+    and night; nothing in the portrait, which is already lit close and bright)
+    lifts the face out of the shadow the key leaves on it. It moves the frame's
+    mean exposure by nothing (0.24 before and after) and the stations' heads by
+    0.5-1.1 luma, which is denoiser noise.
+
+Nothing else about him moves: the head's radius, its screen size and place, the
+antenna bead (its box is pixel-identical at 1.32, 3.52, 23.0 and 28.42 s), and
+the two palms the film's request and its point are solved from.
+
 THE TOP OF THE FRAME IS EMPTY. The upper half is where the film puts its
 titles. What is left up there is the back wall, the stars the integrations bot
 connects to, and nothing else. The junction is the hero: every packet in the
@@ -422,6 +482,79 @@ separation between the pair and the clear gap between them, how far the index's
 own axis passes from the address's ink box, and the fingertip's clearance of
 that box and of the head; `POINT_SOLVE=t,x,y,elbow_deg;...`
 prints the solved pose for a screen point. Both exit without writing a scene.
+
+THE NON-FINITE SAMPLE. vork marks any non-finite sample magenta and records it
+in the render's meta.json. This section records what was measured on the
+delivered files and nothing else: one real bug in this file, found and fixed
+below, and a residual that is renderer-side. No explanation of the residual is
+offered here, because none was established - do not follow a guess out of this
+paragraph.
+
+  - THE BUG, FOUND AND FIXED: THE RULED LINES SAT EXACTLY ON THE SCREEN.
+    `gridV*`/`gridH*` were centred at PZ + 0.010 with a 4 mm thickness, which
+    put their BACK faces exactly on the screen's front face at PZ + 0.008 - two
+    coplanar surfaces over the whole table, and a ray landing on that shared
+    plane has no well-defined surface to shade. The proof is a still, not a
+    re-roll: frames 683 (638,945) and 954 (729,920) reproduced exactly at 12
+    samples, seed 4, and both came back clean at the same settings once the
+    lines were embedded 1.5 mm into the screen (GRID_Z). That is 0.4 px at the
+    station's size: the table looks the same.
+
+  - THE COUNT MOVES WITH THE SAMPLE SEQUENCE, NOT WITH THE SCENE. Ten runs of
+    the same 1200 frames of the landscape day plate, each with the renderer's
+    own meta.json count:
+        8 samples,  seed 0   1 mark   frame 781 (26.03 s)
+        8 samples,  seed 1   1 mark   frame 783
+        8 samples,  seed 2   5 marks  frames 135, 225, 505, 807, 919
+        8 samples,  seed 3   5 marks  frames 139, 446, 671, 1047, 1184
+        8 samples,  seed 4   1 mark   frame 782
+        8 samples,  seed 5   3 marks  frames 758, 915, 1175
+        12 samples, seed 4   3 marks  before the coplanar fix
+        12 samples, seed 4   2 marks  after it: frames 96, 362
+        12 samples, seed 6   6 marks  after it, the first at frame 323
+        16 samples, seed 0   2 marks  frames 673, 947 (before the fix)
+    No setting tried has produced a plate with none; 12 samples is not clean.
+    The residual is renderer-side. That is all this part establishes.
+
+  - WHAT THE FILES CARRY. Counted frame by frame in each delivered file with
+    `python3 tools/sentinel_scan.py` (magenta = R >= 100, B >= 110, G <= 80),
+    the renderer's meta count and its own coordinates beside it:
+        file                 meta  file  meta says             file carries
+        bots-v89.mp4           2     1   frames 96, 362        frame 362 (704,904)
+        bots-v89n.mp4          0     0   -                     -
+        bots-v89-vertical      1     0   frame 1047 (81,1310)  -
+        bots-v89n-vertical     0     0   -                     -
+    The landscape film carries the same mark - frame 362 (12.07 s), a 2x2 px
+    block at (704,904) - and the portrait film carries none in its 984 frames.
+    Where the meta and the file disagree, the file is what counts.
+
+  - A SAMPLE CAN BE PRESENT IN A STILL AND ABSENT FROM THE ENCODED VIDEO, and
+    the mechanism is not established. A still at 3.2 s (12 samples, seed 4)
+    writes (255,0,255) at (683,1040). A 3-frame render at the same settings
+    records the same mark at frame 96 in its meta, and the decoded frame 96
+    reads (65,86,84) in a neutral 3x3 - no chroma residue, luma equal to its
+    neighbours. Frame 362 is the other case: four pixels reading R/B ~ 255 and
+    G 8-51, which the film's own encode smears into the 2x2 block it plays.
+
+  - UNVERIFIED LEAD, the only hypothesis in this section: the mark at frame 362
+    sits where two ruled lines of the code terminal cross, and those lines share
+    a front-face plane at every crossing - all of them are centred on the same z
+    with the same depth. The RULE_T comment carries the numbers. It is not
+    proven and it was not changed.
+
+  - the scene itself is finite: 1,530,492 numbers in the landscape scene, none
+    non-finite, and no primitive with a zero length or a corner radius over
+    40 % of its thinnest side; `vork check` passes.
+
+  - IF A MARK COMES BACK: one frame and a couple of pixels is a note - ten runs
+    across nine settings have produced no clean plate, so re-rolling is not a
+    cure. If it persists across frames, grows or repeats, bisect on a still at
+    that frame (four seconds) and look for coplanar or exactly-touching surfaces
+    first: that is what this round's bug was.
+
+  - READING THE OBJECT INDEX, if a later round has to: `object_ids[]` is
+    one-based in `pass_index`, so entry i describes pass i+1. Look the pass up
+    in a `{pass_index: entry}` map, never by array position.
 """
 import argparse
 import json
@@ -945,7 +1078,36 @@ def smile(name, events, wide=1.22, rise=0.12, hold=0.55, fall=0.30):
     return {"tracks": [{"path": ["nodes", name, "scale"], "keys": keys,
                         "interpolation": "LINEAR"}]}
 def smile_bend(prefix, events, lift=0.0052, ang=0.60, rise=0.24, hold=0.55,
-               fall=0.36, duration=8.0, steps=48, rest=(-0.058, 0.1505)):
+               fall=0.36, duration=8.0, steps=48, rest=(-0.058, 0.1505),
+               x=0.020, rest_ang=0.0, z=0.1505, half=0.0, hinge=False,
+               skull=None, centre=None):
+    """The two side pieces of a mouth turning up, eased, from their rest angle.
+
+    `rest_ang` is the curve the mouth holds when it is not smiling, so a face
+    can have a soft upturned mouth at rest instead of a straight line that only
+    bends for the length of an event.
+
+    `hinge` turns the piece about its INNER end instead of its centre: a box
+    rotated about its centre drops its inner end by (half)*sin(angle), which is
+    the step you see at the joint of a three-piece mouth, so the piece is moved
+    back by exactly that much and the joint stays where the centre piece left
+    it. `half` is half the piece's length.
+
+    `skull` (a piece's depth) re-places the piece on the skull as it rises: the
+    surface of a sphere moves forward as you go up it, so a mouth piece that
+    only changes y and the angle slides INTO the head as the smile opens, and
+    the smile is eaten from its tips inwards. That is what a 0.6 rad smile on a
+    3 mm-deep mouth did: it read as two thin strokes where the box broke the
+    surface. With `skull` the z of every key is solved from the piece's own
+    place on the head.
+
+    `centre` = (x, y, depth) of the small piece that fills the vertex between
+    the two arms. It has to ride the same envelope as the arms: the arms hinge
+    on their inner ends, so their inner ends rise with `lift` while the vertex
+    piece, left where it was placed, stayed behind and hung under the joint as a
+    dark tick. Given `centre`, the piece gets its own translation track on the
+    same envelope, with z solved from the skull like the arms.
+    """
     def env(t):
         v = 0.0
         for t0 in events:
@@ -966,17 +1128,48 @@ def smile_bend(prefix, events, lift=0.0052, ang=0.60, rise=0.24, hold=0.55,
         for i in range(steps + 1):
             t = duration * i / float(steps)
             e = env(t)
-            rk.append([round(t, 4), {"euler": [0.0, 0.0, round(sgn * ang * e, 5)]}])
-            tk.append([round(t, 4), [round(sgn * 0.020, 5),
-                                     round(rest[0] + lift * e, 5),
-                                     round(rest[1], 5)]])
+            a = rest_ang + ang * e
+            dx, dy = 0.0, 0.0
+            if hinge and half:
+                dy = half * math.sin(a)
+                dx = -sgn * half * (1.0 - math.cos(a))
+            cx = sgn * x + dx
+            cy = rest[0] + lift * e + dy
+            cz = z if skull is None else face_z(abs(cx), cy, skull, 0.0035)
+            rk.append([round(t, 4), {"euler": [0.0, 0.0,
+                                               round(sgn * a, 5)]}])
+            tk.append([round(t, 4), [round(cx, 5), round(cy, 5),
+                                     round(cz, 5)]])
         out.append({"tracks": [{"path": ["nodes", nm, "rotation"],
                                 "keys": rk, "interpolation": "LINEAR"}]})
         out.append({"tracks": [{"path": ["nodes", nm, "translation"],
                                 "keys": tk, "interpolation": "LINEAR"}]})
+    if centre is not None:
+        cxk, cyk, cdepth = centre
+        ck = []
+        for i in range(steps + 1):
+            t = duration * i / float(steps)
+            e = env(t)
+            cy = cyk + lift * e
+            cz = (z if skull is None
+                  else face_z(abs(cxk), cy, cdepth, 0.0035))
+            ck.append([round(t, 4), [round(cxk, 5), round(cy, 5),
+                                     round(cz, 5)]])
+        out.append({"tracks": [{"path": ["nodes", f"{prefix}MouthC",
+                                         "translation"],
+                                "keys": ck, "interpolation": "LINEAR"}]})
     return out
 def brow_raise(prefix, events, tilt=0.0, lift=0.0048, ang=-0.11,
-               rise=0.10, hold=0.40, fall=0.28, duration=8.0, steps=48):
+               rise=0.10, hold=0.40, fall=0.28, duration=8.0, steps=48,
+               at=(0.049, 0.072, 0.136), yaw=0.0, skull=None):
+    """Both brows lifting, eased, from the rest pose the face spec gave them.
+
+    `yaw` is carried through the track: the brow's rotation track replaces the
+    one the rig authored, so a brow that follows the skull has to say so here as
+    well as in FACE_*. `skull` (the brow's depth) does for the lift what it does
+    for the smile in smile_bend: a brow that only moves up the sphere sinks into
+    it, which is why a 4.8 mm lift read as nothing at all.
+    """
     def env(t):
         v = 0.0
         for t0 in events:
@@ -997,11 +1190,12 @@ def brow_raise(prefix, events, tilt=0.0, lift=0.0048, ang=-0.11,
         for i in range(steps + 1):
             t = duration * i / float(steps)
             e = env(t)
-            rk.append([round(t, 4), {"euler": [0.0, 0.0,
+            by = at[1] + lift * e
+            bz = at[2] if skull is None else face_z(at[0], by, skull, 0.0015)
+            rk.append([round(t, 4), {"euler": [0.0, round(sgn * yaw, 5),
                                                round(tilt + sgn * ang * e, 5)]}])
-            tk.append([round(t, 4), [round(0.049 * sgn, 5),
-                                     round(0.072 + lift * e, 5),
-                                     round(0.136, 5)]])
+            tk.append([round(t, 4), [round(at[0] * sgn, 5), round(by, 5),
+                                     round(bz, 5)]])
         out.append({"tracks": [{"path": ["nodes", nm, "rotation"], "keys": rk,
                                 "interpolation": "LINEAR"}]})
         out.append({"tracks": [{"path": ["nodes", nm, "translation"], "keys": tk,
@@ -1451,6 +1645,41 @@ EYE_PUPIL = emissive([0.60, 1.00, 0.96], 9.0, base=[0.05, 0.20, 0.18],
                      roughness=0.06)
 EYE_SPARK = emissive([1.00, 1.00, 1.00], 26.0, base=[0.6, 0.6, 0.6],
                      roughness=0.05)
+# THE HERO'S FACE, the same rig with the values turned down so the parts can be
+# told apart at 1080p. Measured on the delivered v87 plates, the stations' eye
+# ran 234 luma in the pupil against 187-210 in the ring around it, the spark sat
+# at 243 on a 234 pupil (9 luma - invisible), and the mouth was 7 luma off the
+# cheek. Everything was above 200: the eye was one pale disc with a white-hot
+# dot buried in it, and the parts that would have made the face read were the
+# ones the exposure had already clipped.
+#   - the eye comes down from 5.2 to 0.7 (a lit teal disc, not a lamp), so it has
+#     a rim instead of a clipped white field;
+#   - the pupil goes dark - a real pupil, the dark dot in a lit eye is what reads
+#     as an eye at 20 px - and it is matte: a smooth dielectric cap on a lit eye
+#     reflects the fill light across its whole face and reads as a grey ball,
+#     which is what two rounds of "darker base colour" could not fix;
+#   - the spark is bigger and sits ON the pupil's upper-left surface, half out of
+#     it, so it reads as a catchlight rather than a bump inside a glow;
+#   - the mouth is a DARK matte line, not a glowing one. Measured: the face it
+#     sits on runs 135 luma in the landscape cut and 215 in the portrait, and an
+#     emissive mouth at that exposure read 195 in the landscape (fine) but 212 in
+#     the portrait against a 215 cheek - invisible in the cut that needed it
+#     most. A matte dark line reads against both, and against the night face
+#     too, so one material serves all three and no state hack is needed.
+EYE_HERO = emissive(TEAL, 0.70, base=[0.015, 0.075, 0.070], roughness=0.08)
+EYE_PUPIL_HERO = {"inputs": {"base_color": [0.0020, 0.0040, 0.0040],
+                             "specular_roughness": 0.92,
+                             "base_metalness": 0.0, "specular_weight": 0.10,
+                             "emission_color": TEAL,
+                             "emission_luminance": 0.0}}
+BROW_HERO = {"inputs": {"base_color": [0.013, 0.017, 0.018],
+                        "specular_roughness": 0.88, "specular_weight": 0.10,
+                        "base_metalness": 0.0, "emission_color": TEAL,
+                        "emission_luminance": 0.02}}
+MOUTH_HERO = {"inputs": {"base_color": [0.004, 0.012, 0.011],
+                         "specular_roughness": 0.90, "specular_weight": 0.08,
+                         "base_metalness": 0.0, "emission_color": TEAL,
+                         "emission_luminance": 0.0}}
 PANEL = emissive([0.90, 0.80, 0.66], 0.05, base=[0.190, 0.172, 0.148],
                  roughness=0.55, metal=0.18)
 MOUTH = emissive(TEAL, 1.10, base=[0.02, 0.07, 0.06], roughness=0.25)
@@ -1810,7 +2039,70 @@ def chest_wordmark(name, cx, y0, z, h, mat):
         "materials": [mat],
     })
     return nodes
-def bot_head(name, pos, yaw, tip_mat=None, brow_tilt=0.0, ant=None):
+# THE FACE SPEC. One rig builds all five faces; the dict below says what each
+# part is and where it sits in the head's own frame, so the hero's face is a
+# FORK OF THE VALUES, not a second rig. Sizes are head-local units (the head
+# group carries the cut's scale, so a millimetre here is a millimetre on every
+# bot at its own size).
+#   eye / pupil   radius, x, y, z, material (x is mirrored per side)
+#   spark         radius, dx, dy, dz from the PUPIL's centre, material. The
+#                 offset is not mirrored: every catchlight in the picture falls
+#                 on the same side, because the key does.
+#   brow          size, position, corner radius, material, yaw (mirrored). The
+#                 yaw is what makes the brow follow the skull instead of
+#                 sticking out at its outer end: a flat slab on a sphere floats
+#                 proud of it at the far end and casts the shadow that reads as
+#                 a frown.
+#   mouth         centre piece: size, position, material, corner radius
+#   mouth_side    side piece: size, position, material, corner radius, and the
+#                 REST angle it is turned up by (the LAST field), so the mouth
+#                 has a soft curve at rest instead of being a straight line that
+#                 only bends for 0.9 s at a time. Read it by name, not by index:
+#                 the rest angle is index 4 and the corner radius is index 3.
+FACE_STATION = {
+    "eye": (0.031, 0.058, 0.015, 0.139, EYE),
+    "pupil": (0.017, 0.058, 0.015, 0.158, EYE_PUPIL),
+    "spark": (0.0055, -0.010, 0.009, 0.008, EYE_SPARK),
+    "brow": ((0.073, 0.030, 0.016), (0.049, 0.072, 0.136), 0.006, GLASS, 0.0),
+    "mouth": ((0.028, 0.009, 0.006), (0.0, -0.058, 0.151), MOUTH, 0.003),
+    "mouth_side": ((0.016, 0.0085, 0.006), (0.020, -0.058, 0.1505), MOUTH,
+                   0.003, 0.0),
+}
+# The hero: the same anatomy, softened and opened up. The eye is a touch bigger
+# (0.031 -> 0.0325) and much dimmer, so it reads as a lit eye with a rim instead
+# of a lamp; the pupil is a smaller, darker disc so the eye has a centre the
+# viewer can follow; the catchlight sits on that pupil; the brow is shorter,
+# thinner, matte and lies flat on the skull; the mouth is wider, and its side
+# pieces are turned up 0.30 rad at rest, so he holds a soft smile instead of a
+# straight bar. Nothing is added: no lid, no cheeks, no teeth, and the head's own
+# radius and the bead are untouched, because the bead has 2-4 px of clearance
+# under the film's s1 caps line and the portrait cut's media worker stands
+# tangent to his skull.
+def face_z(x, y, depth, proud=0.002):
+    """The z that puts a face part's front face `proud` of the skull at (x, y).
+
+    A part placed by eye on a sphere is proud at its centre and buried at its
+    ends, or the other way round; the mouth and the brow are placed on the skull
+    instead of at a number that happened to look right on one frame.
+    """
+    return round(math.sqrt(max(0.0, HEAD_R ** 2 - x * x - y * y)) + proud
+                 - depth * 0.5, 5)
+FACE_HERO = {
+    "eye": (0.0325, 0.058, 0.014, 0.138, EYE_HERO),
+    "pupil": (0.0170, 0.058, 0.014, 0.160, EYE_PUPIL_HERO),
+    "spark": (0.0062, -0.0058, 0.0068, 0.0135, EYE_SPARK),
+    "brow": ((0.062, 0.017, 0.012), (0.050, 0.074, face_z(0.050, 0.074, 0.012,
+                                                          0.001)),
+             0.0068, BROW_HERO, 0.34),
+    "mouth": ((0.0036, 0.0034, 0.006),
+              (0.0, -0.0565, face_z(0.0, -0.0565, 0.006)), MOUTH_HERO, 0.0013),
+    "mouth_side": ((0.030, 0.009, 0.006),
+                   (0.0150, -0.0565, face_z(0.0150, -0.0565, 0.006)),
+                   MOUTH_HERO, 0.0024, 0.30),
+}
+def bot_head(name, pos, yaw, tip_mat=None, brow_tilt=0.0, ant=None,
+             face=None):
+    face = face or FACE_STATION
     group = {"type": "node", "name": name,
              "translation": [round(c, 4) for c in pos],
              "rotation": {"euler": [0.0, round(math.radians(yaw), 5), 0.0]},
@@ -1823,28 +2115,35 @@ def bot_head(name, pos, yaw, tip_mat=None, brow_tilt=0.0, ant=None):
     # The rod stops 14 mm short of the bead's centre, i.e. inside it: a rod that
     # ended on the surface would show its own cap through the bead's shell.
     rod_end = [tip[i] - d[i] / ln * 0.014 for i in range(3)]
+    er, ex, ey, ez, emat = face["eye"]
+    pr, px, py, pz, pmat = face["pupil"]
+    sr, sdx, sdy, sdz, smat = face["spark"]
+    (bw, bh, bd), (bx, by, bz), brad, bmat, byaw = face["brow"]
+    (mw, mh, md), (mx, my, mz), mmat, mrad = face["mouth"]
+    (sw, sh, sd), (sx, sy, sz), smat2, srad, srest = face["mouth_side"]
     c.append(sphere(f"{name}Shell", HEAD_R, [0.0, 0.0, 0.0], SHELL_HEAD,
                     segments=32, rings=20))
     for side in (-1, 1):
-        c.append(sphere(f"{name}Eye{side}", 0.031, [0.058 * side, 0.015, 0.139],
-                        EYE, segments=24, rings=16))
-        c.append(sphere(f"{name}Pupil{side}", 0.017, [0.058 * side, 0.015, 0.158],
-                        EYE_PUPIL, segments=16, rings=12))
-        c.append(sphere(f"{name}Spark{side}", 0.0055,
-                        [0.058 * side - 0.010, 0.024, 0.166],
-                        EYE_SPARK, segments=10, rings=8))
+        c.append(sphere(f"{name}Eye{side}", er, [ex * side, ey, ez],
+                        emat, segments=24, rings=16))
+        c.append(sphere(f"{name}Pupil{side}", pr, [px * side, py, pz],
+                        pmat, segments=16, rings=12))
+        c.append(sphere(f"{name}Spark{side}", sr,
+                        [px * side + sdx, py + sdy, pz + sdz],
+                        smat, segments=10, rings=8))
         c.append(disc(f"{name}Ear{side}", 0.044, 0.022, [0.158 * side, -0.005, 0.0],
                       PANEL, axis="x", segments=20))
-    c.append(rbox(f"{name}MouthC", [0.028, 0.009, 0.006], [0.0, -0.058, 0.151],
-                  MOUTH, radius=0.003, segments=3))
+    c.append(rbox(f"{name}MouthC", list((mw, mh, md)), list((mx, my, mz)),
+                  mmat, radius=mrad, segments=3))
     for sgn in (-1, 1):
         c.append(rbox(f"{name}Mouth{'L' if sgn < 0 else 'R'}",
-                      [0.016, 0.0085, 0.006], [0.020 * sgn, -0.058, 0.1505],
-                      MOUTH, radius=0.003, segments=3))
+                      list((sw, sh, sd)), [sx * sgn, sy, sz],
+                      smat2, radius=srad, segments=3,
+                      rotation=[0.0, 0.0, sgn * srest]))
     for sgn, nm in ((-1, "BrowL"), (1, "BrowR")):
-        c.append(rbox(f"{name}{nm}", [0.073, 0.030, 0.016],
-                      [0.049 * sgn, 0.072, 0.136], GLASS, radius=0.006,
-                      segments=4, rotation=[0.0, 0.0, brow_tilt]))
+        c.append(rbox(f"{name}{nm}", list((bw, bh, bd)),
+                      [bx * sgn, by, bz], bmat, radius=brad,
+                      segments=4, rotation=[0.0, sgn * byaw, brow_tilt]))
     c.append(rod(f"{name}Ant", foot, rod_end, 0.006,
                  SHELL_DARK, 8))
     c.append(sphere(f"{name}Tip", 0.022, list(tip), tip_mat or ANTENNA,
@@ -2323,6 +2622,7 @@ LAYOUTS = {
                   "settle": (771, 735, -14)},
         "riser": None,
         "assist": {"pos": (-0.05, BENCH_TOP, 0.75), "scale": 1.42},
+        "face_fill": 14.0,
         "camera": {"pos": (-0.30, 1.14, 7.90), "target": (0.0, 0.78, -0.20),
                    "lens": 52.0, "focus": 6.6, "fstop": 2.2,
                     "sway": (0.26, 0.02, 0.22)},
@@ -2380,6 +2680,7 @@ LAYOUTS = {
                     "sway": (0.05, 0.020, 0.22)},
         "fill": {"translation": [0.0, 3.20, 4.40], "target": [0, -0.10, -0.20],
                  "energy": 120.0, "size": 2.4},
+        "face_fill": 0.0,
         "bench_gloss": {"specular_roughness": 0.26, "base_metalness": 0.20},
         "night_matte": {"strength": 0.85, "x0": 0.40, "x1": 0.55,
                         "y0": 0.52, "y1": 0.60},
@@ -3356,17 +3657,39 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                                   radius=0.0016, segments=2))
         return g
     RULE_T = 0.0022
+    # THE RULED LINES SIT INSIDE THE SCREEN, NOT ON IT. They used to be centred
+    # at PZ + 0.010 with a 4 mm thickness, which put their BACK faces exactly on
+    # the screen's front face (PZ + 0.008): two coplanar surfaces, a ray landing
+    # on their shared plane, and a shading point with no well-defined surface.
+    # The proof is a still, not a re-roll: frames 683 (638,945) and 954 (729,920)
+    # reproduced exactly at 12 samples, seed 4, and both came back clean at the
+    # same settings once the lines were embedded 1.5 mm into the screen, which is
+    # 0.4 px at the station's size: the lines do not move on screen, and no rule
+    # shares a plane with the screen any more. That is the pair this fix settles
+    # - a rule against the screen. What a rule does against another rule is the
+    # lead below, and the marks that remain in the delivered plates are elsewhere
+    # and are described in the header, "THE NON-FINITE SAMPLE".
+    # UNVERIFIED LEAD: the vertical and the horizontal rules below are all
+    # centred on the same z with the same 4 mm depth, so at every crossing their
+    # FRONT faces are exactly coplanar over a 2.2 x 2.2 mm square - the same
+    # class of condition as the bug above. The one mark the delivered set still
+    # carries on this station (landscape frame 362, (704,904)) sits at such a
+    # crossing. That is a correlation, not a cause: it was not tested, and it was
+    # not changed, because the delivered plates were rendered from this geometry
+    # and a change here needs its own render to stay honest. If a mark on the
+    # table ever becomes a blocker, give the H rules a 0.2 mm z offset first.
+    GRID_Z = 0.0085
     grid_x0, grid_x1 = -0.152, 0.192
     grid_y0, grid_y1 = 0.169, 0.391
     for k, gx in enumerate((grid_x0, -0.066, 0.020, 0.106, grid_x1)):
         code["children"].append(rbox(
             f"gridV{k}", [RULE_T, grid_y1 - grid_y0, 0.004],
-            [gx, 0.5 * (grid_y0 + grid_y1), PZ + 0.010], RULE,
+            [gx, 0.5 * (grid_y0 + grid_y1), PZ + GRID_Z], RULE,
             radius=0.0008, segments=2))
     for k, gy in enumerate((grid_y0, 0.243, 0.317, grid_y1)):
         code["children"].append(rbox(
             f"gridH{k}", [grid_x1 - grid_x0, RULE_T, 0.004],
-            [0.5 * (grid_x0 + grid_x1), gy, PZ + 0.010], RULE,
+            [0.5 * (grid_x0 + grid_x1), gy, PZ + GRID_Z], RULE,
             radius=0.0008, segments=2))
     BIT_COLS, BIT_ROWS = 4, 3
     BIT_PITCH_X, BIT_PITCH_Y = 0.086, 0.074
@@ -4903,7 +5226,8 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     abody["children"] += chest_wordmark("assistMb", 0.0, 0.212, 0.1335, 0.047,
                                         CHEST_MB)
     agrp["children"].append(bot_head("assistHead", [0.0, HEAD_Y, 0.0], 0,
-                                     tip_mat="ASSIST_TIP", ant=ANT_ASSIST))
+                                     tip_mat="ASSIST_TIP", ant=ANT_ASSIST,
+                                     face=FACE_HERO))
     aarms = {}
     for side in (-1, 1):
         n, parts = bot_arm(f"arm_assist_{side}",
@@ -4912,6 +5236,32 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         agrp["children"].append(n)
         aarms[side] = (n["name"], parts)
     nodes.append(agrp)
+    # A SOFT FILL ON THE HERO'S FACE, and on nothing else. The key is a warm
+    # rectangle 4 m up and behind the camera and the fill sits over his head, so
+    # the front of his skull falls into its own shade: the face read as a dull
+    # olive sphere with a highlight on the crown, which is the wrong side of the
+    # head for a face. This light is 0.95 m in front of him, just above the top
+    # of his head, 0.5 m across and neutral; its falloff spends almost all of it
+    # on his head and shoulders and dies before the bench behind him, so the
+    # frame's exposure does not move (mean 0.24 in both cuts before and after).
+    # It is dimmed with the rest of the day at night, where his face is the one
+    # thing the film's s5 stats sit over.
+    face_y = A["pos"][1] + HEAD_Y * ak
+    # At night the fill keeps its day energy: halving it left the hero's right
+    # brow at 62-80 luma against an 85-90 luma skull (~15 of contrast) while the
+    # lit brow had ~57, so the face carried one eyebrow through the whole night
+    # window. The fill is his own light and reaches nothing behind him, so the
+    # frame's exposure does not move with it.
+    _ff = LAY.get("face_fill", 14.0) * (1.0 if state == "day" else 1.0)
+    if _ff > 0.0:
+        nodes.append({"type": "light", "name": "faceFill", "shape": "rectangle",
+                      "translation": [round(A["pos"][0] + 0.22, 4),
+                                      round(face_y + 0.30, 4),
+                                      round(A["pos"][2] + 0.95, 4)],
+                      "target": [round(A["pos"][0], 4), round(face_y, 4),
+                                 round(A["pos"][2], 4)],
+                      "energy": round(_ff, 2), "size": 0.5,
+                      "color": INK})
     PALM_L = LAY.get("palm_l", (-0.57, 0.16, -0.61))
     PALM_R = LAY.get("palm_r", (-0.76, -0.08, -0.36))
     S6_DROP = 29.95 if layout == "landscape" else 31.10
@@ -5892,10 +6242,34 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         "head_media": (2.08, 5.12, 8.14, 11.92, 15.16, 19.92, 27.34, 30.12),
         "head_net":   (1.12, 3.88, 6.92, 10.42, 13.94, 17.44, 20.66, 27.68, 31.08),
     }
+    # The hero's face moves by its own numbers, read off FACE_HERO so the rig and
+    # the tracks cannot drift apart: his smile is nearly twice the lift of a
+    # station's and starts from a mouth that is already curved, his brows lift
+    # twice as far and more slowly, and his blink closes for two frames out of
+    # five instead of two out of four, which is the difference between a blink
+    # and a flicker at 30 fps.
+    _ms = FACE_HERO["mouth_side"]
+    _mc = FACE_HERO["mouth"]
+    HERO_SMILE = dict(lift=0.006, ang=0.32, rise=0.30, hold=0.60, fall=0.40,
+                      rest=(_ms[1][1], _ms[1][2]), x=_ms[1][0], z=_ms[1][2],
+                      rest_ang=_ms[4], half=_ms[0][0] * 0.5, hinge=True,
+                      skull=_ms[0][2],
+                      centre=(_mc[1][0], _mc[1][1], _mc[0][2]))
+    _br = FACE_HERO["brow"]
+    HERO_BROW = dict(lift=0.009, ang=-0.16, rise=0.16, hold=0.44, fall=0.32,
+                     at=_br[1], yaw=_br[4], skull=_br[0][2])
+    HERO_BLINK = dict(dur=0.18, closed=0.10)
     for head_name, times in BLINKS.items():
+        hero = head_name == "assistHead"
         for side in (-1, 1):
             for part in ("Eye", "Pupil", "Spark"):
-                anim.append(blink(f"{head_name}{part}{side}", times))
+                kw = HERO_BLINK if hero else {}
+                if hero and part == "Spark":
+                    # A closed eye does not carry a catchlight: the spark is
+                    # scaled out of sight for the two closed frames instead of
+                    # being squashed with the eye into a bright dash on a lid.
+                    kw = dict(kw, closed=0.02)
+                anim.append(blink(f"{head_name}{part}{side}", times, **kw))
     SMILES = {
         "assistHead": (3.52, 6.70, 28.42),
         "head_docs": (4.60, 13.20),
@@ -5904,8 +6278,9 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         "head_net": (3.90, 18.00),
     }
     for head_name, events in SMILES.items():
+        kw = HERO_SMILE if head_name == "assistHead" else {}
         anim.extend(smile_bend(head_name, events, duration=duration,
-                               steps=STEPS))
+                               steps=STEPS, **kw))
     BROW_EVENTS = {
         "assistHead": (2.10, 3.56, 6.74, 28.46),
         "head_docs":  (4.64, 13.24),
@@ -5915,9 +6290,10 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     }
     for head_name, events in BROW_EVENTS.items():
         kind = head_name.replace("head_", "").replace("assistHead", "assist")
+        kw = HERO_BROW if head_name == "assistHead" else {}
         anim.extend(brow_raise(head_name, events,
                                tilt=BROW_TILT.get(kind, 0.0),
-                               duration=duration, steps=STEPS))
+                               duration=duration, steps=STEPS, **kw))
     for side in (-1, 1):
         arm_name, parts = aarms[side]
         ja, jb = [], []

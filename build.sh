@@ -320,7 +320,32 @@ plates() {
   night_l=$2
   day_p=$3
   night_p=$4
-  vork render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l"
+  # The landscape day plate is rendered at 12 samples, seed 4. Every 8-sample run
+  # of this plate carried at least one mark (seeds 0, 1, 2, 3, 4, 5: 1, 1, 5, 5,
+  # 1, 3) and 12 is not clean either - no setting tried has produced a plate with
+  # none. The count moves with the sample sequence and the residual is
+  # renderer-side; the generator's header, "THE NON-FINITE SAMPLE", has the ten
+  # runs with their counts and the one real scene bug this hunt found (the
+  # terminal's ruled lines were coplanar with its screen).
+  # What the delivered files carry, counted frame by frame in each with
+  # `python3 tools/sentinel_scan.py`, with the renderer's meta count and its own
+  # coordinates beside it:
+  #     landscape day (12, seed 4)   meta 2  file 1  - frame 362 at (704,904)
+  #     landscape night (8, seed 0)  meta 0  file 0
+  #     portrait day (8, seed 0)     meta 1  file 0  - meta says frame 1047 (81,1310)
+  #     portrait night (8, seed 0)   meta 0  file 0
+  # Where the meta and the file disagree, the file is what counts: the landscape
+  # day's second mark (frame 96) and the portrait day's only mark (frame 1047)
+  # are in the meta and not in the file. The film plays frames 0-983, so one mark
+  # reaches the landscape film (frame 362, 12.07 s) and none reaches the portrait
+  # film.
+  # The rule this project works by: one sample on one frame, a couple of pixels
+  # wide, is a note wherever it falls; a mark that persists across frames, grows
+  # or repeats is a blocker, and then the cure is geometry, not another seed. Do
+  # not re-roll a plate for a one-frame pixel: no setting tried has come back
+  # clean.
+  vork render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l" \
+      --set samples=12 --set seed=4
   vork render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l"
   vork render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p"
   vork render "$SCENES/shot1080-vertical-night.json" --out "$OUT/plates/$night_p"
