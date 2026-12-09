@@ -25,7 +25,8 @@ assets/promo-bots/         build_scene.py, the plate generator, its four scenes 
                            the movement probes (hand_speed.py, move_profile.py,
                            part_motion.py, row_probe.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py,
-                           media.py, delivery.py
+                           media.py, delivery.py, face_probe.py,
+                           faces_render.py, contact_sheet.py
 generated/                 the two delivered films, named in tools/delivery.py,
                            and nothing else at its top level that the build put
                            there; generated/plates/ is where vork writes a plate
@@ -221,7 +222,53 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   SURFACE (palm or finger, and the parts that move by design - the cutter, the
   film strip, the marker, the terminal's screen - named and set aside rather
   than counted as unheld), how long before an unheld frame the hand was last on
-  the prop, and whether any station plays the same round twice.
+  the prop, and whether any station plays the same round twice. `tools/face_probe.py`
+  measures the hero's face on a rendered still: the eye's visible extent and its
+  node box (two different numbers, both named), the luma of the lens's INSIDE -
+  four quadrant medians and the share of the area within +-5 of the median, which
+  is the flatness test, since the spread over the whole lens can be all rim - and
+  the step across the eye's edge, with its sign: the portrait day plate has the
+  eye darker than the skull and the landscape day plate has it lighter, so a
+  design that only works one way round fails the other. It also reports, for a
+  design with a dark mount, how far that mount's outline is from an ellipse,
+  which is how a mount cut by the skull's facets shows itself. The measurements
+  are centred on the eye node's own origin, projected through the scene's camera:
+  a deep lens's box centre is 9 px off the axis, and a window centred there
+  measures the wrong pixels. The face's own width is measured on one basis for
+  every face: the lit silhouette at the eye row, thresholded against the skull's
+  luma read on the forehead, clear of every eye design. Where the hue group
+  cannot isolate the lens - its lit body runs into its own lit mount, which is
+  what happens on the key-lit side of the portrait day plate - the probe falls
+  back to chords along the eye's own axes and says so; both eyes of a face are
+  always measured the same way, so a block of figures never mixes the two bases.
+  It refuses a still and a scene that are not the same scene, before it measures
+  anything, and says which check failed. The identity is a digest, not a guess:
+  `tools/faces_render.py` writes `<still>.scene.json` beside every still at
+  render time - the md5 of the scene file vork rendered it from - and the probe
+  recomputes it and refuses on any difference. Node names cannot do this job:
+  the goggle's eye parts and the slit's are both `<eye>Seat` and `<eye>Body`, 821
+  nodes each, so a name comparison reported the goggle's node box as the slit's
+  without a word. A still with no `.scene.json`, or with no vork sidecar, is
+  refused rather than measured, because its frame and its scene cannot be
+  established at all. Three cheaper checks give a clearer line for the common
+  mistakes - the image's size against the scene's resolution, the frame's time
+  against the scene's duration and the still's sidecar, and the plate the still's
+  name declares against the state the scene's duration puts it in - so a crop, a
+  contact sheet or a night still handed to a day scene says exactly that. A run
+  with no vork on PATH gets one line too: it cannot be asked for a box at all.
+  `tools/faces_render.py` renders the candidate faces: four plates per face,
+  six stills, a 1:1 crop of the face from each, a `<still>.scene.json` digest of
+  the scene that rendered it and `measurements.txt`, from the face names alone -
+  `python3 tools/faces_render.py --out generated/faces-v92`. The digest is
+  written at render time and is the only exact tie between a still and its
+  scene; `--measure-only` re-runs the probe over stills already on disk and
+  writes no digest, because one rebuilt later would be an inference, not a
+  record.
+  `tools/contact_sheet.py` builds the round's contact sheets from those crops,
+  each panel labelled with its face and the sheet with its plate and moment -
+  `python3 tools/contact_sheet.py --dir generated/faces-v92`. It carries its own
+  5x7 bitmap font, because no imaging library on this machine can draw text and
+  an unlabelled grid says nothing about which face is which.
 - A time the plate and the film share inside the finale is `settle` in
   `timings.json`: the hero's point has arrived by it, and the film's first
   pulse on the address is cued by it. Both read it; neither writes it twice.
