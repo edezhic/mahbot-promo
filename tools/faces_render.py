@@ -4,34 +4,37 @@
 This is the round's renderer, not a gate: nothing in ./build.sh runs it, and it
 touches no canonical file. It writes only into the folder it is given.
 
-For each face it builds four scenes from the generator - the landscape and the
-portrait cut, day and night - and renders six stills at the moments that make
-faces comparable:
+For each of the four plates it builds the scene from the generator - the
+landscape and the portrait cut, day and night - and renders six stills at the
+moments that make the face comparable across states:
 
-    <face>-landscape-day-neutral   5.0 s   samples 12, seed 4 (the landscape
-    <face>-landscape-day-smile     4.0 s    day plate's own delivery settings)
-    <face>-portrait-day-neutral    5.0 s   samples 8, seed 0 (every other plate)
-    <face>-portrait-day-smile      4.0 s
-    <face>-landscape-night         2.0 s of the night window, i.e. 23.7 s of
-    <face>-portrait-night          2.0 s the plate, where no smile, brow or
-                                          blink event falls: the neutral face
+    shipped-landscape-day-neutral   5.0 s   samples 12, seed 4 (the landscape
+    shipped-landscape-day-smile     4.0 s    day plate's own delivery settings)
+    shipped-portrait-day-neutral    5.0 s   samples 8, seed 0 (every other plate)
+    shipped-portrait-day-smile      4.0 s
+    shipped-landscape-night         2.0 s of the night window, i.e. 23.7 s of
+    shipped-portrait-night          2.0 s the plate, where no smile, brow or
+                                            blink event falls: the neutral face
 
 and a 1:1 crop of the face from each, `<name>-face.png`, cut at delivery pixel
 size so nothing is enlarged. Beside every still it writes `<name>.png.scene.json`:
 the digest of the scene that rendered it, taken at render time. That file is what
-the probe checks a scene against, and nothing else can tell one face from
-another - the shipped face and the reference carry the same node names, so only
-the bytes of the scene identify it.
+the probe checks a scene against - only the bytes of the scene identify it, so a
+still measured against another scene fails loudly instead of printing figures.
 
-Faces: the shipped one (no `--face`, i.e. the scene a build renders) and the
-reference (the old pupil face, `--face reference`), so the sheet carries what
-the owner's change was measured against. `--face NAME` restricts the run.
+`--out` IS REQUIRED and has no default, because there is no safe one: the folder
+a round delivers is exactly the folder the next round compares against, so a
+default would either overwrite this round's stills or write into a folder that
+does not exist. A run that forgets the flag stops before rendering anything.
 
-    python3 tools/faces_render.py --out generated/faces-v93
-    python3 tools/faces_render.py --out /tmp/try --face reference --only portrait-day
+    python3 tools/faces_render.py --out generated/faces-v99
+    python3 tools/faces_render.py --out /tmp/try --only portrait-day
 
 It also writes `measurements.txt` into the output folder: the face probe's
-reading of every still it rendered.
+reading of every still it rendered, and `ring-measurements.txt`: the ring
+probe's reading of the same stills against the same scenes. Both tables are
+written by the run that renders them, so neither can drift from the stills or
+from each other.
 """
 import argparse
 import hashlib
@@ -61,33 +64,19 @@ PLATES = {
 CROP = {"landscape": (300, 260), "portrait": (400, 360)}
 
 
-def candidate_names():
-    """The face names the generator still accepts by name, read from it."""
-    out = subprocess.run([sys.executable, "-c",
-                          "import sys; sys.path.insert(0, %r);"
-                          "import build_scene as b;"
-                          "print(' '.join(sorted(b.FACE_CHOICES)))"
-                          % SCENES], capture_output=True, text=True)
-    if out.returncode:
-        raise SystemExit(out.stderr.strip() or "cannot read FACE_CHOICES")
-    return out.stdout.split()
-
-
-def build(face, cut, state, out):
+def build(cut, state, out):
     cmd = [sys.executable, os.path.join(SCENES, "build_scene.py"),
            "--layout", cut, "--res", PLATES[(cut, state)][0], "--state", state]
-    if face:
-        cmd += ["--face", face]
     if state == "night":
         cmd += ["--window", NIGHT_WINDOW[0], NIGHT_WINDOW[1]]
     cmd += ["--out", out]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
-        raise SystemExit(f"build {face or 'shipped'} {cut} {state} failed:\n"
+        raise SystemExit(f"build {cut} {state} failed:\n"
                          f"{r.stdout[-2000:]}{r.stderr[-2000:]}")
 
 
-def scene_digest(scene, face, cut, state):
+def scene_digest(scene, cut, state):
     """What the still records about the scene that rendered it.
 
     Written beside the still at render time, and the only thing that ties the two
@@ -101,7 +90,7 @@ def scene_digest(scene, face, cut, state):
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)
     return {"md5": h.hexdigest(), "bytes": os.path.getsize(scene),
-            "face": face or "shipped", "cut": cut, "state": state}
+            "cut": cut, "state": state}
 
 
 def render(scene, out, at, samples, seed):
@@ -153,20 +142,16 @@ def face_crop(src, dst, cut, box):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.path.join(ROOT, "generated", "faces-v93"))
-    ap.add_argument("--face", action="append", default=None,
-                    help="render only these (shipped, or reference)")
+    ap.add_argument("--out", required=True,
+                    help="a NEW folder for this round; never one already delivered")
     ap.add_argument("--only", default=None, metavar="CUT-STATE",
                     help="one plate only, e.g. portrait-day")
     ap.add_argument("--measure-only", action="store_true",
-                    help="re-run the probe over stills already in --out and "
-                         "rewrite measurements.txt, rendering nothing")
+                    help="re-run both probes over stills already in --out and "
+                         "rewrite measurements.txt and ring-measurements.txt, "
+                         "rendering nothing")
     a = ap.parse_args()
-    faces = [("shipped", None)] + [(n, n) for n in candidate_names()]
-    if a.face:
-        faces = [(n, f) for n, f in faces if n in a.face]
-        if not faces:
-            raise SystemExit(f"no such face: {', '.join(a.face)}")
+    faces = [("shipped", None)]
     plates = list(PLATES)
     if a.only:
         want = tuple(a.only.split("-"))
@@ -174,15 +159,39 @@ def main():
             raise SystemExit(f"--only takes one of "
                              f"{', '.join(f'{c}-{s}' for c, s in PLATES)}")
         plates = [want]
+    # What this run is supposed to produce, worked out before anything is
+    # measured. --measure-only used to walk the loop over a folder that held no
+    # stills, measure nothing, write two empty tables and exit 0 - a table that
+    # is the round's record, produced without a measurement in it. So the
+    # expected stills are named first and a missing one stops the run.
+    expected = []
+    for cut, state in plates:
+        for name, _ in faces:
+            for moment, at, samples, seed in PLATES[(cut, state)][1]:
+                expected.append("-".join(x for x in (name, cut, state, moment)
+                                         if x))
+    if a.measure_only:
+        missing = [s for s in expected
+                   if not (os.path.exists(os.path.join(a.out, s + ".png"))
+                           and os.path.exists(os.path.join(
+                               a.out, s + ".png.scene.json")))]
+        if missing:
+            raise SystemExit(
+                f"--measure-only measures stills that are already in {a.out}, "
+                f"and {len(missing)} of {len(expected)} are not there with the "
+                f"scene digest they were rendered with:\n  "
+                + "\n  ".join(missing)
+                + "\nRender them first, without --measure-only.")
     os.makedirs(a.out, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="faces-")
     lines = []
+    ring_lines = []
     try:
         for cut, state in plates:
-            for name, face in faces:
+            for name, _ in faces:
                 scene = os.path.join(tmp, f"{name}-{cut}-{state}.json")
-                build(face, cut, state, scene)
-                digest = scene_digest(scene, face, cut, state)
+                build(cut, state, scene)
+                digest = scene_digest(scene, cut, state)
                 for moment, at, samples, seed in PLATES[(cut, state)][1]:
                     stem = "-".join(x for x in (name, cut, state, moment) if x)
                     png = os.path.join(a.out, stem + ".png")
@@ -203,15 +212,48 @@ def main():
                          "--label", stem],
                         capture_output=True, text=True)
                     lines.append(f"== {stem}\n{r.stdout.strip()}")
+                    # The ring table comes out of the same loop as the face
+                    # table, over the same stills and the same scenes, so the
+                    # two can never describe different renders. It used to be
+                    # 24 hand-run probe invocations, which is how a figure taken
+                    # against the wrong scene could enter the record.
+                    q = subprocess.run(
+                        [sys.executable, os.path.join(ROOT, "tools", "ring_probe.py"),
+                         png, "--scene", scene, "--time", str(at)],
+                        capture_output=True, text=True)
+                    ring_lines.append(f"== {stem}\n{q.stdout.strip()}")
                     print(f"{stem}: {r.stdout.splitlines()[1] if len(r.stdout.splitlines()) > 1 else ''}")
     finally:
         for f in os.listdir(tmp):
             os.unlink(os.path.join(tmp, f))
         os.rmdir(tmp)
+    # Both tables say what they cover, because a table is only evidence if a
+    # reader can tell a partial run from a complete one: `--only portrait-day`
+    # writes two entries, and a table that just stopped after them would look
+    # like the record of a round.
+    head = (f"# {len(lines)} still(s): "
+            f"{', '.join(n for n, _ in faces)} x "
+            f"{', '.join(f'{c}-{s}' for c, s in plates)}"
+            f"{' (measured only)' if a.measure_only else ''}\n")
     with open(os.path.join(a.out, "measurements.txt"), "w") as fh:
-        fh.write("\n".join(lines) + "\n")
-    print(f"wrote {len(lines)} stills and measurements.txt to {a.out}")
+        fh.write(head + "\n".join(lines) + "\n")
+    with open(os.path.join(a.out, "ring-measurements.txt"), "w") as fh:
+        fh.write(head + "\n".join(ring_lines) + "\n")
+    print(f"{'measured' if a.measure_only else 'wrote'} {len(lines)} stills, "
+          f"measurements.txt and ring-measurements.txt to {a.out}")
+    # A refusal is not a measurement: the probe prints why instead of a figure
+    # when the still and the scene are not the same frame. That is the right
+    # behaviour for the probe, but a run whose table holds refusals must not end
+    # as if it had succeeded.
+    refused = [ln.splitlines()[0][3:] for ln in lines + ring_lines
+               if "no measurement" in ln]
+    if refused:
+        print(f"{len(refused)} probe run(s) measured nothing:")
+        for r in sorted(set(refused)):
+            print(f"  {r}")
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

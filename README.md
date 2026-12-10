@@ -25,8 +25,8 @@ assets/promo-bots/         build_scene.py, the plate generator, its four scenes 
                            the movement probes (hand_speed.py, move_profile.py,
                            part_motion.py, row_probe.py)
 tools/                     build_film.py, dom_path.mjs, overlap_check.py,
-                           media.py, delivery.py, face_probe.py,
-                           faces_render.py, contact_sheet.py
+                           media.py, delivery.py, face_probe.py, ring_probe.py,
+                           faces_render.py, delivered_face.py, contact_sheet.py
 generated/                 the two delivered films, named in tools/delivery.py,
                            and nothing else at its top level that the build put
                            there; generated/plates/ is where vork writes a plate
@@ -72,8 +72,9 @@ the compositions are generated, that the plates and the sound bed the film plays
 are there and whole, that the films render, and that the folder holds nothing it
 should not. It does not police what the picture contains - the count, size,
 place or motion of anything in a scene or an overlay. The probes that measure
-those (`tools/overlap_check.py`, `assets/promo-bots/part_motion.py`,
-`hand_speed.py`, `move_profile.py`, `row_probe.py`) are diagnostics run by hand:
+those (`tools/overlap_check.py`, `tools/face_probe.py`, `tools/ring_probe.py`,
+`assets/promo-bots/part_motion.py`, `hand_speed.py`, `move_profile.py`,
+`row_probe.py`) are diagnostics run by hand:
 they print their readings and always exit zero, and no build mode runs them.
 
 `--check` prints one verdict line per fact and fails if any of them fails.
@@ -182,20 +183,49 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   fails on it.
 - Edit `src/film.tmpl.html` and `src/cuts/*.json`, never the generated
   `index.html` or `index-vertical.html`.
-- The hero's face is the owner's choice out of the round that followed the
-  rejected pupils: a round lit lens sitting in a dark rim, no pupil and nothing
-  small in or on the eye. The rim's INNER edge is the circle the lens is seen
-  through, and it is the edge that stays put when the rim's thickness changes -
-  the tube went 5.0 -> 2.5 mm, the centre radius 37.5 -> 35.0 mm, the outer edge
-  42.5 -> 37.5 mm, while the visible lens moved 65.2 -> 65.3 mm across, i.e. a
-  tenth of a pixel. In both DAY plates the rim is the only thing separating the
-  eye: the lens sits +7.6 luma over the forehead in the landscape day (its p10
-  below the skull's) and a shade below the skull in the portrait day. In both
-  NIGHT plates the lens is +40 and +23 over the forehead and reads on its own,
-  and the rim frames rather than separates. So thinning it is a separation risk
-  in the two plates the film shows most, and is judged in the picture, never by
-  going back to a thick frame. `--face reference` renders
-  the old pupil face beside it; there is no other face in the generator.
+- The hero's face is a DRAWN lens inside a hairline ring - the owner's choice,
+  tuned twice with his own words: the eyes a little larger, the ring round them
+  about half as thin again, the front bot less prim. No pupil and nothing small
+  in or on the eye: the lens carries its drawing on its own vertices (a mesh
+  whose COLOR_0 the material emits), never a body laid on the eye - a slight
+  vertical falloff, a large soft highlight in the upper right of each lens and a
+  smaller one low and left. The drawing is authored once and not mirrored, and
+  that is right: one key light lights both eyes, so the same side of both lenses
+  catches it (measured on the still at 5.0 s - bright core at (942,803) in the
+  left eye and (1008,801) in the right).
+  The ring's INNER edge is the circle the lens is seen through and it is the
+  edge that grew (32.5 -> 35.0 mm) when the tube halved twice (5.0 -> 2.5 ->
+  1.25 mm); the dark footprint's outer edge stayed at 37.5 mm, so the eye grew
+  into the ring and the ring did not grow. The lens is the sphere the plain eye
+  was cut from (rho 36.2 mm), so the ring's band passes behind it and the eye
+  reads wider than its aperture. In both DAY plates the ring is what separates
+  the eye - the lens sits a few luma over the forehead in the landscape day and
+  slightly under it in the portrait day - so thinning it is a separation risk
+  judged in the picture, never by going back to a thick frame; at night the lens
+  reads on its own and the ring only frames it. The lens's own edge goes dark
+  over its last 6 % of radius, because a lens lit to its rim lights the band's
+  inner wall and the band stops being a line (measured, in `lens_drawn`).
+  THE RING STANDS CLEAR OF THE SKULL AND IS MATTE, and both are measurements
+  rather than taste. At the head's radius the skull is already 3.8-4.3 mm behind
+  the face's tangent point at the ring's radii, so a ring placed 3 mm behind that
+  point had its back half buried in the head: the band the camera saw depended on
+  where the skull's facets fell, and on the eye facing away from the key - where
+  the skull beside the band is ~107 luma against the other eye's ~148 - it
+  separated on 68 % of its circumference in the landscape day plate (64 % at
+  night). Its plane is now the tangent point (`EYE_RING_Z` 0.0) and its seat is
+  matte, which puts both eyes at 95-100 % in every state. The probe measures both
+  eyes for that reason; one eye said "100 %" about a face that did not hold it.
+  The brow is shorter, matte, yawed with the skull and canted (`brow_cant`, a
+  mirrored roll that lifts the outer ends); the mouth is wider with its side
+  pieces turned up at rest. Those two were reworked with the eye, because the
+  straight level bars were what read as stern.
+- `build()` is a function of its arguments: the materials it writes to and the
+  layout it reads are copied per call, because the night changes both in place.
+  Before that, a day scene built after a night one in the same process came out
+  with the night's link wires and light energies - a wrong scene that looked
+  entirely plausible. Nothing in `./build.sh` builds twice in one process; a
+  probe or a sweep that renders several states does.
+
 - Every hand is a palm and two fingers, one size, one arrangement: no pose
   resizes a finger or hides one, and a grip slides the pair over the prop. That
   is how the rig is built and how the acting is authored, not something the
@@ -244,17 +274,16 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   the step across the eye's edge, with its sign, and the dark band immediately
   outside the lens, `rim`: the median of the darkest pixel on each of 360 rays
   1-8 px beyond the lens's own visible edge, and how wide that dark run is. The
-  rim is the figure that matters on the shipped face, because the lens sits
-  within 8 luma of the skull in the landscape day plate (its p10 below the
-  skull's) and is slightly DARKER than the skull in the portrait day plate: in
-  both day plates it is the ring, not the lens, that makes the eye read. At
-  night the lens is +40 and +23 over the forehead and reads on its own, and the
-  ring frames rather than separates. The old note here that called the eye
-  simply lighter than the skull was wrong.
+  rim is the figure that matters, because the lens sits within 8 luma of the
+  skull in the landscape day plate (its p10 below the skull's) and is slightly
+  DARKER than the skull in the portrait day plate: in both day plates it is the
+  ring, not the lens, that makes the eye read. At night the lens is +40 and +23
+  over the forehead and reads on its own, and the ring frames rather than
+  separates. The old note here that called the eye simply lighter than the skull
+  was wrong.
   `step` is read for what it samples - the luma 4 px outside the lens's box,
-  which on the shipped face is the skull in the landscape cut, because the rim
-  is only 2.8 px wide there; it used to be the rim, so the two figures are not
-  interchangeable. It also reports how far a dark mount's outer outline is from
+  which in the landscape cut is the skull, because the ring is 1.4 px wide
+  there; it used to be the ring, so the two figures are not interchangeable. It also reports how far a dark mount's outer outline is from
   an ellipse, which is how a mount cut by the skull's facets shows itself. The measurements
   are centred on the eye node's own origin, projected through the scene's camera:
   a deep lens's box centre is 9 px off the axis, and a window centred there
@@ -269,9 +298,9 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   anything, and says which check failed. The identity is a digest, not a guess:
   `tools/faces_render.py` writes `<still>.scene.json` beside every still at
   render time - the md5 of the scene file vork rendered it from - and the probe
-  recomputes it and refuses on any difference. Node names cannot do this job:
-  the shipped face and the reference carry the same eye node names and the same
-  node count, so a name comparison cannot tell which face a still shows. A still
+  recomputes it and refuses on any difference. Node names cannot do this job: a
+  still of another face carries the same eye node names and the same node count,
+  so a name comparison cannot tell which face a still shows. A still
   with no `.scene.json`, or with no vork sidecar, is
   refused rather than measured, because its frame and its scene cannot be
   established at all. Three cheaper checks give a clearer line for the common
@@ -280,19 +309,56 @@ found, is the generator's header, "THE NON-FINITE SAMPLE".
   name declares against the state the scene's duration puts it in - so a crop, a
   contact sheet or a night still handed to a day scene says exactly that. A run
   with no vork on PATH gets one line too: it cannot be asked for a box at all.
-  `tools/faces_render.py` renders the hero's face: four plates per face, six
-  stills, a 1:1 crop of the face from each, a `<still>.scene.json` digest of the
-  scene that rendered it and `measurements.txt`, from the face names alone - the
-  shipped face and, beside it, the reference (the old pupil face, `--face
-  reference`) - `python3 tools/faces_render.py --out generated/faces-v93`. The
-  digest is
-  written at render time and is the only exact tie between a still and its
-  scene; `--measure-only` re-runs the probe over stills already on disk and
+  `tools/faces_render.py` renders the hero's face: four plates, six stills, a
+  1:1 crop of the face from each, a `<still>.scene.json` digest of the scene that
+  rendered it and two tables - `measurements.txt` from the face probe and
+  `ring-measurements.txt` from the ring probe - in one run, so neither can drift
+  from the stills or from the other: `python3 tools/faces_render.py --out
+  generated/faces-v99`. `--out` has no default on purpose: the folder a round
+  delivers is the folder the next round compares against. Both tables are written by
+  the run that renders the stills, over the same stills and the same scenes, so
+  neither can drift from them or from each other. The digest is written at
+  render time and is the only exact tie between a still and its
+  scene; `--measure-only` re-runs both probes over stills already on disk and
   writes no digest, because one rebuilt later would be an inference, not a
-  record.
-  `tools/contact_sheet.py` builds the round's contact sheets from those crops,
-  each panel labelled with its face and the sheet with its plate and moment -
-  `python3 tools/contact_sheet.py --dir generated/faces-v93`. It carries its own
+  record. It names the stills it expects before it measures anything and stops
+  if one of them is not there with its digest, and it exits non-zero if any probe
+  refused: a table that is a round's record cannot be produced without a
+  measurement in it.
+  `tools/ring_probe.py` is the instrument for the band itself, because the face
+  probe's `rim` width reads 0 px at a 1.25 mm tube - the same reading it gives a
+  face with no ring at all. It reports the band's GEOMETRIC width (the torus's
+  inner and outer circles projected through the scene's camera, exact at any
+  thickness) and its RENDERED equivalent width (the darkness integrated across
+  the band divided by its own peak contrast), plus the darkest luma against the
+  skull beside it, the share of the 360 rays that still separate, and a per-arc
+  contrast profile with its worst arc. It measures BOTH eyes by default: the
+  head is lit from one side, the eye facing away from the key sits against a
+  skull half as bright, and that is the one where a hairline gives out first.
+  Separation is reported twice - at least 25 luma under the skull, and at least
+  20 % of it - because a fixed luma threshold is not scale-free: on a shadowed
+  skull of 90 luma it asks for a 28 % drop where on a lit one of 190 it asks for
+  13 %. Neither figure replaces the other and both are in the table. The band's
+  radii are the projection of the scene's own torus INVERTED, not sampled at the
+  ray's own angle: a circle seen obliquely projects to an ellipse, and reading
+  the point at parameter t on the screen ray of angle t put the samples off the
+  band on a strongly turned head - at 32.0 s of the landscape plate it reported
+  a 0.0 luma arc on an eye whose band reads 40 luma there by direct sampling.
+  `tools/contact_sheet.py` builds the round's contact sheets from those crops
+  and the frames they were cut from, each panel labelled and the sheet with its
+  plate and moment - one sheet per cut and state, and a second
+  one for each cut's smile moment, which is the frame the brows and the mouth
+  were changed for. A panel is a face shown twice over: the whole frame at
+  delivery size, unscaled, because the question is how the eye reads in the
+  picture, and the 1:1 crop beside it, where the ring is counted. The one panel
+  that is not a raw still - the face cut out of the delivered film, its
+  dark wash and H.264 encode included - carries the moment it was cut at in its
+  own label, because that moment is not the sheet's and two panels of one face
+  under a single header without saying so would read as one moment. The moment
+  is written beside the crop by `tools/delivered_face.py`, which cuts it, and a
+  crop with no such record is left off the sheet rather than captioned with a
+  guess.
+  `python3 tools/contact_sheet.py --dir generated/faces-v99`. It carries its own
   5x7 bitmap font, because no imaging library on this machine can draw text and
   an unlabelled grid says nothing about which face is which.
 - A time the plate and the film share inside the finale is `settle` in

@@ -1,7 +1,7 @@
 # md5 of the generated scenes and compositions; ./build.sh --check
-633988cd8c964cbf9ab4333131d0ff18 assets/promo-bots/shot1080.json
-052e9d0d721b624b8aba43edaffd29ac assets/promo-bots/shot1080-night.json
-e829ac2070c18359a4cf764416b398ff assets/promo-bots/shot1080-vertical.json
-69f08839d41ed1cf16a826bf50226480 assets/promo-bots/shot1080-vertical-night.json
+296cab5118718da6371e3cf4bb63021c assets/promo-bots/shot1080.json
+63f6987692ef8e0ed445de40b5790592 assets/promo-bots/shot1080-night.json
+94001dbb23a799bf17eb063005842fa9 assets/promo-bots/shot1080-vertical.json
+6067f0defe29fbf7dc35723806fbf812 assets/promo-bots/shot1080-vertical-night.json
 6b5813b44ad404b84780e5241cf14086 assets/promo-film/index.html
 14d831f82fbf40be794ae27a60f06fd2 assets/promo-film/index-vertical.html

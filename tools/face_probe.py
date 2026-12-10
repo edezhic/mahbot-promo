@@ -15,10 +15,10 @@ The identity is a digest, not an inference. tools/faces_render.py writes
 <still>.scene.json beside every still at render time: the md5 of the scene file
 that vork rendered it from. The probe recomputes the md5 of the scene it is
 asked to measure and refuses when the two differ, naming both. Nothing weaker
-would do: two candidates can render the same node names - the goggle's eye parts
-and the slit's are both <eye>Seat and <eye>Body, 821 nodes each - so names
+would do: two different faces render the same node names - a lens in a ring and
+a plain lit eye are both <eye>Seat and <eye>Body, 821 nodes each - so names
 cannot establish which face a still shows, and a probe that compared them
-reported the goggle's node box as the slit's without a word. A still without
+reported one face's node box as another's without a word. A still without
 <still>.scene.json, or without vork's own <still>.meta.json, is refused: without
 them the frame and the scene cannot be established at all.
 
@@ -43,8 +43,8 @@ Two bases are reported and they are NOT the same number, so both are named:
 
   visible   what the frame shows of the eye's LENS: the lit body that comes
             within 18 px of the eye's axis, found on the image itself. For the
-            reference face that is the lit disc (the pupil sits inside it and
-            does not change the span); for the shipped face it is the lens
+            old pupil face that is the lit disc (the pupil sits inside it and
+            does not change the span); for the hero it is the lens
             inside the rim. It is not the whole eye: a design's dark
             mount is not lit, so a mount is outside this number - the shipped
             face's rim is 68 px across in the portrait cut while its lens, which
@@ -73,7 +73,7 @@ of the head across the eye row, thresholded between the background and the
 SKULL'S OWN LUMA, which is sampled on the forehead - the centre column, between
 22 % and 34 % of the head's box width above the eye row, clear of the brows and
 of every eye design. It used to be sampled at the head box's centre, which on a
-candidate with a wide dark mount lands on that mount: the threshold collapsed
+face with a wide dark mount lands on that mount: the threshold collapsed
 towards the background and the scan stopped at the mount, reporting a face 50 %
 narrower than it is.
 
@@ -91,7 +91,7 @@ It also reports the things the eye has to do besides being the right size:
   edge      the mean luma step across the eye's boundary, against the skull,
             and which way it goes (a lit eye on a darker skull or the reverse).
             Read the number by what it samples: it is the luma 4 px outside the
-            lens's box, and on the shipped face that is the SKULL in the
+            lens's box, and on the hero that is the SKULL in the
             landscape cut, because the rim is only 2.8 px wide there. It used to
             be the rim, so this figure changed meaning when the rim was halved;
             `rim` is the basis for the ring itself, below.
@@ -165,8 +165,14 @@ INSET = 0.22
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def read_png(path):
-    """(width, height, rows of (r, g, b)) for an 8-bit non-interlaced PNG."""
+def read_png_bytes(path):
+    """(width, height, rows of RGB bytes) for an 8-bit non-interlaced PNG.
+
+    The decoder, one copy. `read_png` wraps these rows as pixels for the
+    measurements; a tool that pastes whole frames takes them as they are, because
+    a 1920x1080 frame is 2 M tuples read as pixels and 6 MB read as bytes, and
+    the contact sheet holds five of them at delivery size.
+    """
     data = open(path, "rb").read()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise SystemExit(f"{path}: not a PNG")
@@ -213,9 +219,20 @@ def read_png(path):
                 pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
                 pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
                 line[k] = (line[k] + pr) & 0xFF
-        rows.append([tuple(line[k * bpp:k * bpp + 3]) for k in range(w)])
-        prev = line
+        # prev is the row as filtered, alpha included: the filter runs on the
+        # stride it was encoded with, whatever this reader keeps of it.
+        prev = bytearray(line) if bpp == 4 else line
+        if bpp == 4:
+            del line[3::4]
+        rows.append(bytes(line))
     return w, h, rows
+
+
+def read_png(path):
+    """(width, height, rows of (r, g, b)) - the pixel view the probe measures."""
+    w, h, rows = read_png_bytes(path)
+    return w, h, [[(r[k], r[k + 1], r[k + 2]) for k in range(0, len(r), 3)]
+                  for r in rows]
 
 
 def luma(px):
@@ -302,7 +319,7 @@ def still_scene(still):
     """The digest of the scene that rendered this still, or {} if it has none.
 
     Written by tools/faces_render.py at render time, beside the still, and the
-    only exact identity there is: node names cannot tell two candidates apart
+    only exact identity there is: node names cannot tell two faces apart
     (the goggle's eye parts and the slit's are both <eye>Seat and <eye>Body, 821
     nodes each), so what is recorded is the digest of the scene file's bytes.
     """
@@ -408,7 +425,7 @@ def check_pair(still, w, h, scene, t):
     # Last, because the checks above give the clearer line for a wrong plate, a
     # wrong moment or a crop. This is the one that cannot be fooled: the still
     # carries the digest of the scene file vork rendered it from, so any other
-    # scene - another candidate's, another state's, an edited copy - fails it.
+    # scene - another face's, another state's, an edited copy - fails it.
     got = file_md5(scene)
     if got != ss["md5"]:
         return (f"{still}: it was rendered from the {ss.get('face', '?')} "
@@ -582,7 +599,7 @@ def mount_outline(rows, w, h, centre, reach, skull):
     The same fault was described to this round as "fitted-ellipse residual
     peak-to-peak 4.6 px" on the goggle in the portrait day plate; this measure
     reads 4.3 px on that same still, so the two agree and the number can be
-    compared across candidates.
+    compared across faces and states.
     """
     cx, cy = int(round(centre[0])), int(round(centre[1]))
     radii = []
@@ -663,7 +680,7 @@ def teal_blob(rows, w, h, win, centre, skull):
     t_skull = edge[len(edge) // 2]
     # A fixed cut, because the eye and the skull are far enough apart on this
     # one axis in every state: measured on the delivered plate and the
-    # candidates, the lit lens runs 18-31 and the skull beside it 1-12.
+    # faces, the lit lens runs 18-31 and the skull beside it 1-12.
     cut = TEAL_CUT
     # The eye's dark mount is teal too (it is a dark teal material), so the hue
     # alone measures the frame as well as the lens in the portrait, where the
@@ -974,7 +991,7 @@ def main():
               f"cannot be asked for its boxes")
         return 0
     # The centre of the eye is the centre of its LENS, not of the assembly: a
-    # candidate's seat is a sphere sunk in the skull whose projected box sits
+    # face's seat is a sphere sunk in the skull whose projected box sits
     # behind and around the lens, and a window centred on the union measures the
     # wrong pixels. The lens part is called <eye>Body and is centred on the
     # eye's own axis in every design.
@@ -1044,7 +1061,7 @@ def main():
         else:
             cx = int((lens[0] + lens[2]) / 2)
             cy = int((lens[1] + lens[3]) / 2)
-        # A window sized off the HEAD, not off the node: a candidate's lens is a
+        # A window sized off the HEAD, not off the node: a face's lens is a
         # shallow sphere whose node box is the whole sphere (68 px for a 33 px
         # eye), so a window grown from it reaches the teal rim light on the
         # skull's edge and measures the head instead of the eye.
