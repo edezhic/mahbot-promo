@@ -122,6 +122,11 @@
       #ans { margin-top: 8px; position: relative; transform-origin: 60% 50%;
              display: flex; flex-direction: column; align-items: flex-end; }
 {{css.input.rule}}
+      #input .draft .c { opacity: 0; }
+      #input .draft .t {
+{{css.draft.text}}
+        white-space: nowrap;
+      }
       .msg {
         max-width: 75%; width: fit-content; padding: 10px; border-radius: 8px; box-sizing: border-box;
 {{css.msg.type}}
@@ -132,9 +137,10 @@
 {{css.role.icon}}
       #ans .role svg { width: 100%; height: 100%; fill: none; stroke: #3aa99f; stroke-width: 1.7;
                        stroke-linecap: round; stroke-linejoin: round; }
+{{css.dots.rule}}
       #dig { margin-top: 8px; width: max-content; margin-left: auto; }
       #dig .msg {
-        max-width: none;
+{{css.dig.max}}
 {{css.dig.box}}
         background: rgba(16, 15, 15, 0.72);
 {{css.dig.type}}
@@ -171,8 +177,6 @@
       #acard .arow .adoc { flex: 1 1 auto; display: flex; align-items: baseline;
 {{css.an.row}}
                                color: #e6e9ee; letter-spacing: 0.005em; }
-{{css.asz.type}}
-                                letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 {{css.aok.icon}}
       #acard .arow .aok svg { width: 100%; height: 100%; fill: none; stroke: var(--teal);
                               stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
@@ -381,12 +385,19 @@
         <div id="panel">
           <div id="bar"><i></i><i></i><i></i><span class="wm">MahBot</span></div>
           <div id="body">
-            <div id="req"><div class="msg">Есть новые модели?</div></div>
+            <!-- The beat's grammar, in the window's own order: the request, the
+                 bot's check running as its own moment (the dots), the answer in
+                 the readout slot below it, then the follow-up typed into the
+                 row. The typed line becomes the card that flies to the hand, so
+                 the row carries the short label in the flow and the typed
+                 sentence over it: the box is the label's size from the first
+                 frame and the swap cannot reflow it. -->
+            <div id="req"><div class="msg">Что в рабочих чатах?</div></div>
             <div id="ans">
-              <div class="msg"><span class="role"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="14" rx="4.5"/><path d="M12 6.5V3.2"/><circle cx="9" cy="13" r="1.2" fill="#3aa99f" stroke="none"/><circle cx="15" cy="13" r="1.2" fill="#3aa99f" stroke="none"/></svg></span>Уже отобрал.<div id="ping2"></div></div>
+              <div class="msg"><span class="role"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="14" rx="4.5"/><path d="M12 6.5V3.2"/><circle cx="9" cy="13" r="1.2" fill="#3aa99f" stroke="none"/><circle cx="15" cy="13" r="1.2" fill="#3aa99f" stroke="none"/></svg></span>Проверка чатов<span class="dots" id="dots"><i></i><i></i><i></i></span></div>
             </div>
-            <div id="dig"><div class="msg"><span class="dg"><svg id="dg1" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>12 моделей → 3 новые</div></div>
-            <div id="input"><span class="draft" id="draft">А если я сплю?</span></div>
+            <div id="dig"><div class="msg"><span class="dg"><svg id="dg1" viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg><div id="ping2"></div></span>12 сообщений, 3 вопроса. Ничего срочного.</div></div>
+            <div id="input"><span class="draft" id="draft"><span class="c" id="dcard">каждые 5 минут</span><span class="t" id="dtxt">Ответь и держи меня в курсе</span></span></div>
           </div>
           <div id="sheen2"></div>
           <div id="scanline2"></div>
@@ -396,13 +407,16 @@
         <p id="cap3" class="cap">Без <b>вас</b>.</p>
         <div id="s3scale">
         <div id="acard">
+          <!-- The automation the follow-up created: the same two words the card
+               landed with, opened up. Its row is the verdict the chat check
+               reached, not a second count. -->
           <div class="ahead">
-            <div class="atitle">Каждое утро</div>
-            <div class="ameta"><span class="aroll"><b>08:00</b></span></div>
+            <div class="atitle">Каждые 5 минут</div>
+            <div class="ameta"><span class="aroll"><b>рабочие чаты</b></span></div>
           </div>
           <div class="arowclip"><div class="arow" id="arow">
-            <span class="ag"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>
-            <span class="adoc"><b class="an">сводка.pdf</b><span class="asz">6 стр.</span></span>
+            <span class="ag"><svg viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg></span>
+            <span class="adoc"><b class="an">срочного нет</b></span>
             <span class="aok" id="aok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
           </div></div>
           <div id="atoggle"><i></i></div>
@@ -540,26 +554,54 @@
       tl.fromTo("#gl2", { opacity: 0, x: 12 }, { opacity: 0.36, x: 12, duration: 0.1, repeat: 2, yoyo: true, ease: "none", immediateRender: false }, 2.358);
       tl.to(["#gl1", "#gl2"], { opacity: 0, duration: 0.22, overwrite: "auto" }, 2.49);
 {{js.wordscrim1}}
+      // The beat's grammar: the request arrives with the window; the bot's check
+      // is its own moment between the question and the answer (3.32-5.00) - the
+      // line arrives, its three dots cycle three times, the scanline crosses the
+      // window - and the answer follows in the readout slot below it. The dots
+      // stop as the answer lands: a state, not a spinner.
+      //
+      // The check lands on the bed's pop at 3.35: the entrance starts on frame 100
+      // (3.3333) instead of 3.46, so the bubble's first pixels are on frame 101,
+      // 17 ms after the pop. The fade itself keeps the film's own entrance
+      // grammar - 0.26 s, power2.out, the same as the answer and the typed line -
+      // so the chip comes up over six frames at most 24% of its contrast a frame,
+      // not as a one-frame pop.
       tl.set("#ans", { opacity: 0 }, 0);
-      tl.fromTo("#ans", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 3.35);
+      tl.fromTo("#ans", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 3.3333);
+      gsap.utils.toArray("#dots i").forEach((d, k) => {
+        tl.fromTo(d, { opacity: 0.22 }, { opacity: 1, duration: 0.20, ease: "sine.inOut",
+                                          repeat: 4, yoyo: true, immediateRender: false }, 3.56 + k * 0.08);
+      });
+      tl.to("#dots i", { opacity: 0, duration: 0.16, ease: "power2.out" }, 4.94);
       tl.set("#dig", { opacity: 0 }, 0);
-      tl.fromTo("#dig", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 4.90);
+      tl.fromTo("#dig", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 5.00);
       tl.fromTo("#draft", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 6.60);
       tl.to("#input", { borderColor: "rgba(70, 227, 192, 0.34)", backgroundColor: "rgba(70, 227, 192, 0.05)",
                         duration: 0.30, ease: "power2.out" }, 6.60);
 {{js.panel}}
       tl.set("#panel", { overflow: "visible" }, 8.02);
       tl.set("#bar", { backgroundColor: "transparent" }, 8.02);
+      // The typed line becomes the card as the window lets go of it. The label
+      // is what sizes the box, so it is already the box's width: only the ink
+      // swaps, no sideways shift and no reflow, and the flight path is measured
+      // from a box that never changed size.
+      //
+      // One ink at a time: the typed sentence - 490 px of it against the label's
+      // 267 px pill - is gone before the label's first pixel and before the
+      // pill's fill comes up, so the two are never superimposed and the longer
+      // line is never printed outside the card.
+      tl.to("#dtxt", { opacity: 0, duration: 0.10, ease: "power2.in" }, 8.16);
+      tl.to("#dcard", { opacity: 1, duration: 0.14, ease: "power2.out" }, 8.26);
 {{js.draft.drop}}
       tl.to("#draft", { backgroundColor: "rgba(74, 73, 69, 0.94)", borderColor: "rgba(255, 255, 255, 0.10)",
-                        duration: 0.30, ease: "power2.out" }, 8.30);
-      tl.to("#draft", { color: "#e6e4d9", duration: 0.30, ease: "none" }, 8.30);
+                        duration: 0.26, ease: "power2.out" }, 8.26);
+      tl.to("#draft", { color: "#e6e4d9", duration: 0.26, ease: "none" }, 8.26);
       tl.to("#draft", { keyframes: [
 {{js.draft.path}}
       ]}, 8.84);
       tl.to("#draft", { opacity: 0, duration: 0.06, ease: "power1.in" }, 9.94);
 {{js.scanline2}}
-      tl.to("#scanline2", { opacity: 0, duration: 0.35, overwrite: "auto" }, 5.80);
+      tl.to("#scanline2", { opacity: 0, duration: 0.30, overwrite: "auto" }, 4.66);
 {{js.ping2}}
       tl.set("#cap3", { opacity: 1, y: 30 }, 10.00);
       tl.to("#cap3", { y: 0, duration: 0.34, ease: "power3.out" }, 10.00);
