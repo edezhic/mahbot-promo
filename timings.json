@@ -120,8 +120,8 @@
     {
       "selector": "#draft",
       "label": "s2 follow-up card",
-      "start": 8.5,
-      "duration": 1.5
+      "start": 8.33,
+      "duration": 1.67
     },
     {
       "selector": "#cap3",

@@ -3,5 +3,5 @@
 052e9d0d721b624b8aba43edaffd29ac assets/promo-bots/shot1080-night.json
 e829ac2070c18359a4cf764416b398ff assets/promo-bots/shot1080-vertical.json
 69f08839d41ed1cf16a826bf50226480 assets/promo-bots/shot1080-vertical-night.json
-2a60c8f7210f7c11d260d17c9c518fbc assets/promo-film/index.html
-ee03a4b08c434aca941d0d1f335723d2 assets/promo-film/index-vertical.html
+6b5813b44ad404b84780e5241cf14086 assets/promo-film/index.html
+14d831f82fbf40be794ae27a60f06fd2 assets/promo-film/index-vertical.html
