@@ -1,624 +1,14 @@
 #!/usr/bin/env python3
-"""Builds the vork scene for the MahBot promo: a row of small bots at work.
+"""Emits the plate: the 3D scene the film plays, as JSON for vork.
 
-One generator, two cuts. `--layout landscape` emits the horizontal cut and
-`--layout portrait` the vertical one; the acting, the props and the mark are
-common to both, and only the staging, the camera, the mark's height and a few
-light levels differ.
+    python3 assets/promo-bots/build_scene.py --layout landscape --state day \
+        --res 1920x1080 --out assets/promo-bots/shot1080.json
 
-The row sits in the lower third of the frame and the upper half stays empty and
-dark, because this clip is a background: titles and graphics are laid over it.
-Four stations stand on a dark, faintly reflective bench, and a fifth worker -
-the hero - stands in front of them, facing the lens. Each station must read as
-*a specific job* at 1080p: if the motion is too small to read as "drawing" or
-"cutting" it has to be made bigger, not explained.
-
-  documents  a rack holds the sheet being worked and a real stack of paper sits
-             beside the bot. The station plays FOUR ROUNDS, one per pass through
-             the module, and they are four different jobs in the same props:
-             (0) lift the rack page, turn it and tap it twice with the right hand
-             while the left holds it; (1) take the loose sheet out of the rack,
-             hold it up to be read, and set it back CROOKED - it stays crooked
-             for the rest of the plate; (2) carry the pile's top page off the
-             stack and lay it flat on the bench, so the pile is one page short
-             from then on; (3) hold the rack page up with both hands, turned and
-             high, for the finale. A page moves only while a hand is on it, and
-             that is now true of the rack page too: it used to follow round 0's
-             path in every round, so in the three rounds that work on other
-             props it rose 0.25 m out of the tray on its own and stood there
-             unheld (157 mm from the nearest finger at 24.2 s, 55 px at 1080p).
-             Each round now authors the page it actually works, and the rounds
-             that do not lift it leave it in the tray, where the left hand rests
-             on its corner - or on the rack's rail, tapping, while the right hand
-             reads. The loose sheet used to rise 0.20 m out of the tray on its
-             own at the start of every module, four times, while both hands were
-             elsewhere; its grip is now on the paper's edge instead of 42 mm above
-             it, so the fingers close on the sheet (1 mm median, 16 mm worst)
-             rather than on air.
-  code       a terminal: a display on a foot and, in front of it, a key deck.
-             The screen carries a ruled grid - a header row and three rows of
-             four cells - and under it an entry row the bot types into. A ruled
-             grid reads as a table at any distance, and the bar's length is the
-             number's width. The typing happens on the deck, not on the glass: a
-             hand cannot touch a vertical panel in front of its own chest without
-             the forearm passing through it. The right hand rides the keys and
-             each press leaves a lit cap and a character on the row above; the
-             LEFT hand commits each line on a send key at the deck's end, which
-             is also when the line clears. Four rounds, four different rows: a
-             different number of characters, a different width for each, a
-             different rhythm and a different start. And the table fills up: each
-             committed line lights one cell of the twelve, in order, for good, so
-             the terminal carries a result that is different at every point in
-             the film.
-  media      an editing desk split into two jobs, one on each side of the bot,
-             because both in front of it reads as three arms. On its LEFT, a
-             canvas the bot draws on with the left hand, one stroke at a time,
-             each stroke appearing behind the fingertip: a slide (title, four
-             lines, a chart), a page of copy only, a chart first, or three lines
-             and one long bar - a different drawing every round. The wipe is a
-             CONTACT: the hand sweeps the canvas in five passes and a stroke
-             goes on the first frame the PALM OF ITS OWN ROUND is within 25 mm of
-             it - the times are read off the solved arm of that round, not off
-             the authored path and not off another round's hand, because the
-             eased arm lags the path by up to 200 mm on a sweep and each round
-             reaches the canvas on a different path (one table for all four
-             rounds put the third round's strokes up to 154 mm from the palm;
-             the worst erasure in a round is 18/13/19/12 mm now, hand surface to
-             stroke surface, and the pen marker rides the palm). On its RIGHT, a film
-             gate with a cutter over it, worked by the right hand, which rides
-             the handle, tests the blade and brings it down: the strip parts, the
-             far piece slides away, then the blade lifts and the pieces are
-             pulled back together. The cut moves round to round. The two hands
-             never cross and never share a prop.
-  services   a patch bay, and the cords are in the bot's hands. A console
-             stands in front of it with four sockets and a post at each end
-             carrying two cords; each hand takes a cord, carries it across the
-             console and seats it, and each seating lights its socket for good
-             and brings up one of the four stars on the far wall. By the end of
-             the plate four cords hang across the panel: the picture of a system
-             that is patched in. Nothing is drawn across the sky: every
-             millimetre of cable is inside the station's own 0.4 m.
-             Before the first plug is pulled it works the board in SERVICE ROUNDS
-             (NET_SERVICE): a hand lifts, crosses to a socket, presses it once,
-             twice or holds it, or slides across two sockets, and comes back - a
-             different gesture on a different socket at its own interval, never
-             the same 1.75 s round at a fixed 1.8 s beat. Once every cord is home
-             (the last seating is inside the night window, at 24.20 s) the worker
-             CHECKS the connections it made (NET_CHECK) and then rests, instead
-             of going on pressing sockets that have nothing left to give.
-             The station's readable trace is the four lit sockets on the panel
-             and the four stars on the wall; both are sized and levelled to read
-             at 1080p in both cuts and in the night window, where the film's own
-             grade and text bands would otherwise swallow them.
-
-MOTION IS CONTINUOUS, and that is a property of the rig, not of each beat. Every
-joint is sampled at the film's 30 fps, and no key may differ from its neighbour
-by more than the move itself allows. What that costs, in the order it was
-learned:
-
-  - the two-bone solve used to aim a limb with a (pitch, swing, 0) euler, which
-    cannot point a limb along a direction whose y component is larger than the
-    limb's own yz radius - and an elbow hanging straight down is exactly such a
-    direction. The aim then silently missed by up to 39 cm and the hand lurched
-    as the target moved. It is a shortest-arc rotation now (quat_aim), all three
-    euler components are emitted, and the worst hand-to-target error in the
-    whole scene is 3.8 mm (the generator prints it as `aim:` when it is worse
-    than 1.5 mm; --selftest proves the solve on reachable targets).
-  - the euler that comes out of that aim carries a roll, and near a straight arm
-    the roll is ill-conditioned: it flipped 150 deg between two frames while the
-    palm moved 9 mm. The swing is rate-limited to MAX_SWING_STEP, and the elbow
-    keeps its side by continuity with the previous elbow.
-  - a head is not a servo. It follows its look target through a lag and neither
-    its speed nor its CHANGE of speed is free (see `follow_rate`): a head that
-    accelerates into a glance and settles out of it. A rate clamp alone gives a
-    trapezoid - full speed on the second frame of a turn and zero on the last -
-    which is a snap at both ends, and that is what the integrations worker's 27
-    deg in a tenth of a second at 21.2 s and the hero's 24 deg in three frames
-    at 18.70 s were. The look target itself is a weighted blend of every gesture
-    in flight, not the first match, and the body's lean follows the weighted
-    mean of the sides: an argmax flipped the sign inside one frame. The hero's
-    head runs through the same follower as the stations', off a table, so
-    bead_pt() and the emitted track agree frame for frame.
-  - THE BODY FOLLOWS THE HEAD, and it follows all of it. A station's trunk takes
-    a share (0.42) of the head's relative turn, two frames behind it, and its
-    arms are then solved against the turned trunk, so the shoulder socket turns
-    with the body instead of hanging off it by up to 55 mm. What it must not do
-    is follow only part of the head's motion: the glance at the core used to be
-    composed onto the look AFTER the follow, so the trunk never saw it and the
-    head did the whole 24-45 deg alone; and where an authored body turn ran the
-    other way the trunk counter-swung - the documents station took 0.25 of the
-    head's angle, in the wrong direction for the first third of a second. The
-    glance is composed before the follow now, the follow measures against the
-    trunk's own yaw, and its lag is two frames: measured on the emitted scene,
-    every station's body turns the same way as its head on 97-100 % of the
-    frames where the head turns faster than 2 deg/frame, by 0.34-0.54 of the
-    angle, and no body turns faster than 2.7 deg/frame doing it.
-  - a BODY is sampled at 30 fps and is periodic in MOD. Both were wrong: at
-    15 Hz a turn that took two frames became a two-frame linear ramp with a
-    corner at each end (a 16 mm step of the integrations worker's head and both
-    shoulders at 21.8 s), and `idle()`'s periods did not divide MOD, so every
-    wrap of the acting clock stepped the media worker's body 12 mm - the largest
-    single-frame body step in the plate. limit_rot() applies the same rate guard
-    to any track that is emitted straight from a keyed pose - the hero's head, a
-    prop's turn.
-  - the WRIST's local track is not the wrist. Its local rotation is the inverse
-    of the arm chain, so it turns exactly as fast as the shoulder and the elbow
-    do together, while the palm - which is what the eye reads - is authored to
-    hold one orientation in the world. Clamping the local track bounded a number
-    and broke the picture: the clamp saturated for half a second while the arm
-    swung, dragged the palm round with it, and let it snap back, so the sheet in
-    the docs worker's hand wobbled by up to 14 deg inside one frame at 27.70 s
-    in the portrait cut. The world orientation is authored now and the local
-    track is whatever compensation it takes; every station palm turns slower
-    than 6.2 deg a frame (was 14), and the joint that holds it still - the
-    forearm-to-palm angle - swings with the arm, which is what a wrist does (up
-    to 16.7 deg a frame at the arm's fastest swing, ramped, and the palm does
-    not move while it does).
-  - A MOVE EASES IN AND OUT, and that is a property of its timing, not of its
-    path (see `ease_moves`). A keyed target travels at a constant speed between
-    two keys, so a move that leaves a dwell leaves at full speed and stops dead
-    at the far end. Every move - a hump of travel between two dips, not a whole
-    run of them - is re-sampled through a raised cosine blended with the
-    authored timing, which keeps both endpoints exactly (no contact moves, no
-    arrival time changes) and puts the speed in the middle of the move.
-  - the arm never works at full stretch (REACH_MARGIN, 96.5 % of its reach):
-    near the end of a two-bone arm the elbow angle is hypersensitive, and a
-    millimetre of hand travel turns the joint several degrees.
-  - a free hand winds up and never quite stops (see `enliven`): a few frames of
-    travel against the coming move, a millimetre of drift while it waits, a hair
-    of overshoot as it arrives. A hand that is holding something winds up too,
-    by less: a pen or a blade hops before it starts a stroke. The wind-up is
-    deliberately small - a pull-back big enough to stay above the rest floor
-    before every keystroke measured as six new hand-speed jerks in the row.
-  - a hand with NO move at all still has to be alive. The wind-up only fires at
-    the start of a move, so the coder's left hand - which never travelled at all
-    - and the media worker's right stayed statues. Where a hand's path is still
-    for longer than 1.8 s it re-grips: it lifts a centimetre, shifts and settles
-    back onto the same point, so nothing it rests on is slid along and no
-    contact moves. A gripping hand gets a smaller one after a longer stillness,
-    so a stroke is never interrupted.
-  - the HERO's hands are keyed poses, not solved targets, so they never went
-    through enliven(): his right hand held one pose for 7.4 s at the start of
-    the plate and for another 5.5 s from 10.1. hero_life() puts the same
-    re-grips on his pose, inside a_pose(), so the palm and everything it carries
-    (the report, the page) move with it and no grip contact is broken.
-  - the hero's two hands receive three cards in 1.8 s, and two of them arrive
-    0.5 s apart. Keyed event by event, a "back to the waiting pose" key landed
-    0.01 s before the next card's catch key and the hand covered 26 cm in one
-    frame. The s4 keys are one monotone schedule with a minimum gap now, and a
-    card that arrives while the hand is still holding the previous one makes the
-    hand dip and come back. The head's s4 keys are grouped the same way: two
-    cards half a second apart are one look.
-  - a prop is never pushed by the clearance test while it is in the air. The
-    push that keeps a held prop in front of the hero's hand ramps in over 0.12 m
-    of approach, which a sheet crossing the frame at 2 m/s covers in two frames:
-    the s6 page lurched 86 mm sideways mid-flight and the s2 slip 0.36 m. Both
-    are gated off until the prop has landed.
-  - the code worker's hand moves between keys through floor + smoothstep,
-    dwelling on a key and stepping quickly between: round() with a clamp flips
-    at every half-cell and half a cell of travel happens in one frame, eight
-    visible 15 px snaps over the typing beat, where the eased move reads as
-    4 px, 4 px, 3 px.
-
-THE HERO'S FACE is the one place where the rig is forked, and the fork is a set
-of VALUES (FACE_HERO beside FACE_STATION), not a second rig: the stations keep
-the face they had, frame for frame (their nodes and their smile/brow/blink
-tracks are byte-identical), and only the hero's head is built from the other
-dict.
-
-THE EYE is a DRAWN lens inside a hairline ring - the design the owner chose out
-of the round that followed the pupils' rejection, and then tuned twice with his
-own words: the eyes a little larger, the ring round them about half as thin
-again, and the face charming rather than prim ("все еще выглядит немного
-чопорно").
-
-  - no pupil and no catchlight body. Nothing sits in the middle of the eye and
-    nothing small stands in front of it: the bead that read as a glass eyeball is
-    gone rather than darkened or shrunk. What the eye shows is a DRAWING carried
-    by the lens's own vertices (THE LENS AS A PAINTED DOME, below): a slight
-    vertical falloff, a large soft highlight in the upper right of each lens and
-    a smaller one low and left. The drawing is authored once and NOT mirrored,
-    and it does not need to be: there is one key light in the shot, so the same
-    side of both lenses catches it - measured on the still at 5.0 s, the bright
-    core sits at (942,803) in the left eye's box (917,790)-(954,829) and at
-    (1008,801) in the right eye's (983,789)-(1016,827), i.e. upper right of both,
-    which is upper-inner on the left eye. A highlight is a patch of the lens's
-    surface, not a second body standing on it.
-  - the LENS is the sphere the plain eye was cut from (rho 36.2 mm, 9 mm proud),
-    so its silhouette is the skull intersection - 39.5 px across in the landscape
-    cut - and the ring's band passes BEHIND it. That is why the eye reads larger
-    than the aperture it is seen through (35.0 mm, 38.2 px).
-  - the RING is a torus standing proud of the skull, 1.25 mm tube, inner edge
-    35.0 mm, outer 37.5 mm. Its tube has halved twice - 5.0 -> 2.5 -> 1.25 mm -
-    while the inner edge is the circle that stayed put and the dark footprint's
-    outer edge never moved: the eye grew into the ring, the ring did not grow.
-    At 1.25 mm its cross-section is sub-pixel, so its tessellation is 96x20 - its
-    outline is all the eye has to read the frame by. A trial 128-segment ring
-    bought nothing and was reverted; what can bite the outline is the SKULL's own
-    faceting cutting it, which is why the ring has to stand clear of the skull -
-    and it did not. At the head's radius (165 mm) the skull is already 3.8-4.3 mm
-    behind the tangent plane at the ring's own radii, so a ring whose centre
-    plane sat 3 mm behind that tangent had its BACK 0.5 mm inside the skull at
-    the inner edge and grazing it at the outer: the band was a torus half-sunk
-    into the head, and what the camera saw of it depended on which side of the
-    eye the skull's facets fell. EYE_RING_Z is now 0.0, the tangent point
-    itself, so the whole tube stands 2.5-3.1 mm clear - 1.7 mm even allowing the
-    skull's 0.8 mm facet error - and its silhouette is its own all the way round.
-  - the ring is LOAD-BEARING IN THE TWO DAY PLATES, a frame at night. In the day
-    plates the lens sits close to the skull's own luma - a few luma over the
-    forehead in the landscape day, and slightly UNDER it in the portrait day, so
-    there the dark band is the only thing that makes the eye read as an eye
-    rather than a shadow. In the two night plates it is not what makes the eye
-    visible: the lens is 40 and 23 luma over the forehead and 80-110 over the
-    skull beside it, so it reads on its own, and the ring only frames it and
-    stops it blooming into the dark.
-  - the lens's own edge goes DARK where the band begins: the drawing fades to 2 %
-    of its value over its last 6 % of radius, so the band is never lit by the
-    lens standing behind it. Without that fade the band stopped reading as a line
-    over a 66 deg arc of the left eye at 4.0 s, because the lens's rim was
-    lighting the band's inner wall - the measurement is in lens_drawn's docstring.
-  - the ring AT 1.25 mm is 1.4 px in the landscape cut and 2.3 in the portrait.
-    The face probe's `rim` width reads 0 px at that thickness - the same reading
-    it gives a face with no ring at all - so tools/ring_probe.py reports the
-    geometric band width and the rendered equivalent width instead, and both stay
-    readable at a hairline. It measures BOTH eyes, because they are not the same
-    frame: the head is lit from one side, and the eye facing away from the key
-    sits against a skull of ~107 luma where the other's is ~148. That eye is
-    where the half-sunk ring gave out first - it separated on 68 % of its
-    circumference in the landscape day plate, with its weakest 30 deg arc at 19
-    luma, and on 64 % at night - and it is the reason the ring now stands clear
-    of the skull and its seat is matte. A table holding one eye said "100 %"
-    about a face that did not hold it.
-
-THE BROW AND THE MOUTH were reworked with the eye, because the owner's "чопорно"
-was not the eye alone: the two straight level bars were the sternest thing on
-the face. The brow is shorter (0.062 -> 0.042 wide) and thinner, matte instead of
-glossy, YAWED by 0.34 rad so it follows the skull, and CANTED - `brow_cant` is a
-MIRRORED roll that raises the outer end of both brows, while the stations'
-`brow_tilt` is the asymmetric lean and is untouched. 0.14 rad at a 5.8 mm radius
-lifts an outer end about 1 mm, a few pixels at delivery size. The mouth is wider
-(side pieces 0.030 -> 0.034) and its side pieces turn up 0.30 rad at rest. The
-yaw has to be carried in brow_raise, because the brow's rotation track replaces
-the rig's.
-
-WHAT THE FACE KEEPS from the face it replaces, because the owner's complaints
-were about the eye and the expression, not the rig:
-
-  - the brow's material is darker and matte (base 0.030 -> 0.013, roughness
-    0.55 -> 0.88, specular_weight 0.10). Under the day key it read 124 against a
-    145 skull; at night, where one lamp lights one side of his face, the
-    shadowed brow sat at 62-80 against an 85-90 skull and the face carried ONE
-    eyebrow for the whole night window. A darker, matte brow reads on both: 125
-    against 169 by day and 76 against 96 at night (medians 90 against 96, 68
-    against 96), and the night face fill keeps its day energy instead of being
-    halved, which is what put light on the shadowed side.
-  - the mouth is curved at rest: the side pieces are turned up by 0.30 rad at
-    rest and 0.62 at the top of a smile, and they turn about their INNER ends
-    (hinge=True), which keeps the joint closed. The rest angle is the LAST field
-    of FACE_*["mouth_side"] and it was read from index 3 (the corner radius) for
-    a whole round, which is why the delivered mouth was a flat 34x6 px bar and
-    the smile rose 6 px; with the rest angle in place the corners stand 8.9 mm
-    above the vertex at rest and the smile lifts them a further 8 px. The centre
-    piece is a nub AND it rides the smile's own envelope (smile_bend `centre`):
-    left where it was placed, the arms' hinged inner ends rose 6 mm at the top of
-    a smile and the nub stayed behind, which is the dark tick that hung under the
-    vertex.
-  - the smile, the brow raise and the mouth all re-solve their z from the skull
-    (face_z). A part that only moves up the sphere slides into it: the mouth's
-    tips vanished into the head as the smile opened, and a 4.8 mm brow lift spent
-    itself sinking rather than lifting.
-  - the blink is longer (0.11 -> 0.18 s, closed for 0.10) so it reads as a blink
-    at 30 fps rather than a two-frame flicker. With no pupil and no spark there
-    is nothing left on the shut lid: the blink squashes the one eye node - the
-    whole assembly, ring and lens - and the lid is clean.
-  - a soft neutral fill 0.95 m in front of his head (landscape only, 14.0 day
-    and night; nothing in the portrait, which is already lit close and bright)
-    lifts the face out of the shadow the key leaves on it. It moves the frame's
-    mean exposure by nothing (0.24 before and after) and the stations' heads by
-    0.5-1.1 luma, which is denoiser noise.
-
-Nothing else about him moves: the head's radius, its screen size and place, the
-antenna bead (its box is pixel-identical at 1.32, 3.52, 23.0 and 28.42 s), and
-the two palms the film's request and its point are solved from. The four
-stations keep FACE_STATION, so they keep their bright pupils and the hero
-becomes the only bot in the row without one - a row-level change that follows
-from the design he chose and is visible in the frames.
-
-THE TOP OF THE FRAME IS EMPTY. The upper half is where the film puts its
-titles. What is left up there is the back wall, the stars the integrations bot
-connects to, and nothing else. The junction is the hero: every packet in the
-scene starts or ends at him. His antenna is the one asymmetric thing in the
-row - its bead is raked to his right so the film's request card can cross over
-his head without covering it (see ANT_ASSIST below for the measurement).
-
-What crosses the frame is of three kinds, and all of it is transient:
-
-  - packets, from the four stations to the hero: a bright head with a short
-    tapering tail, thrown along the bench and caught, 0.5 s each, five a clip.
-    The agents send to him, not the reverse. They never leave the row's own
-    band, so the upper half stays empty.
-  - the three OBJECTS of the list beat: a document, a code window and a
-    findings sheet, each from the station that does that work, each taken in
-    the hero's hand and sent up. This is the one thing in the plate that rises
-    out of the row's band, and it rises only under the film's own task cards.
-    The first two go to different hands and never meet; the code window and the
-    findings sheet are both delivered to the hero's left hand, and their two
-    windows are kept apart by time (S4_PLAN below), because two panels cannot
-    share a palm. Each of them leaves its station on its own arc (S4_ARC): the
-    document swings past the documents worker's shoulder rather than through
-    the sheet that worker is holding up.
-    The SIXTH beat's sheet is the one object that does NOT leave its station: it
-    is the top sheet of the documents pile from the first frame to the last and
-    is never gripped, never thrown, never in a hand. That finale is a gesture
-    instead - the hero points at the site address the film prints above him -
-    and a sheet held up in front of him only competed with the words.
-  - no panel link: nothing is emitted from the hero's bead to the film's chat
-    window - no thread, line or beam runs from his antenna to the interface.
-    `panel_link` below is unused.
-  - the stars, for the integrations bot only: four on the far wall, one for each
-    cord it seats, each lit at the moment its cord goes home and lit for good.
-    They are screen-anchored in both cuts (LAYOUTS star_px) to points the film's
-    copy never covers, sized at 1.7 mm of radius per metre of distance (about
-    19 px at the wall) and coloured warm, so a lit star reads as a lamp and not
-    as one more speck of dust. There is no drawn wire: an earlier version grew a
-    thread from the hand to a star and it read as a laser, not as a connection.
-
-THE PLATE'S CLOCK. The plate is ONE continuous performance of `duration`
-seconds and the film plays it straight through, so a cut changes the graphics
-and nothing else.
-
-  - the ACTING clock, per station, is continuous: the station's 8 s module
-    always advances. Inside a work window (`timings.json` -> `work`) it advances
-    at the module's own rate, so the authored moves play at the speed they were
-    authored at; between windows it advances at HANDLING_RATE (0.62), which is
-    what keeps the row alive - the bot keeps handling its props, slowly, instead
-    of turning to stone. The rate changes over RATE_RAMP seconds, so no move is
-    played at two speeds in two adjacent frames.
-    It used to be gated instead: the module ran only inside a window and stood
-    still outside it, and because a window is shorter than the module it also
-    ran faster inside one (1.6x for the 5 s windows). That is where the frozen
-    arms and the replayed-at-the-wrong-speed moves came from. Measured on the
-    emitted scenes, the longest stretch in which no part of a station moves a
-    pixel in a frame is 1.7 s (the integrations worker between two plugs, where
-    it waits for the next cord); before, code was frozen 15.6 s, docs 12.9 s,
-    media 12.0 s of the 40. The hero's own still stretch - 6.2 s in the middle
-    of the film, under the whole s5 beat - is 0.8 s now: he re-grips, comes up
-    off the pose and glances at the core and across the row.
-  - the work windows now say WHEN a station's task is under way; they no longer
-    gate the motion. One phase anchor per station (PHASE_AT) pins the module
-    phase at one plate time - docs at 26.20 s, where the hand-over used to be
-    (the reach went with the sheet; the anchor stayed, so nothing before it
-    moved), the others at their first window.
-  - the HEAD clock, per station, is ungated and has always been: a worker whose
-    hands are waiting still looks around.
-
-`MOD` is the length of one module (8 s). `PERIOD`, `PHASE` and `WOBBLE` give
-each station a different tempo and phase so the four never beat in unison.
-
-TWO CUTS, ONE GENERATOR.
-`--layout landscape` is the horizontal cut: four stations in one row on one
-bench, camera 7.9 m back at 52 mm, the row across the lower third. `--layout
-portrait` is the vertical cut: 1080x1920, same final profile, four stations in
-two ranks on the same bench - media and documents in front, code and services
-2.3 m behind, not raised. The camera looks *down* at the scene, so at 2.3 m of
-depth the front rank's heads project below the back rank's feet and nothing of
-the back rank hides behind the front one.
-
-The lens is why the portrait cut works: vork maps the 36 mm sensor to the
-frame's LONGER side, so 52 mm in a 1080x1920 frame is a 22-degree horizontal
-field, not the 38 degrees the landscape cut gets. The portrait cut is shot at
-52 mm from 5.0 m, which puts the same pixels-per-metre on the workers.
-
-A re-frame is not a crop. `place()` moves a station's whole block - its nodes
-and their world translation tracks - onto its slot, so the acting, the hands and
-the grips are authored once and are exact in both cuts: a pure translation
-cannot change a pose. Child nodes are deliberately not shifted, because their
-local offsets already ride on their parent.
-
-The portrait cut re-balances light rather than re-authoring it: the bench is
-seen from above instead of along, so a closer fill, one wash over the near
-bench, a light close to the camera at the front rank's height and a soft pool on
-the far wall put the depth back without lighting the air the titles go in.
-
-TWO STATES. `--state day` is the plate as the film uses it everywhere;
-`--state night` is the same performance with one lamp lit and 15 % less
-ambient, for the night beat only. The night is a separate render windowed to the
-film's night beat (`plate.night` in `timings.json`), never a grade.
-
-INVARIANTS, in order of how easily they break:
-  1. No prop is ever in the air unheld, and no hand is ever inside a prop or a
-     body. A grip is a contact point authored in world space, not a look. The
-     designed flights are the only exception: the packets between stations and
-     the hero, the three objects of the jobs beat, and the film strip parting at
-     the media station's cut.
-  2. The two hands of a station never cross and never share a prop.
-  3. Nothing is drawn outside the row's band except the three objects of the
-     list beat and the wires that belong to the far wall.
-  4. The plate is continuous: no loop, no mirror, no offset per beat. A cut is
-     a graphics change and nothing else.
-  5. Night appears only inside its window; the day render is the same
-     performance at the same frame times.
-  6. Screen-space anchors (the panel link, the s4 hand poses, the mark, the
-     point's hand path) are solved against the camera path of their own cut,
-     because a screen point moves in the room as the camera drifts.
-  7. NO STATION REPEATS A ROUND. The module is 8 s and the film is 32.8, so each
-     station plays it three or four times; the rounds must not be the same round
-     again. `ROUND[kind]` is the pass index, and every station's acting is a
-     function of it (docs 0/1/2/3, code 0/1/2/3, media 0/1/2/3, services by its
-     own authored list): what is worked on, the target, the order and the rhythm
-     all change, and docs and media leave their props in a different place. A
-     keystroke or a pen stroke may of course repeat - a round may not.
-  8. Every station's work leaves a trace the viewer can see at 1080p: the code
-     table fills cell by cell, the sockets stay lit and the cords hang, the
-     media canvas carries a different drawing, the documents leave a page
-     crooked and a page on the bench. A station that has nothing left to do
-     rests and stays alive; it does not keep working with nothing changing.
-
-THE FINALE. The hero points at the site address the film prints above him, and
-that gesture is the only thing in the plate aimed at the DOM. Five rules hold it
-together, and they are all measured, not eyeballed:
-
-  - TWO FINGERS, ALWAYS. Every hand in this film is a palm and two fingers, one
-    size, one arrangement, and no pose resizes a finger or hides one - the jaws
-    only slide along the palm and close over what the hand holds. The point is
-    therefore made with a finger the film has had all along, not with a digit
-    that appears for the finale. This is how the rig is built and how the acting
-    is authored, not a rule the build enforces: a hand at the back of the
-    portrait cut is ten pixels wide, so the pair is judged in the picture.
-  - the arm cannot reach the address: 0.40 m of arm from a shoulder 0.47 m above
-    the bench tops out well under the address's ink box in both cuts. So the hand
-    does not arrive at the address - the LINE of the index does. That line is not
-    authored: `point_aim_deg` is derived at build time from the address's ink box
-    in timings.json (`s6.addr`), seen from where the hand settles, so the hand
-    follows the box and can never point at where the address used to be.
-  - the hand reads as a point, not as a raised open hand: the pair's UPPER finger
-    is the index and the aim is solved from that jaw's base, so the finger a
-    viewer reads as pointing is the one on the line. Aimed from the palm's centre
-    instead, the index's own line would pass 18 px clear of the ink box in the
-    landscape cut and 29 in the portrait - a hand held up near the address. The
-    palm rolls up and a little toward the lens (POINT_ROLL) so the pair stands
-    35 px apart across that line at the settle (57 in the portrait) with 7 px of
-    clear gap between the two fingers, instead of one finger behind the other,
-    and the second finger stays visible below the line.
-  - the hand stays out of the film's boxes: no frame of the beat has the palm
-    under the address's backing or under any other overlay, and the fingertip
-    keeps clear of the address's ink box by the margin the probe reports.
-  - the arm never crosses the hero's own face: the head is 94 px of radius in the
-    landscape cut and 151 in the portrait, the hand is staged off its left edge,
-    and the fingertip keeps its clearance of the silhouette.
-  - `settle` in timings.json is when the point has arrived (28.2 s). It is the
-    one time the plate and the film share inside the beat, so it is written once
-    and read by both, and the film's first pulse on the address is cued by it.
-
-BUILD. `../../build.sh` generates the four scene JSONs and the md5 manifest;
-`--plates` also renders them with vork and `--films` renders both films with
-hyperframes. The four scene commands, if run by hand, are:
-
-  python3 build_scene.py --layout landscape --res 1920x1080 --duration 40 \\
-      --fps 30 --state day   --out shot1080.json
-  python3 build_scene.py --layout landscape --res 1920x1080 --duration 40 \\
-      --fps 30 --state night --out shot1080-night.json
-  python3 build_scene.py --layout portrait  --res 1080x1920 --duration 40 \\
-      --fps 30 --state day   --out shot1080-vertical.json
-  python3 build_scene.py --layout portrait  --res 1080x1920 --duration 40 \\
-      --fps 30 --state night --out shot1080-vertical-night.json
-
-`--window A B` emits only the frames in [A, B] seconds of the full plate,
-re-timed to start at 0, and sets the render duration to B - A: the night is a
-four-second window out of a forty-second scene, and rendering all 1200 frames
-to throw 1053 of them away costs 48 minutes instead of 6. This is a RENDER
-window, not a re-timing of the animation: the scene is built for the full
-duration exactly as the day plate is, and only the emitted key times are
-shifted. Keys are on the 1/30 s grid and A and B are multiples of it, so no key
-is interpolated across the cut.
-
-`--selftest` checks the rig numerically: every station's acting is authored as
-world points, so a solve that is a few millimetres out shows up there rather
-than as a hand hovering beside a sheet on screen.
-
-ENGINE. vork 0.6.3, API v2. Metres, seconds, radians; lens and sensor in mm;
-every colour is linear Rec.709. `composition.view` is the display curve and
-`composition.compositor` the graph; a composition states its space ("3d" = a
-world). This build of the renderer has no participating media, so the air over
-the bench is empty by construction, and it has no skinning or morph targets, so
-a sheet is one rigid rounded box: paper is read by how the hand holds it and by
-its angle trailing its travel (PAPER_LAG), not by deforming it. A cylinder is
-rotationally symmetric, so a cable's segments carry no roll: their aim is built
-from a fixed reference (quat_aim_y) rather than as the shortest arc from +Y,
-which is singular exactly where a hanging cable points - straight down - and
-used to flip a segment 130 deg between two frames.
-
-THE AUDIT. `part_motion.py` beside this file reads the emitted tracks back and
-reports, per node, the largest single-frame turn and travel IN WORLD SPACE -
-local tracks can be dead still while a parent turns - the number of frames that
-step against both of their neighbours, and the longest stretch a palm or a body
-holds still. It prints those readings and always exits zero: it is a probe, not
-a gate. `hand_speed.py` reports the same for the eight palms and
-`move_profile.py` the shape of each arm's moves; both print their readings and
-always exit zero, so read them. Nothing in the build runs any of the three. Run
-them after touching anything in the rig.
-
-AUTHORING AIDS. Two env vars make the finale's pose measurable instead of
-guessed, and neither prints anything unless asked: `POINT_PROBE=25.9,28.2,...`
-prints, per frame, where the hand, the two fingers' boxes, the elbow, the head
-and the bead land on screen, each finger's width across the point line, the
-separation between the pair and the clear gap between them, how far the index's
-own axis passes from the address's ink box, and the fingertip's clearance of
-that box and of the head; `POINT_SOLVE=t,x,y,elbow_deg;...`
-prints the solved pose for a screen point. Both exit without writing a scene.
-
-THE NON-FINITE SAMPLE. vork marks any non-finite sample magenta and records it
-in the render's meta.json. This section records what was measured on the
-delivered files and nothing else: one real bug in this file, found and fixed
-below, and a residual that is renderer-side. No explanation of the residual is
-offered here, because none was established - do not follow a guess out of this
-paragraph.
-
-  - THE BUG, FOUND AND FIXED: THE RULED LINES SAT EXACTLY ON THE SCREEN.
-    `gridV*`/`gridH*` were centred at PZ + 0.010 with a 4 mm thickness, which
-    put their BACK faces exactly on the screen's front face at PZ + 0.008 - two
-    coplanar surfaces over the whole table, and a ray landing on that shared
-    plane has no well-defined surface to shade. The proof is a still, not a
-    re-roll: frames 683 (638,945) and 954 (729,920) reproduced exactly at 12
-    samples, seed 4, and both came back clean at the same settings once the
-    lines were embedded 1.5 mm into the screen (GRID_Z). That is 0.4 px at the
-    station's size: the table looks the same.
-
-  - THE COUNT MOVES WITH THE SAMPLE SEQUENCE, NOT WITH THE SCENE. Ten runs of
-    the same 1200 frames of the landscape day plate, each with the renderer's
-    own meta.json count:
-        8 samples,  seed 0   1 mark   frame 781 (26.03 s)
-        8 samples,  seed 1   1 mark   frame 783
-        8 samples,  seed 2   5 marks  frames 135, 225, 505, 807, 919
-        8 samples,  seed 3   5 marks  frames 139, 446, 671, 1047, 1184
-        8 samples,  seed 4   1 mark   frame 782
-        8 samples,  seed 5   3 marks  frames 758, 915, 1175
-        12 samples, seed 4   3 marks  before the coplanar fix
-        12 samples, seed 4   2 marks  after it: frames 96, 362
-        12 samples, seed 6   6 marks  after it, the first at frame 323
-        16 samples, seed 0   2 marks  frames 673, 947 (before the fix)
-    No setting tried has produced a plate with none; 12 samples is not clean.
-    The residual is renderer-side. That is all this part establishes.
-
-  - WHAT THE FILES CARRY. Counted frame by frame in each delivered file with
-    `python3 tools/sentinel_scan.py` (magenta = R >= 100, B >= 110, G <= 80),
-    the renderer's meta count and its own coordinates beside it:
-        file                 meta  file  meta says             file carries
-        bots-v89.mp4           2     1   frames 96, 362        frame 362 (704,904)
-        bots-v89n.mp4          0     0   -                     -
-        bots-v89-vertical      1     0   frame 1047 (81,1310)  -
-        bots-v89n-vertical     0     0   -                     -
-    The landscape film carries the same mark - frame 362 (12.07 s), a 2x2 px
-    block at (704,904) - and the portrait film carries none in its 984 frames.
-    Where the meta and the file disagree, the file is what counts.
-
-  - A SAMPLE CAN BE PRESENT IN A STILL AND ABSENT FROM THE ENCODED VIDEO, and
-    the mechanism is not established. A still at 3.2 s (12 samples, seed 4)
-    writes (255,0,255) at (683,1040). A 3-frame render at the same settings
-    records the same mark at frame 96 in its meta, and the decoded frame 96
-    reads (65,86,84) in a neutral 3x3 - no chroma residue, luma equal to its
-    neighbours. Frame 362 is the other case: four pixels reading R/B ~ 255 and
-    G 8-51, which the film's own encode smears into the 2x2 block it plays.
-
-  - UNVERIFIED LEAD, the only hypothesis in this section: the mark at frame 362
-    sits where two ruled lines of the code terminal cross, and those lines share
-    a front-face plane at every crossing - all of them are centred on the same z
-    with the same depth. The RULE_T comment carries the numbers. It is not
-    proven and it was not changed.
-
-  - the scene itself is finite: 1,530,492 numbers in the landscape scene, none
-    non-finite, and no primitive with a zero length or a corner radius over
-    40 % of its thinnest side; `vork check` passes.
-
-  - IF A MARK COMES BACK: one frame and a couple of pixels is a note - ten runs
-    across nine settings have produced no clean plate, so re-rolling is not a
-    cure. If it persists across frames, grows or repeats, bisect on a still at
-    that frame (four seconds) and look for coplanar or exactly-touching surfaces
-    first: that is what this round's bug was.
-
-  - READING THE OBJECT INDEX, if a later round has to: `object_ids[]` is
-    one-based in `pass_index`, so entry i describes pass i+1. Look the pass up
-    in a `{pass_index: entry}` map, never by array position.
+--layout landscape|portrait, --state day|night, --window A B to emit a sub-range
+of the plate, --lens-glow G for the hero lens's own emission, --compact to write
+the scene without indentation. The scene is generated: edit this file, never the
+JSON it writes. The plate's length, its frame rate and the stations' work
+windows come from ../../timings.json, which the film reads too.
 """
 import argparse
 import copy
@@ -641,67 +31,12 @@ BENCH_TOP = -0.60
 MARK_X, MARK_Y, MARK_Z = 0.0, 2.10, -1.55
 BODY_W, BODY_H, BODY_D = 0.34, 0.36, 0.26
 HEAD_R = 0.165
-# THE HAND: a palm and TWO FINGERS, the same on every hand in the picture - the
-# four stations' and the hero's. One size, one arrangement, and no pose ever
-# scales a finger or hides one: a hand that grips slides its fingers over the
-# prop, it does not retract them.
-#   19.2 mm across, from 24 mm: a fifth narrower, because 24 mm on a 62 mm palm
-#   is 39 % of its width and read as a clumsy prong. The across-dimension is the
-#   one that changed; the 38 mm length and the 14 mm thickness are what they
-#   were, so the finger is still a finger and not a needle.
-#   The pair stands at FINGER_X off the palm's centre line, which is where the
-#   rig has always put it - the fingers come out at the palm's two edges. That
-#   offset is NOT scaled with the width: narrowing a pair and holding its centres
-#   apart is what turns two fingers into a fork.
 FINGER_W, FINGER_L, FINGER_T = 0.0192, 0.038, 0.014
 FINGER_X = 0.017
 FINGER_R = 0.0048
 BROW_TILT = {"docs": -0.045, "code": 0.030, "media": 0.055,
              "net": -0.030, "assist": 0.0}
 HEAD_Y = 0.52
-# The antenna every bot carries, in its head's own frame: the foot on the skull
-# and the centre of the bead. The hero's is raked to his right and raised, and
-# only his, for two things the film puts over his head:
-#   - the request card (portrait). It is 170 px wide and 40 px tall and sweeps
-#     from (141, 973) at 8.87 s to (628, 1227) at 9.17 s, so the bead that stood
-#     on his axis was inside the band for five frames - covered to 98 % on 272,
-#     clipped to 80 % and 72 % on its neighbours: the brightest object in the
-#     frame blinked for 33 ms. Below the band is his skull and above it the
-#     film's chat window (y 400-1062 for the whole of s2), so the bead has to go
-#     sideways, 193 px to the right, which is this rake.
-#   - the s1 tagline (landscape), whose caps line runs at y 661 through the bead
-#     at 646-673 and whose "Д" it covered. The bead sits 0.03 higher than that
-#     line, which puts its disc 2-4 px above the caps.
-# The two pull against each other: the portrait's chat window leaves 27 px of
-# headroom and the landscape's caps line needs 12, and the portrait is 1.47x the
-# landscape's pixels per metre, so a pure raise cannot satisfy both - hence the
-# slight rake to the left as well (x 0.22 -> 0.19), which buys room under the
-# text without spending the portrait's headroom. Measured once with
-# tools/overlap_check.py on both cuts: no short cover anywhere, no steady cover
-# at all in the portrait, and the bead's box never came closer than 38 px to the
-# card. That tool is a diagnostic now - it prints what it sees and exits zero -
-# and the position above is intent, held by eye as much as by measurement.
-#   - the panels that come down onto the bead from above. A card bottom at
-#     y 645 and a plate bottom at 650 would cut the disc in half - 12 px of it
-#     under the card for 1.3 s, 14 px under the plate for the whole finale. The
-#     bead cannot answer that: the s1 caps line is 2-4 px below it and the
-#     portrait's chat window 26 px above it, and one world position has to serve
-#     both cuts. The overlays sit higher instead: the s3 card ends at 596, the
-#     s6 plate at 616, and no panel edge comes within 20 px of the bead while it
-#     is visible (plate 21 px, card 37 px at rest, s5 stats 27 px, s4 cards
-#     31 px at rest, portrait chat window 26 px, portrait card 28 px). The film
-#     side of that rule, which lives in src/cuts/*.json and src/film.tmpl.html:
-#       * the s3 report card leaves UPWARD (-150 px, 14.88-15.36 s) once the
-#         caption is gone: a downward exit sweeps the bead at 15.13-15.23 s,
-#         which is the bright seam this bead cannot afford;
-#       * the s2 request chip flies to the hand on the bead's RIGHT - its left
-#         edge stays 23 px clear at 9.43 s - instead of dropping over the
-#         antenna, and it lands in the same place on the palm;
-#       * the s4 cards leave by 60 px rather than 96, and the s5 stats enter
-#         with their scale origin on the baseline, so neither crosses the bead
-#         on the way out or in.
-#     Do not move this bead without re-measuring frames 284, 457, 643, 778 and
-#     900 of the landscape film and frame 212 of the portrait.
 ANT_DEFAULT = ((0.0, 0.142, 0.0), (0.0, 0.252, 0.0))
 ANT_ASSIST = ((0.0, 0.142, 0.0), (0.19, 0.29, 0.0))
 SHOULDER = (0.175, 0.33, 0.0)
@@ -717,14 +52,9 @@ float4 composite(CompositeContext c, Inputs i) {
     rgb.b += i.cool * y * (0.30 + rgb.b);
     rgb = rgb * (1.0 - i.lift) + i.lift;
     float2 p = c.uv * c.size;
-    // v44: two decorrelated hashes, summed. The single sin-hash this replaces
-    // (fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453)) is a 1-row
-    // dither: its row term is a fixed phase per row, so the even and odd rows
-    // of a flat patch do not average to the same value. The critique measured
-    // 3.6 luma of even/odd offset on the sky. I could not reproduce that figure
-    // on the delivered v43 frames (measured 0.02 luma at 17.70 in four patches,
-    // source frames and encode alike), but a hash whose rows correlate is a
-    // defect waiting for the right gradient, and the second hash - a different
+    // Two decorrelated hashes, summed. A single sin-hash is a 1-row dither: its
+    // row term is a fixed phase per row, so the even and odd rows of a flat
+    // patch do not average to the same value. The second hash - a different
     // y-frequency, offset by half a pixel - costs two instructions.
     float a = fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
     float b = fract(sin(dot(p + float2(0.5, 0.5), float2(39.3468, 11.135))) * 24634.6345);
@@ -810,15 +140,7 @@ def quat_from_y(d):
     return [round(axis[0] * s, 6), round(axis[1] * s, 6), round(axis[2] * s, 6),
             round(math.cos(angle / 2), 6)]
 def quat_aim_y(d, ref=(0.0, 0.0, 1.0)):
-    """A continuous aim of local +Y along d, rolled about a fixed reference.
-
-    quat_from_y takes the shortest arc from +Y, and that arc is singular when d
-    points at -Y: the axis is cross(+Y, d), which spins through 180 degrees as d
-    crosses straight down. A hanging cord does exactly that - its segments point
-    down - so the track jumped 46 to 134 degrees between two frames while the
-    cable itself moved a millimetre. Building the whole frame from a reference
-    axis that is never near d has no such point.
-    """
+    """A continuous aim of local +Y along d, rolled about a fixed reference."""
     y = norm(d)
     r = list(ref)
     if abs(sum(y[k] * r[k] for k in range(3))) > 0.98:
@@ -1158,33 +480,7 @@ def smile_bend(prefix, events, lift=0.0052, ang=0.60, rise=0.24, hold=0.55,
                fall=0.36, duration=8.0, steps=48, rest=(-0.058, 0.1505),
                x=0.020, rest_ang=0.0, z=0.1505, half=0.0, hinge=False,
                skull=None, centre=None):
-    """The two side pieces of a mouth turning up, eased, from their rest angle.
-
-    `rest_ang` is the curve the mouth holds when it is not smiling, so a face
-    can have a soft upturned mouth at rest instead of a straight line that only
-    bends for the length of an event.
-
-    `hinge` turns the piece about its INNER end instead of its centre: a box
-    rotated about its centre drops its inner end by (half)*sin(angle), which is
-    the step you see at the joint of a three-piece mouth, so the piece is moved
-    back by exactly that much and the joint stays where the centre piece left
-    it. `half` is half the piece's length.
-
-    `skull` (a piece's depth) re-places the piece on the skull as it rises: the
-    surface of a sphere moves forward as you go up it, so a mouth piece that
-    only changes y and the angle slides INTO the head as the smile opens, and
-    the smile is eaten from its tips inwards. That is what a 0.6 rad smile on a
-    3 mm-deep mouth did: it read as two thin strokes where the box broke the
-    surface. With `skull` the z of every key is solved from the piece's own
-    place on the head.
-
-    `centre` = (x, y, depth) of the small piece that fills the vertex between
-    the two arms. It has to ride the same envelope as the arms: the arms hinge
-    on their inner ends, so their inner ends rise with `lift` while the vertex
-    piece, left where it was placed, stayed behind and hung under the joint as a
-    dark tick. Given `centre`, the piece gets its own translation track on the
-    same envelope, with z solved from the skull like the arms.
-    """
+    """The two side pieces of a mouth turning up, eased, from their rest angle."""
     def env(t):
         v = 0.0
         for t0 in events:
@@ -1239,14 +535,7 @@ def smile_bend(prefix, events, lift=0.0052, ang=0.60, rise=0.24, hold=0.55,
 def brow_raise(prefix, events, tilt=0.0, lift=0.0048, ang=-0.11,
                rise=0.10, hold=0.40, fall=0.28, duration=8.0, steps=48,
                at=(0.049, 0.072, 0.136), yaw=0.0, skull=None):
-    """Both brows lifting, eased, from the rest pose the face spec gave them.
-
-    `yaw` is carried through the track: the brow's rotation track replaces the
-    one the rig authored, so a brow that follows the skull has to say so here as
-    well as in FACE_*. `skull` (the brow's depth) does for the lift what it does
-    for the smile in smile_bend: a brow that only moves up the sphere sinks into
-    it, which is why a 4.8 mm lift read as nothing at all.
-    """
+    """Both brows lifting, eased, from the rest pose the face spec gave them."""
     def env(t):
         v = 0.0
         for t0 in events:
@@ -1523,27 +812,11 @@ REACH_MARGIN = 0.965
 # and the guard that binds on any rotation track emitted straight from a keyed
 # pose: 9 deg a frame, whichever way the part turns
 MAX_HEAD_STEP = 0.16
-# A head is not a servo. Its speed is bounded, and so is the *change* in that
-# speed, so a glance accelerates into the turn and settles out of it instead of
-# starting and stopping inside a frame (see follow_rate). The gain is the lag:
-# a head that arrives a tenth of a second after the eyes is a head.
-# The speed cap is 5 deg a frame TOTAL, which is what an eye reads as a turn and
-# not a snap: yaw and pitch are limited separately, so their worst frames can
-# compose, and 0.070/0.049 compose to 4.96 deg. Measured before this change the
-# row's heads peaked at 7.1 deg a frame (head_net at 19.43 s).
 HEAD_VMAX_YAW = 0.070
 HEAD_VMAX_PITCH = 0.049
 HEAD_AMAX_YAW = 0.020
 HEAD_AMAX_PITCH = 0.014
 HEAD_FOLLOW_K = 0.42
-# A HEAD TURNS, A BODY TURNS WITH IT. Before this the four station heads turned
-# on a fixed neck: a head swung up to 7 deg a frame while its body turned 0.5,
-# which is a head on a pedestal. The body now takes a share of the head's turn,
-# lagged behind it, so the shoulders follow through (see head_follow). The lag
-# is two frames: at 0.20 s the body was still finishing the previous move while
-# the head had already started the next one, so through a glance the trunk
-# turned against the head for a third of a second - a counter-swing, which is
-# worse than no follow at all.
 BODY_FOLLOW_SHARE = 0.42
 BODY_FOLLOW_LAG = 0.07
 BODY_FOLLOW_FADE = 0.30
@@ -2089,26 +1362,6 @@ def chest_wordmark(name, cx, y0, z, h, mat):
         "materials": [mat],
     })
     return nodes
-# THE FACE SPEC. One rig builds all five faces; the dict below says what each
-# part is and where it sits in the head's own frame, so the hero's face is a
-# FORK OF THE VALUES, not a second rig. Sizes are head-local units (the head
-# group carries the cut's scale, so a millimetre here is a millimetre on every
-# bot at its own size).
-#   eye / pupil   radius, x, y, z, material (x is mirrored per side)
-#   spark         radius, dx, dy, dz from the PUPIL's centre, material. The
-#                 offset is not mirrored: every catchlight in the picture falls
-#                 on the same side, because the key does.
-#   brow          size, position, corner radius, material, yaw (mirrored). The
-#                 yaw is what makes the brow follow the skull instead of
-#                 sticking out at its outer end: a flat slab on a sphere floats
-#                 proud of it at the far end and casts the shadow that reads as
-#                 a frown.
-#   mouth         centre piece: size, position, material, corner radius
-#   mouth_side    side piece: size, position, material, corner radius, and the
-#                 REST angle it is turned up by (the LAST field), so the mouth
-#                 has a soft curve at rest instead of being a straight line that
-#                 only bends for 0.9 s at a time. Read it by name, not by index:
-#                 the rest angle is index 4 and the corner radius is index 3.
 FACE_STATION = {
     "eye": (0.031, 0.058, 0.015, 0.139, EYE),
     "pupil": (0.017, 0.058, 0.015, 0.158, EYE_PUPIL),
@@ -2118,13 +1371,6 @@ FACE_STATION = {
     "mouth_side": ((0.016, 0.0085, 0.006), (0.020, -0.058, 0.1505), MOUTH,
                    0.003, 0.0),
 }
-# THE HERO'S FACE - the anatomy the v89 plates carried, softened and opened up
-# from the stations' face: the eye place a millimetre out (0.031 -> 0.0325), the
-# brow shorter, thinner, matte and lying on the skull, the mouth wider with its
-# side pieces turned up 0.30 rad at rest so he holds a soft smile instead of a
-# straight bar. His eye and his brow are then the drawn ones below (FACE_HERO),
-# so the fork between the hero and the stations is still a set of values in one
-# rig and the stations keep their own face, frame for frame.
 def face_z(x, y, depth, proud=0.002):
     """The z that puts a face part's front face `proud` of the skull at (x, y).
 
@@ -2160,64 +1406,6 @@ def lens_sphere(rho, proud):
     a = math.sqrt(max(1e-9, R * R - rho * rho))
     d = (dr * dr - R * R) / (2.0 * (dr - a))
     return round(dr - d, 5), round(-(R - d), 5)
-# THE HERO'S FACE - the owner's choice out of the round that followed the
-# pupils' rejection, taken through two further rounds of his own notes: the eyes
-# a little larger, the ring round them about half as thin again, and the face
-# charming rather than prim ("все еще выглядит немного чопорно"). A DRAWN lens
-# inside a hairline ring.
-#
-# NO PUPIL AND NO CATCHLIGHT BODY. Nothing sits in the middle of the eye and
-# nothing small stands in front of it: the bead that read as a glass eyeball is
-# gone rather than darkened or shrunk. What the eye shows is a drawing carried by
-# the lens's OWN vertices (see THE LENS AS A PAINTED DOME below) - a slight
-# vertical falloff, a large soft highlight in the upper right of each lens and a
-# smaller one low and left - so a highlight is a patch of the lens's surface
-# and not a second body standing on it.
-#
-# THE RING is a TORUS standing proud of the skull, not a shallow dome, and that
-# is what makes its outline clean: a dome meets the skull at 11 deg, and the
-# skull is a 32x20 mesh whose facets sit up to 0.8 mm inside the ideal sphere, so
-# at 11 deg the meeting line wanders 4 mm and the mount's edge comes out as a
-# polygon with notches (measured 4.3 px peak-to-peak against a fitted ellipse).
-# A ring standing clear of the skull is bounded by its own silhouette, which is
-# the ring's own tessellation and nothing else. Its tube halved twice - 5.0 ->
-# 2.5 -> 1.25 mm - and the INNER edge is the circle that stayed put both times
-# (32.5 -> 35.0 mm, the growth the owner asked for): it is what the lens is seen
-# through. The centre radius is 36.25 mm and the outer edge 37.5 mm, so the dark
-# footprint round the eye did not grow while the eye did. The tube's
-# cross-section is sub-pixel at 1.25 mm, so the ring's tessellation went 40x12 ->
-# 96x20: its outline is all the eye has to read the frame by.
-#
-# THE RING IS LOAD-BEARING IN THE TWO DAY PLATES, a frame at night. In the day
-# plates the lens sits close to the skull's own luma - a few luma over the
-# forehead in the landscape day and slightly UNDER it in the portrait - so the
-# dark band is what makes the eye read as an eye rather than as a shadow. At
-# night the lens is 40 and 23 luma over the forehead and 80-110 over the skull
-# beside it, so it reads on its own and the ring only frames it and stops it
-# blooming into the dark. That is why the lens's own edge goes dark where the
-# ring's band begins: the drawing fades to 2 % of its value over its last 6 % of
-# radius, so the band is never lit by the lens standing behind it. Without that
-# fade the band stopped reading as a line over a 66 deg arc of the left eye at
-# 4.0 s - the lens's rim was lighting the band's inner wall. The measurement is
-# in lens_drawn's docstring.
-#
-# THE RING HAS TO READ ON BOTH EYES, and on the shadow side of the head it did
-# not. The head is lit from one side, so the right eye's outer edge sits against
-# a skull of ~85 luma in the landscape day plate where the left eye's sits
-# against ~150; a band at ~67 there separates on 68 % of the circumference with
-# its weakest 30 deg arc at 19 luma, which is a smudge, not a line. Two changes,
-# both measured on the same still with tools/ring_probe.py:
-#   - the SEAT IS MATTE (roughness 0.62 -> 0.85, metalness 0.25 -> 0,
-#     specular_weight 0.22 -> 0.06, base 0.0022/0.0060/0.0068 ->
-#     0.0010/0.0025/0.0030). A 1.25 mm tube is mostly grazing edge, and its
-#     specular sheen was what lifted the band off a skull that had gone dark.
-#   - the ring's PLANE sits ON the face's tangent point (EYE_RING_Z 0.0, was
-#     3 mm behind it), so the whole tube stands in front of the skull. Viewed
-#     obliquely - which the outer side of the right eye always is - the tube
-#     then occludes the lit skull behind it instead of letting it show through
-#     under the ring.
-# Neither touches what the owner chose: the tube is still 1.25 mm, the inner
-# edge 35.0 mm, the outer 37.5 mm, and the lens is untouched.
 EYE_LENS = emissive(TEAL, 0.55, base=[0.008, 0.070, 0.058], roughness=0.075)
 EYE_SEAT = {"inputs": {"base_color": [0.0010, 0.0025, 0.0030],
                        "specular_roughness": 0.85, "base_metalness": 0.0,
@@ -2239,43 +1427,9 @@ def _ring():
                      "radius": round(EYE_RING_INNER + EYE_RING_TUBE, 5),
                      "tube": EYE_RING_TUBE, "segments": 96, "rings": 20},
             (0.0, 0.0, EYE_RING_Z), EYE_SEAT)
-# ---------------------------------------------------------------------------
-# THE LENS AS A PAINTED DOME - the capability this round added, and why.
-#
-# A constant OpenPBR material shades a dome with the room's light and nothing
-# else: it can give an eye a gradient from the key, but it cannot draw one. The
-# things this face needs - a slight vertical falloff, a soft upper highlight with
-# a smaller one low and left, an edge that goes dark - are drawings, and a body
-# laid on the lens to carry them is the one thing the brief forbids (nothing
-# standing in or on the eye). vork's std/openpbr accepts a named vertex attribute
-# in any input, so the drawing is carried by the lens's OWN vertices: COLOR_0
-# holds the eye's colour per vertex, emission_color binds it, and the lens is a
-# mesh with its colour painted into its geometry. No second body, no coplanar
-# shell, no texture.
-#
-# The mesh is a CLOSED solid: the front surface, a short wall at its rim and a
-# back disc inside the head, so no hole shows under the edge from the camera's
-# 20 deg. It is the same sphere the plain eye was cut from (lens_sphere), which
-# is why its silhouette is the skull intersection and the ring's band passes
-# behind it.
 def lens_dome(name, rho, proud, colour, material, segments=64, rings=24,
               wall=0.0020, wall_colour=None):
-    """A painted lens with the dome's own silhouette - the plain eye's shape.
-
-    It ends on the SKULL: it is the same sphere `lens_sphere` sinks into the
-    head, from its apex down to the circle where it meets the skull, with the
-    drawing painted on its vertices. The shape is what lets a drawn eye inside a
-    ring read at its full size: a lens ending on a circle in the eye's tangent
-    plane can never show a lit body wider than the ring's inner circle (35.0 mm,
-    38.2 px in the landscape cut), while this one's silhouette is the skull
-    intersection (36.2 mm, 39.5 px) and the ring's band passes BEHIND it - which
-    is how the eye reads larger than the aperture it is seen through.
-
-    The rim is closed by a short wall and a back disc, both inside the head, so
-    no hole shows under the edge from the camera's 20 deg. The wall is short
-    because the ring's tube passes through this circle: a deep wall would cut
-    through it, and 2 mm is already below the skull's own surface there.
-    """
+    """The lens as a dome sunk into the skull, its drawing carried by its own vertices."""
     r, dz = lens_sphere(rho, proud)
     phi = math.asin(min(1.0, rho / r))
     pos, nrm, col, idx = [], [], [], []
@@ -2315,11 +1469,11 @@ def lens_dome(name, rho, proud, colour, material, segments=64, rings=24,
         t = 2.0 * math.pi * j / segments
         x, y = rho * math.cos(t), rho * math.sin(t)
         # The wall's own colour. A dark one draws the eye's edge a pixel inside
-        # its own silhouette - measured: it cost the lit body ~1 px a side, and
-        # the eye then read no larger than the aperture it sits behind, which is
-        # the whole point of the dome. The ring separates the eye from the skull
-        # here (the dome's edge meets the skull tangentially), so the wall
-        # carries the drawing's own edge value instead.
+        # its own silhouette, and the eye then reads no larger than the aperture
+        # it sits behind, which is the whole point of the dome. The ring
+        # separates the eye from the skull here (the dome's edge meets the skull
+        # tangentially), so the wall carries the drawing's own edge value
+        # instead.
         wc = wall_colour if wall_colour is not None else colour(x, y)
         rim_row.append(vertex((x, y, z_rim), (math.cos(t), math.sin(t), 0.0), wc))
         low_row.append(vertex((x, y, z_rim - wall),
@@ -2345,45 +1499,12 @@ def lens_dome(name, rho, proud, colour, material, segments=64, rings=24,
             "materials": [material]}
 
 
+LENS_GLOW = 0.0
+
+
 def lens_drawn(rim, top=1.05, bottom=0.30, glints=(), soft=2.2,
                rim_fade=(0.94, 0.02)):
-    """The eye drawn the way the reference the owner named draws one.
-
-    A slight vertical falloff - the top of the eye lighter than the bottom - and
-    two soft highlights lying on the lens's own surface: a large one in the
-    upper right of the lens and a small one low and left - the same side on both
-    eyes, because one key light lights both; the drawing is authored once and not
-    mirrored, so on the left eye the large patch sits upper-INNER. `glints` is a
-    list of (x, y, radius, weight) in metres; each is a Gaussian on the lens's
-    own vertices, so it is a patch of the lens's surface and not a body on it.
-    `soft` is the Gaussian's exponent: the lower it is, the wider and softer the
-    patch, and a patch wide enough to read as a lit area rather than a dot is
-    what keeps it from looking like a second body in the eye.
-
-    THE RIM GOES DARK, and the reason it can is the SHAPE it is painted on. An
-    earlier version of this drawing ended on a circle in the eye's own tangent
-    plane, 0.1 mm inside the ring, and its edge lit the ring's inner wall: on the
-    shadow side of the eye - skull 133 against 145 on the lit side - the band
-    stopped reading as a line over a 66 deg arc of the left eye at 4.0 s (notch
-    23 luma against the plain lens's 62, 85 % of the circumference separating).
-    On the dome the same break does not occur, because the ring's visible band
-    lies OUTSIDE the lens's silhouette (the dome meets the skull at 36.2 mm and
-    the band runs 35.0-37.5 mm, its inner part behind the lens): measured at the
-    same moment, the band separates on 100 % of the circumference with no fade at
-    all, and the lit body reaches 36x40 px. So `rim_fade` is not a rescue - it is
-    the last 6 % of the radius going dark, which buys a slightly stronger band on
-    the night's shadow side (97 % of the circumference separating against 94 %
-    with none) and costs nothing in the day (36x40 either way). It is kept
-    because a drawn eye should have an edge of its own, and because the day is
-    not the state that decides this.
-
-    A BRIGHTER LENS IS NOT FREE: the scene's bloom veils the eye's whole
-    neighbourhood, so the band's luma follows the lens's total emission. Raising
-    top/bottom from 1.05/0.50 to 2.20/0.70 lifted the landscape day band from 82
-    to 91.6 luma and broke the ring again (85 % of the circumference, worst arc
-    18 luma); the values here sit where the lens is bright enough to read as lit
-    and dark enough at its edge for the ring to stay a line.
-    """
+    """The lens's per-vertex colour: a vertical falloff, two soft glints, a dark rim."""
     # The glint's core is HOT, not white: the emission carries it through
     # emission_luminance 0.60, so a colour of 1.0 lands well under the tone
     # curve's white and reads as a pale patch on the lens rather than as the
@@ -2396,6 +1517,13 @@ def lens_drawn(rim, top=1.05, bottom=0.30, glints=(), soft=2.2,
         u = min(1.0, math.hypot(x, y) / rim)
         k *= 1.0 - (1.0 - rim_fade[1]) * smoothstep(rim_fade[0], 1.0, u)
         c = [TEAL[i] * k for i in range(3)]
+        if LENS_GLOW:
+            # The glow lives in the lens's own surface and dies before its edge:
+            # 1 at the centre, 0 from 0.92 of the radius outward. The edge is
+            # where the ring's band is read, so a glow that reached it would
+            # spend the ring to buy the eye.
+            g = LENS_GLOW * (1.0 - smoothstep(0.15, 0.92, u))
+            c = [c[i] + TEAL[i] * g for i in range(3)]
         for gx, gy, gr, gw in glints:
             d2 = ((x - gx) ** 2 + (y - gy) ** 2) / (gr * gr)
             w = gw * math.exp(-soft * d2)
@@ -2409,35 +1537,6 @@ LENS_PAINT = {"inputs": {
     "base_metalness": 0.0, "specular_weight": 0.30,
     "emission_color": {"attribute": "COLOR_0"},
     "emission_luminance": 0.60}}
-# WHAT THE FACE MEASURES AT DELIVERY SIZE, from tools/ring_probe.py and
-# tools/face_probe.py on stills rendered at each plate's own settings - the
-# figures this face was chosen on, kept here so a later change has something to
-# be measured against. BOTH EYES: L is the eye on the key's side, R the one
-# facing away, and R is the harder case in every state.
-#
-#   state                  lit lens L  ring width (geom) L / R  separates L / R  weakest 30 deg arc L / R
-#   landscape day neutral  39x40 px    1.41 / 1.34 px           100 % / 95 %     42.9 / 28.8 luma
-#   landscape day smile    37x40       1.36 / 1.38              100 % / 100 %    38.3 / 35.5
-#   portrait  day neutral  62x65       2.29 / 2.20              100 % / 100 %    78.0 / 70.8
-#   portrait  day smile    58x64       2.20 / 2.25              100 % / 100 %    76.1 / 81.7
-#   landscape night        41x42       1.46 / 1.40              100 % / 97 %     35.4 / 29.3
-#   portrait  night        65x69       2.43 / 2.36              100 % / 100 %    62.8 / 47.7
-#
-# The face these figures belong to was measured the same way, from scenes rebuilt
-# with the ring where it used to be, and on the eye that faces away from the key
-# it read 68 % / 19.3 luma in the landscape day neutral and 64 % / 11.3 at night:
-# that eye's band was not a line, and one-eye tables did not show it.
-#
-# The ring's geometric width is the tube projected on the head - half the tube
-# this face replaces - and its RENDERED equivalent width is 1.6-2.4 px depending
-# on the state, because the band is read against a lit skull, not against black.
-# THE FACE. Its brow is shorter than the stations' and canted: `brow_cant` is a
-# MIRRORED roll that raises the outer end of both brows (the stations'
-# `brow_tilt` is the asymmetric lean and is untouched). 0.14 rad at a 5.8 mm
-# radius lifts an outer end about 1 mm, a few pixels at delivery size, and it is
-# what stops the two straight level bars from being the sternest thing on the
-# face. The mouth is wider than the stations' and its side pieces turn up 0.30
-# rad at rest.
 FACE_HERO = {
     "eye_place": (0.058, 0.014),
     "eye_parts": [_ring(),
@@ -2691,20 +1790,7 @@ def moves_of(sp):
 
 
 def ease_moves(tg, fps):
-    """Re-time the inside of every move so a hand leaves and arrives at rest.
-
-    A keyed target path travels at a constant speed between two keys, so a move
-    that begins after a dwell begins at full speed on its first frame and stops
-    dead on its last. That is the loudest puppet tell in the whole plate and it
-    is a *timing* fault, not a path fault: the points are where the hand has to
-    be, the speed between them is nobody's decision.
-
-    So the path is kept and only the clock along it is changed. Every move is
-    re-sampled through a raised cosine blended with the original timing: the
-    first and last frames of the move travel at a fraction of the average, the
-    middle carries the speed. Both endpoints stay exactly where they were, so no
-    prop contact moves and no arrival time changes.
-    """
+    """Eases the start and the end of every move and keeps overlaps apart."""
     n = len(tg)
     if n < 8:
         return [list(p) for p in tg]
@@ -2729,21 +1815,7 @@ def ease_moves(tg, fps):
 
 
 def enliven(frames, grip_fn, fps):
-    """Give a target path the two things a list of target points cannot say.
-
-    A hand that is free does two things the module's own keys do not author:
-
-      - it winds up: a small, quick move *against* the direction it is about to
-        go, two frames before it commits. Without it a reach leaves from rest at
-        full speed, which reads as a puppet rather than a body.
-      - it never quite stops: a waiting hand drifts a millimetre or two on a
-        slow cycle, and a hand that has just arrived overshoots by a hair and
-        settles back. A dead-still hand is the loudest tell that a rig is
-        keyed rather than alive.
-
-    Both are gated on the grip: a hand that is holding something is carrying a
-    load, the load is the follow-through, and its contact must not move.
-    """
+    """Adds the small idle motion that keeps a posed figure from reading as frozen."""
     n = len(frames)
     raw = [list(f[2]) for f in frames]
     tg = ease_moves(raw, fps)
@@ -2762,8 +1834,8 @@ def enliven(frames, grip_fn, fps):
 
     # A move starts where the hand leaves a slow stretch, not only where it
     # leaves a full stop: a hand that was drifting at 8 cm/s and then commits
-    # to a reach still draws back first. Detecting dwells alone left most of the
-    # plate's moves (110 of 162) with no anticipation at all.
+    # to a reach still draws back first. Detecting dwells alone leaves most of
+    # the plate's moves with no anticipation at all.
     starts = [a for (a, _b) in moves_of(sp) if a > 0]
     _winds = 0
     for a0 in starts:
@@ -2779,16 +1851,15 @@ def enliven(frames, grip_fn, fps):
             continue
         # A hand that is holding something still winds up: a pen or a blade
         # hops 2-3 mm off the surface before it starts a stroke, and a hand
-        # carrying a sheet pulls back before it commits. The wind-up used to be
-        # skipped entirely whenever the hand gripped anything, which left every
-        # tool hand in the plate with no anticipation at all (110 of 162 moves).
+        # carrying a sheet pulls back before it commits. The wind-up must not be
+        # skipped when the hand grips something, or every tool hand in the plate
+        # loses its anticipation.
         # The amplitude is what the grip buys: a loaded hand moves less.
         #
         # It is deliberately small. A pull-back big enough to stay above the
-        # speed floor - about 6 mm in two frames - is a visible backward hop
-        # before every keystroke, and it measured as six new hand-speed jerks
-        # in the row; a 4-5 mm draw-back that the hand makes while it is still
-        # settling into the move reads as a preparation and costs nothing.
+        # speed floor is a visible backward hop before every keystroke; a 4-5 mm
+        # draw-back that the hand makes while it is still settling into the move
+        # reads as a preparation and costs nothing.
         _g = min(grip_fn(frames[q][0]) for q in range(a0, e + 1))
         u = [c / ln for c in d]
         if _g > 0.45:
@@ -3031,12 +2102,6 @@ class ArmRig:
 AUTHORED = {"docs": (-1.75, 0.10), "code": (-0.585, 0.10),
             "media": (0.585, 0.10), "net": (1.75, 0.10)}
 STATION_ORDER = ("docs", "code", "media", "net")
-# Per-cut staging. Everything that differs between the two cuts is a parameter
-# here, never a copy of build(): where each station's base stands, the camera and
-# its sway, the mark's height, the screen-space anchors solved against this
-# cut's camera (panel corner, s4 hand poses, s6 anchor), the light rig and the
-# bloom design. A station's block is authored once in AUTHORED coordinates and
-# moved onto its slot by place(), so a re-frame is a translation, not a re-pose.
 LAYOUTS = {
     "landscape": {
         # The two workers beside the hero stand outboard (0.90): the hero's own
@@ -3167,12 +2232,11 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # expressed by changing materials in place (the sheet, the paper's edge, the
     # link wires, the node links), and those are module-level dicts. A day scene
     # built after a night one in the same process therefore came out with the
-    # night's materials - measured: LINK_WIRE_NEAR emission 1.8 -> 1.05, and the
-    # whole frame 7 % darker in the portrait - a wrong scene that looks entirely
-    # plausible. Nothing in ./build.sh calls build() twice, so no emitted scene
-    # ever carried it; a probe or a sweep that renders several states in one
-    # process does. So every build takes its own copies, before a single node
-    # exists, and the module's own dicts are never written to.
+    # night's materials - a wrong scene that looks entirely plausible. Nothing in
+    # ./build.sh calls build() twice, so no emitted scene ever carried it; a
+    # probe or a sweep that renders several states in one process does. So every
+    # build takes its own copies, before a single node exists, and the module's
+    # own dicts are never written to.
     global SHEET, PAPER_EDGE, LINK_WIRE_NEAR, LINK_WIRE_FAR, NODE_LINK
     (SHEET, PAPER_EDGE, LINK_WIRE_NEAR, LINK_WIRE_FAR,
      NODE_LINK) = copy.deepcopy(_MATERIALS_AT_IMPORT)
@@ -3328,8 +2392,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         return fn
     # The layout's own dict, copied: the night dims lights in place and the
     # extra lights are inserted into the scene by reference, so writing through
-    # them used to leave the layout dimmed for every later build in the process
-    # (measured: the bench wash 70 -> 30.1 on the next day build).
+    # them would leave the layout dimmed for every later build in the process.
     LAY = copy.deepcopy(LAYOUTS[layout])
     PANEL_CORNER = LAY["panel_corner"]
     CORNER_DEPTH = LAY["panel_corner_depth"]
@@ -6145,14 +5208,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # so the fingers stand 35 px apart across the point line at the settle
     # instead of one behind the other. The two cannot be had separately - a palm
     # that shows its face is a palm whose fingers stand apart - so this is the
-    # one angle that gives both, and it is measured on the delivered plates.
+    # one angle that gives both.
     POINT_ROLL = 1.05
     # THE HAND'S OWN FRAME, for a point line at screen angle `a`: the fingers run
     # along d, the palm's face is rolled POINT_ROLL away from the line's upper
     # perpendicular toward the lens. Leaning the line out of the screen plane
-    # would buy a narrower palm at the cost of shorter fingers: measured, the
-    # fingers lost a fifth of their length on screen and the hand read smaller,
-    # so the line stays in the plane and the fingers keep their length.
+    # would buy a narrower palm at the cost of shorter fingers, so the line stays
+    # in the plane and the fingers keep their length.
     def point_q_at(a, t):
         f, r, u = cam_basis(cam_at(t), CAM["target"])
         d = norm([math.sin(a) * r[i] + math.cos(a) * u[i] for i in range(3)])
@@ -6178,22 +5240,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     POINT_BOX = 2          # the index in hero_hand_boxes' list (see below)
     _aim_cache = []
     def point_aim_deg():
-        """The screen angle the hand's own axis must take for the INDEX - the
-        pair's upper finger, POINT_JAW_X off the palm's centre line - to lie on
-        the line to the address's ink box.
-
-        The palm's centre is not the thing that points. Aimed from the centre,
-        the index's own line passes 18 px from the ink box's centre in the
-        landscape cut and 29 px in the portrait one - a hand held up near an
-        address, not a hand pointing at it. The correction is 3.9 deg of tilt in
-        the landscape cut and 3.7 in the portrait, and the hand's position in
-        frame does not move with it: solved from the jaw, the index's line passes
-        0 px from the box's centre.
-
-        Solved, not authored, and solved against the cut's own camera: the angle
-        is read off the ink box in timings.json seen from where the hand settles,
-        so moving the address moves the aim. Cached, because it depends on the
-        solved settle pose, which is only complete after A_POSE is."""
+        """The pitch and yaw that point a part at a world position."""
         if not _aim_cache:
             a = math.atan2(ADDR_C[0] - _settle[0], _settle[1] - ADDR_C[1])
             for _ in range(8):
@@ -7325,11 +6372,25 @@ def main():
                     help="day: the plate as the film uses it everywhere; night: "
                          "one lamp lit and 15%% less ambient, for the s5 beat")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--compact", action="store_true",
+                    help="write the scene without indentation: the same scene, a "
+                         "third of the bytes and a build about 3x faster. The "
+                         "canonical scenes are written indented, so nothing in "
+                         "./build.sh passes this")
+    ap.add_argument("--lens-glow", type=float, default=0.0, metavar="G",
+                    help="the hero lens's own glow: how many times the lens's "
+                         "painted brightness is added at the eye's centre, "
+                         "fading to nothing before the ring. 0 (the default) is "
+                         "the shipped face, byte for byte")
     ap.add_argument("--window", nargs=2, type=float, default=None,
                     metavar=("START", "END"))
     args = ap.parse_args()
     if args.selftest:
         raise SystemExit(selftest())
+    # Read by lens_drawn's closure when the lens mesh is built, so it has to be
+    # in place before build() runs. At 0 the drawing is exactly the shipped one.
+    global LENS_GLOW
+    LENS_GLOW = args.lens_glow
     w, h = (int(v) for v in args.res.lower().split("x"))
     duration = (float(TIMINGS["plate"]["duration"]) if args.duration is None
                 else args.duration)
@@ -7394,7 +6455,10 @@ def main():
         scene["render"]["duration"] = round(s1 - s0, 4)
         print(f"window {s0}..{s1}: kept {kept} keys")
     with open(args.out, "w") as fh:
-        json.dump(scene, fh, indent=1)
+        if args.compact:
+            json.dump(scene, fh)
+        else:
+            json.dump(scene, fh, indent=1)
     print(f"wrote {args.out}: {len(scene['nodes'])} nodes, "
           f"{len(scene['animation'])} tracks, layout {args.layout}")
 if __name__ == "__main__":

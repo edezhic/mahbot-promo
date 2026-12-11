@@ -7,7 +7,7 @@ absent from the encoded video - so what a viewer sees is what this script
 counts, frame by frame, over every frame of the file.
 
     python3 tools/sentinel_scan.py generated/mahbot-promo-1920x1080.mp4
-    python3 tools/sentinel_scan.py assets/promo-film/assets/bots-v89*.mp4
+    python3 tools/sentinel_scan.py assets/promo-film/assets/assets/promo-film/assets/*.mp4
 
 The mask is magenta = R >= 100, B >= 110, G <= 80. The violet the film itself
 uses (#9b8cff) sits around (156,140,255) and the documents station's authored

@@ -10,8 +10,8 @@
 #                           folder that does not belong to the current set, or
 #                           on a file beside the delivered pair that is not one
 #                           of the two
-#   ./build.sh --plates     also render the four plates (vork, ~2 h in all)
-#   ./build.sh --films      also render both films (~2 min each, hyperframes)
+#   ./build.sh --plates     also render the four plates (vork)
+#   ./build.sh --films      also render both films (hyperframes)
 #   ./build.sh --all        everything, in order
 #
 # What this build verifies is that it assembles and renders: that the scenes and
@@ -24,10 +24,9 @@
 # are diagnostics run by hand: they print and always exit zero, and no build
 # mode runs them.
 #
-# Nothing is rendered unless asked: the two day plates take ~54 min each and the
-# two night windows ~7 min each (~2 h for all four). The manifest records the
-# md5 of every generated file; a normal build rewrites it, and comparing it
-# against a saved copy is how a text-only round shows that only text moved.
+# Nothing is rendered unless asked. The manifest records the md5 of every
+# generated file; a normal build rewrites it, so compare it against a saved copy,
+# not against itself.
 # Taking it renders nothing. Deliveries have stable names, and those names live
 # in tools/delivery.py and nowhere else: a build never names an output after a
 # version that no longer exists, a film render leaves only the pair it delivered
