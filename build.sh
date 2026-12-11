@@ -69,6 +69,21 @@ FILM="assets/promo-film"
 OUT="generated"
 MANIFEST="scene-md5.txt"
 HYPERFRAMES="$HOME/.mahbot/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs"
+# THE RENDERER IS PINNED, AND SO IS ITS PROFILE. The plates that ship were
+# rendered by vork 0.6.3 with std/final version 4 - the renderer still kept
+# beside the one on PATH - and nothing installed since reproduces that
+# picture: one frame of the landscape day plate against the delivered frame
+# comes out at mean |dluma| 0.89 with 0.001 % of pixels over 10 codes under
+# 0.6.3, which is the codec's own floor, and at 1.4 / 0.9 % under the
+# installed vork 0.9.1, whose std/final is version 5 and which cannot be
+# talked back to v4 (the v4 schema is refused, and no v5 profile recovers the
+# difference - `tools/frame_diff.py` is the measurement). So plates() renders
+# with the pinned binary and names the profile on the command line instead of
+# inheriting whatever the default is, and the default on PATH is left alone.
+# VORK=/path/to/vork overrides the binary for a one-off; nothing overrides the
+# profile, because a plate is a picture and this is the picture.
+VORK=${VORK:-$HOME/.local/lib/vork-0.6.3.bak/vork}
+PROFILE=std/final
 
 night_window=$(python3 -c "import json;print(*json.load(open('timings.json'))['plate']['night']['render_window'])")
 
@@ -328,28 +343,48 @@ plates() {
   # terminal's ruled lines were coplanar with its screen).
   # What the delivered files carry, counted frame by frame in each with
   # `python3 tools/sentinel_scan.py`, with the renderer's meta count and its own
-  # coordinates beside it:
-  #     landscape day (12, seed 4)   meta 2  file 1  - frame 362 at (704,904)
+  # coordinates beside it (the face round of v101, the same geometry and the same
+  # seeds as before it):
+  #     landscape day (12, seed 4)   meta 2  file 2  - frames 362 (704,904) and
+  #                                                  523 (682,872)
   #     landscape night (8, seed 0)  meta 0  file 0
   #     portrait day (8, seed 0)     meta 1  file 0  - meta says frame 1047 (81,1310)
   #     portrait night (8, seed 0)   meta 0  file 0
   # Where the meta and the file disagree, the file is what counts: the landscape
-  # day's second mark (frame 96) and the portrait day's only mark (frame 1047)
-  # are in the meta and not in the file. The film plays frames 0-983, so one mark
-  # reaches the landscape film (frame 362, 12.07 s) and none reaches the portrait
-  # film. That mark is at (704,904) - 145 px left of the hero's head box
-  # (849,706)-(1040,916) on that frame and 108 px left of his eye - so it is not
-  # on the face, which is the one place a two-pixel mark would be visible at 1:1.
+  # day's frame-96 mark and the portrait day's only mark (frame 1047) are in the
+  # meta and not in the file. The film plays frames 0-983, so two marks reach the
+  # landscape film (frame 362 at 12.07 s and frame 523 at 17.43 s) and none
+  # reaches the portrait film. Both are left of the hero's head box - (704,904)
+  # against (849,706)-(1040,916) on frame 362, and (682,872) against
+  # (862,707)-(1054,919) on frame 523 - so neither is on the face, which is the
+  # one place a two-pixel mark would be visible at 1:1. The marks moved with the
+  # face: the previous set carried frame 362 and not frame 523, and the new one
+  # carries frame 523 at a single pixel that reads (106,80,111) - the top of the
+  # magenta mask rather than a saturated sample.
   # The rule this project works by: one sample on one frame, a couple of pixels
   # wide, is a note wherever it falls; a mark that persists across frames, grows
   # or repeats is a blocker, and then the cure is geometry, not another seed. Do
   # not re-roll a plate for a one-frame pixel: no setting tried has come back
   # clean.
-  vork render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l" \
-      --set samples=12 --set seed=4
-  vork render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l"
-  vork render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p"
-  vork render "$SCENES/shot1080-vertical-night.json" --out "$OUT/plates/$night_p"
+  # The pinned renderer is checked before anything is rendered: a plate made by
+  # another binary is a different picture, and the film would carry the
+  # difference for its whole length.
+  ver=$("$VORK" --version 2>/dev/null | head -1) || ver=
+  case "$ver" in
+    "vork 0.6.3"*) ;;
+    *) echo "plates: the pinned renderer is not vork 0.6.3 (\"$ver\"); the plates" >&2
+       echo "that ship were made with it and with std/final v4. Nothing was" >&2
+       echo "rendered." >&2
+       exit 1 ;;
+  esac
+  "$VORK" render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l" \
+      --profile "$PROFILE" --set samples=12 --set seed=4
+  "$VORK" render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l" \
+      --profile "$PROFILE"
+  "$VORK" render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p" \
+      --profile "$PROFILE"
+  "$VORK" render "$SCENES/shot1080-vertical-night.json" \
+      --out "$OUT/plates/$night_p" --profile "$PROFILE"
   # All four renders must be there before anything moves: moving them one by one
   # would leave a mix of moved and stranded plates if one output were absent.
   missing=

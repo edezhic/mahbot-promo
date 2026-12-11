@@ -40,22 +40,25 @@ and run the build.
 
 ## Rendering
 
-`vork` (on PATH) renders the plate; `hyperframes` renders the film; `ffmpeg` and
-`node` are used by the tools. All four are expected on the machine. To judge the
-hero's face without a plate render, `python3 tools/face_look.py --out DIR` renders
-a 1:1 crop of the head for each candidate face in the generator's
-`FACE_CANDIDATES`, at 4x and at mid-blink, and shows each as the film shows it;
-`--face NAME` limits the run to some of them (a row keeps its number in the
-menu), `--glow G` sets the one glow every row carries, `--only CUT-STATE` renders
-one plate, and a folder that already holds a run is refused unless `--force`.
-`measurements.txt` carries every figure the mode measures — the eye's edge, lens
-and centre and the brows and the mouth, signed, in both domains, the radial
-profile, the blink, the film model's error by luma bin, with a `!` on every film
-number that does not clear that error by a quarter. The sheet itself carries no
-figures at all: two lines of title and, per face, a title and one short line
-saying what carries the eye's edge and whether it survives the film. `summary.txt`
-is the same run as one line per row, so a report quoting it cannot disagree with
-the file.
+`vork` renders the plate — pinned by `build.sh` to the 0.6.3 install beside the
+one on PATH, because that is the renderer and the `std/final` v4 profile the
+shipping plates were made with; `hyperframes` renders the film; `ffmpeg` and
+`node` are used by the tools. All four are expected on the machine. To look at
+the hero's face without a plate render, `python3 tools/face_look.py --out DIR`
+renders a 1:1 crop of the head from the shipped scene for each of the four
+plates, at 4x and at mid-blink, and puts each beside the same crop as the
+delivered film shows it; `--only CUT-STATE` renders one plate, and a folder that
+already holds a run is refused unless `--force`. `measurements.txt` carries every
+figure the mode measures — the eye's edge, lens and centre and the brows and the
+mouth, signed, in both domains, the radial profile, the blink, the film model's
+error by luma bin, with a `!` on every film number that does not clear that error
+by a quarter. The sheet itself carries no figures and no verdict: two lines of
+title and, per plate, a title and one short line saying what the face is made
+of. `summary.txt` is the same run as one line per plate, so a report quoting it
+cannot disagree with the file. `python3 tools/frame_diff.py --still A.png
+--plate B.mp4 --frame N --box x0,y0,x1,y1` is the measurement behind that: one
+rendered still against one frame of a plate, in luma, inside and outside the box,
+stated as the floor a difference has to clear rather than as a verdict.
 
 ## Media
 
