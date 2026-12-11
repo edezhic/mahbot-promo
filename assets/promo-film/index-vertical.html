@@ -425,8 +425,8 @@
   <body>
     <div id="root" data-composition-id="promo" data-width="1080" data-height="1920"
          data-duration="32.8" data-fps="30">
-      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v93-vertical.mp4"></video>
-      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v93n-vertical.mp4"></video>
+      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v100-vertical.mp4"></video>
+      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v100n-vertical.mp4"></video>
       <div id="g1" class="glow"></div>
       <div id="g2" class="glow"></div>
       <div id="g3" class="glow"></div>
@@ -678,6 +678,24 @@
       // The message's whole life in screen space, one key per frame:
       // it sits in the composer while he types, then leaves through
       // the window's bottom edge and flies to the hero's palm.
+      //
+      // The arrival, in this cut, is written from a model and not by hand, so
+      // it can be read rather than guessed at (tools/send_probe.py measures it):
+      //   scale  shrinks the whole way - 1.017 at the field, 0.150 in the palm -
+      //          and comes to rest on 0.150 at f274, a third of a second before
+      //          the block does. It never grows again: the old tail rose to
+      //          0.196 over its last nine frames, +0.014 on the final one, and
+      //          that accelerating ramp was the pop the eye caught.
+      //   x, y   ten steps from f277 to f287 whose speeds start at the speed the
+      //          path already had (21 px down, 0.9 px right) and decay to 1 px on
+      //          the last moving frame: the right edge comes to rest on
+      //          3, 3, 2, 1, 0 px the way the landscape cut's does.
+      //   clear  the block is 92 px wide where it threads the gap between the
+      //          hero's head (7 px of air to his box, 11 to his silhouette) and
+      //          the documents worker's head (5 px to the box, 6 to the
+      //          silhouette), and 3 px clear of that worker's forearm at its
+      //          closest - no letter of it ever sits on a lit limb while it is
+      //          still big enough to read.
       /* No .sbg in this cut: the line flies over the dark upper frame and the
          bench, and its own text-shadow carries it; a backing would lay a grey
          band over the hero's antenna and hand. */
@@ -750,29 +768,29 @@
         { x: 673.15, y: 1048.71, scale: 0.32836, duration: 0.033333, ease: "none" },
         { x: 682.27, y: 1062.22, scale: 0.30000, duration: 0.033333, ease: "none" },
         { x: 688.55, y: 1078.29, scale: 0.27487, duration: 0.033333, ease: "none" },
-        { x: 692.89, y: 1097.08, scale: 0.25199, duration: 0.033333, ease: "none" },
-        { x: 696.10, y: 1118.41, scale: 0.23186, duration: 0.033333, ease: "none" },
-        { x: 698.63, y: 1142.08, scale: 0.21500, duration: 0.033333, ease: "none" },
-        { x: 700.69, y: 1168.06, scale: 0.20104, duration: 0.033333, ease: "none" },
-        { x: 702.42, y: 1196.20, scale: 0.18934, duration: 0.033333, ease: "none" },
-        { x: 703.94, y: 1226.07, scale: 0.18000, duration: 0.033333, ease: "none" },
-        { x: 705.34, y: 1257.12, scale: 0.17177, duration: 0.033333, ease: "none" },
-        { x: 706.64, y: 1288.54, scale: 0.16410, duration: 0.033333, ease: "none" },
-        { x: 707.81, y: 1319.10, scale: 0.15813, duration: 0.033333, ease: "none" },
-        { x: 708.83, y: 1347.70, scale: 0.15500, duration: 0.033333, ease: "none" },
-        { x: 709.69, y: 1373.90, scale: 0.15378, duration: 0.033333, ease: "none" },
-        { x: 710.46, y: 1397.67, scale: 0.15283, duration: 0.033333, ease: "none" },
-        { x: 711.31, y: 1418.88, scale: 0.15222, duration: 0.033333, ease: "none" },
-        { x: 712.41, y: 1437.29, scale: 0.15200, duration: 0.033333, ease: "none" },
-        { x: 713.93, y: 1453.09, scale: 0.15246, duration: 0.033333, ease: "none" },
-        { x: 715.96, y: 1467.14, scale: 0.15359, duration: 0.033333, ease: "none" },
-        { x: 718.54, y: 1480.60, scale: 0.15500, duration: 0.033333, ease: "none" },
-        { x: 721.76, y: 1494.14, scale: 0.15702, duration: 0.033333, ease: "none" },
-        { x: 725.64, y: 1507.63, scale: 0.16000, duration: 0.033333, ease: "none" },
-        { x: 729.88, y: 1520.20, scale: 0.16407, duration: 0.033333, ease: "none" },
-        { x: 733.81, y: 1530.56, scale: 0.17000, duration: 0.033333, ease: "none" },
-        { x: 737.31, y: 1539.17, scale: 0.18200, duration: 0.033333, ease: "none" },
-        { x: 739.44, y: 1543.55, scale: 0.19600, duration: 0.033333, ease: "none" }
+        { x: 692.89, y: 1097.08, scale: 0.24800, duration: 0.033333, ease: "none" },
+        { x: 696.10, y: 1118.41, scale: 0.22300, duration: 0.033333, ease: "none" },
+        { x: 698.63, y: 1142.08, scale: 0.20000, duration: 0.033333, ease: "none" },
+        { x: 700.69, y: 1168.06, scale: 0.18000, duration: 0.033333, ease: "none" },
+        { x: 702.42, y: 1196.20, scale: 0.16500, duration: 0.033333, ease: "none" },
+        { x: 703.94, y: 1226.07, scale: 0.15600, duration: 0.033333, ease: "none" },
+        { x: 705.34, y: 1257.12, scale: 0.15250, duration: 0.033333, ease: "none" },
+        { x: 706.64, y: 1288.54, scale: 0.15100, duration: 0.033333, ease: "none" },
+        { x: 707.81, y: 1319.10, scale: 0.15020, duration: 0.033333, ease: "none" },
+        { x: 708.83, y: 1347.70, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 709.69, y: 1373.90, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 710.46, y: 1397.67, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 711.31, y: 1418.88, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 712.35, y: 1438.06, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 714.01, y: 1456.65, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 716.37, y: 1474.66, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 719.45, y: 1492.08, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 723.13, y: 1508.31, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 727.06, y: 1521.85, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 730.56, y: 1531.73, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 733.40, y: 1539.26, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 735.24, y: 1542.32, scale: 0.15000, duration: 0.033333, ease: "none" },
+        { x: 736.00, y: 1543.50, scale: 0.15000, duration: 0.033333, ease: "none" }
       ]}, 6.60);
       // It comes to rest in the hand at 9.5667 and holds there; it is gone before
       // the cut. Nothing else happens to it.

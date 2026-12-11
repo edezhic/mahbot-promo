@@ -426,8 +426,8 @@
   <body>
     <div id="root" data-composition-id="promo" data-width="1920" data-height="1080"
          data-duration="32.8" data-fps="30">
-      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v93.mp4"></video>
-      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v93n.mp4"></video>
+      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v100.mp4"></video>
+      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v100n.mp4"></video>
       <div id="g1" class="glow"></div>
       <div id="g2" class="glow"></div>
       <div id="g3" class="glow"></div>
@@ -678,6 +678,11 @@
       // The message's whole life in screen space, one key per frame:
       // it sits in the composer while he types, then leaves through
       // the window's bottom edge and flies to the hero's palm.
+      // Its arrival is the reference the portrait cut is held to: the scale
+      // comes to rest on 0.240 at f263 and the block travels its last steps
+      // at 8, 5, 4, 1, 0 px, so it decelerates over four frames and its final
+      // moving frame moves it 1 px. tools/send_probe.py prints both arrivals
+      // side by side.
       tl.to("#sent .sbg", { opacity: 1, duration: 0.18, ease: "power2.out" }, 8.02);
       tl.set("#sent", { x: 455.43, y: 446.56, scale: 1.02552, opacity: 0 }, 0);
       tl.set("#sent", { opacity: 1 }, 6.60);

@@ -46,12 +46,12 @@
     },
     "files": {
       "landscape": {
-        "day": "bots-v93.mp4",
-        "night": "bots-v93n.mp4"
+        "day": "bots-v100.mp4",
+        "night": "bots-v100n.mp4"
       },
       "portrait": {
-        "day": "bots-v93-vertical.mp4",
-        "night": "bots-v93n-vertical.mp4"
+        "day": "bots-v100-vertical.mp4",
+        "night": "bots-v100n-vertical.mp4"
       }
     }
   },
