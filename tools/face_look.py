@@ -1,48 +1,72 @@
 #!/usr/bin/env python3
 """The fast look mode: the hero's face as the film shows it, in seconds.
 
-Builds the scene at the glow level asked for, renders a 1:1 CROP of the head
-through the scene's own camera - the sensor is scaled with the resolution and
-`shift` moves the frustum, so the crop is the same projection at the same pixel
-scale, cut out - and lays it beside the same crop as the delivered film shows
-it. Renders come back over `vork session`, so the shader install and the open
-scene are paid once for a whole run.
+Builds the scene for each candidate face, renders a 1:1 CROP of the head through
+the scene's own camera - the sensor is scaled with the resolution and `shift`
+moves the frustum, so the crop is the same projection at the same pixel scale,
+cut out - and lays it beside the same crop as the delivered film shows it.
+Renders come back over `vork session`, so the shader install and the open scene
+are paid once for a whole run.
 
-    python3 tools/face_look.py --out generated/look-v101 --glow 0
-    python3 tools/face_look.py --out generated/glow-v101 --glow 0,1,2,3
-    python3 tools/face_look.py --out /tmp/try --glow 0 --only landscape-day
+    python3 tools/face_look.py --out generated/face-candidates-NEW  # a new folder
+    python3 tools/face_look.py --out /tmp/try --face lens-core,core-rim \
+        --only landscape-day
 
-One row per level on look-<cut>-<state>.png, five columns cut from the same box:
-the plate's 1:1 crop, the same crop as the film shows it, then both of those at
-4x. Level 0 is the shipped face and the mode checks that against the scene in
-assets/promo-bots/. The film panel is the delivered film's own frame at that
-moment plus the level's difference from level 0, carried through the film's own
-tone curve; its residual is printed by luma bin.
+One row per candidate on look-<cut>-<state>.png, five columns cut from the same
+boxes: the plate's 1:1 crop, the same crop as the film shows it, those two again
+at 4x, and the plate's eyes at 4x a third of the way into a blink. Every row
+carries the SAME glow (--glow, 1.0 by default), so no row differs from another
+by brightness: the rows differ by design. The candidates are named and ordered in
+the generator's FACE_CANDIDATES, and the sheet prints them in that order. A row
+is numbered by its place in that menu, never by its place in this run, so
+--face lens-core,core-rim gives rows 3 and 4, and a number read off a subset
+sheet still names the face the full menu names.
 
-The sheet carries the ring's separation in both domains - on the crop and on the
-film panel - and the margin between the lens and the station bots' eyes measured
-on one frame, both in the film, because that is the domain the owner judges and
-mixing the two makes the cap read wrong. It also prints what this crop measures
-against the delivered plate's own frame: the renderer changed after the plates
-were shot, and a level compared against a face that no longer exists would be
-worse than no sheet.
+The face the delivered film shows is the ANCHOR, not a row. It is built by the
+canonical command - no --face and no --lens-glow - and checked against the scene
+in assets/promo-bots/, and the film panel is the delivered film's own frame at
+that moment plus each row's difference from the anchor, carried through the
+film's own tone curve. The model's residual is printed by luma bin, and every
+film number under it is marked with its own !, because such a number proves
+nothing and one row's edge and centre can differ by an order of magnitude.
 
-What it cannot judge: the bloom is resolution-relative, so a crop's halo is a
-couple of luma tighter than the full frame's, and anything outside the head is
-not in the picture at all. --frame adds a whole frame at quarter scale as
-context only.
+The SHEET is for the eyes: two lines of title, and one row per face with a
+title and one short line - what carries that eye's edge, and whether it survives
+this plate's film, with FAILED on every row that fails. No figures, no margins,
+no model error, no explanation of how to read it: the owner points at a face,
+not at a table, and none of that has any business in a bitmap font.
 
-Measurements, per level, in the crop's own pixels: the lens's P90 and mean luma,
-the ring's band luma, the share of its circumference that separates and its
-weakest 30 deg arc, and the station bots' eyes on the same basis (P90 inside the
-node's box) for comparison. measurements.txt carries all of it, the film model's
-residual and the crop's own fitting error.
+EVERY NUMBER lives in measurements.txt, one block per plate: the eye's EDGE
+against the face, the LENS against the face, the CENTRE against its own body and
+the shipped face's own value beside it (the centre measure carries the lens's own
+curvature, so the shipped face is the zero it is read against), the brows and the
+mouth against the face, the radial profile, the blink, the eye's parts, the film
+model's residual by luma bin and the film's own tone curve - all signed, in both
+domains, with a ! on every film number that does not clear the model's error by a
+quarter. summary.txt is the same run as one line per row. The measures this
+replaces counted darkness only, so a lit edge came back as no edge at all.
+
+The verdict answers two questions separately, because they fail separately: what
+the row is MADE OF - an ink seat, a pale one, a lit rim, the bare lens, a core in
+the lens's own colours, lit or ink brows - read from the scene that was rendered
+and not guessed from the light; and what THIS PLATE does with it - reads, carries
+on its centre, is shown only on the plate, or fails. A bead is a boundary: the
+verdict says it does not read as a line, never that the eye has no edge. A film
+number counts only if it clears the model's error by a quarter, and the same line
+drives the ! mark. A row with no core can never be carried by its centre: what
+the glow alone measures there is printed per plate (+16 by day, +20 at night), so
+the two cannot be confused.
+
+What it cannot judge: anything outside the head is not in the picture at all, and
+the film panel is a model of the film rather than the film - the real check
+against the film's own wash and bloom happens at the next plate render.
 """
 import argparse
 import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -52,15 +76,26 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENES = os.path.join(ROOT, "assets", "promo-bots")
+sys.path.insert(0, SCENES)
+import build_scene  # noqa: E402 - the candidate registry, so the names and
+# their order live in one place and cannot drift from the generator's.
+FACES = list(build_scene.FACE_CANDIDATES)
 
 # The four plates, each at its own delivery settings: the landscape day plate is
 # the only one at samples 12 / seed 4, the other three at 8 / 0. This mode
 # renders all four at SAMPLES, which measured the same as 12 on this scene.
+# `at_abs` is the moment on the 40 s plate, in seconds, and not a time inside a
+# window: the night window is widened below, and a window-relative time would
+# then mean two different moments.
 PLATES = {
-    ("landscape", "day"): {"res": (1920, 1080), "at": 5.0, "seed": 4},
-    ("portrait", "day"): {"res": (1080, 1920), "at": 5.0, "seed": 0},
-    ("landscape", "night"): {"res": (1920, 1080), "at": 2.0, "seed": 0},
-    ("portrait", "night"): {"res": (1080, 1920), "at": 2.0, "seed": 0},
+    ("landscape", "day"): {"res": (1920, 1080), "at_abs": 5.0, "seed": 4,
+                           "samples": 12},
+    ("portrait", "day"): {"res": (1080, 1920), "at_abs": 5.0, "seed": 0,
+                          "samples": 8},
+    ("landscape", "night"): {"res": (1920, 1080), "at_abs": 23.7, "seed": 0,
+                             "samples": 8},
+    ("portrait", "night"): {"res": (1080, 1920), "at_abs": 23.7, "seed": 0,
+                            "samples": 8},
 }
 # The crop rendered, in delivery pixels, 1:1: the face crop the round has always
 # judged (300x260 / 400x360) with room round it for the glow's halo.
@@ -71,13 +106,12 @@ FACE = {"landscape": (300, 260), "portrait": (400, 360)}
 ZOOM = {"landscape": (140, 100), "portrait": (200, 140)}
 ZOOM_SCALE = 4
 SAMPLES = 8
-# The delivered plates were rendered by the path profile; the installed default
-# is now a raster one that reproduces the picture worse. Pinned, never defaulted.
-PROFILE = "std/path"
-# A lens-to-station-eye margin under this is inside the film model's own
-# residual (p95 4-15 luma by bin, printed per plate in measurements.txt), so it
-# does not show the lens is below the station eyes and the sheet marks it.
-THIN = 10.0
+# The profile the delivered plates were rendered with: std/final v4, path
+# traced, denoised. Pinned, never defaulted - and the crop uses the plate's own
+# sample count and seed, so a candidate's edge is compared with the plate's edge
+# at the same sampling. A candidate whose edge is carried by shading (2, 4) is
+# the one this matters for.
+PROFILE = "std/final"
 # The film places the portrait plate 8 px lower than the still (css.plate.rule in
 # src/cuts/portrait.json); the landscape plate sits at 1:1.
 PLATE_DY = {"landscape": 0, "portrait": 8}
@@ -90,6 +124,12 @@ ACCENT = (70, 227, 192)
 EYES_HERO = ("assistHeadEye-1", "assistHeadEye1")
 STATIONS = tuple("head_%sEye%s" % (k, s)
                  for k in ("docs", "code", "media", "net") for s in ("-1", "1"))
+# The hero's other features, which only the sixth candidate changes: the two
+# brows and the three pieces of the mouth. Measured so that a face whose ink has
+# been taken away is not left with the same numbers as the one it was built
+# from.
+BROWS = ("assistHeadBrowL", "assistHeadBrowR")
+MOUTH = ("assistHeadMouthC", "assistHeadMouthL", "assistHeadMouthR")
 
 # 5x7 glyphs, one string per row. Only what the labels need: no imaging library
 # on this machine has text, and a sheet has to be reproducible from the
@@ -276,10 +316,10 @@ class Vork:
     def open(self, scene):
         return self.req(op="open", scene=scene)[0]
 
-    def render(self, at, w, h, seed):
+    def render(self, at, w, h, seed, samples=None):
         rep, pix = self.req(op="render", out={"reply": "rgba8"}, at=at,
                             profile=PROFILE,
-                            set={"samples": SAMPLES, "denoise": True,
+                            set={"samples": samples or SAMPLES, "denoise": True,
                                  "seed": seed})
         if pix is None or pix[0] != w or pix[1] != h:
             raise SystemExit("render came back %s, asked for %s"
@@ -308,23 +348,29 @@ def rgba_to_rows(buf, w, h):
 
 # ---------------------------------------------------------------------------
 # The scene: built by the generator, then cropped by the camera.
-def build(cut, state, glow, out):
+def build(cut, state, glow, out, face=None, window=None):
     """The generator's scene at `glow`, written as `out`.
 
-    Level 0 is built by exactly the command the canonical scene is built by: no
-    --lens-glow flag at all, so "the shipped face" is not a flag's default.
+    The anchor is built by exactly the command the canonical scene is built by:
+    no --lens-glow and no --face flag at all, so "the shipped face" is not a
+    flag's default. A candidate face is named here and is the same scene with
+    the hero's eye and ink replaced.
     """
     p = PLATES[(cut, state)]
     cmd = [sys.executable, os.path.join(SCENES, "build_scene.py"),
            "--layout", cut, "--res", "%dx%d" % p["res"], "--state", state]
-    if state == "night":
-        cmd += ["--window"] + ["%g" % v for v in night_window()]
+    win = window if window is not None else (
+        None if state == "day" else night_window())
+    if win:
+        cmd += ["--window"] + ["%g" % v for v in win]
     if glow:
         cmd += ["--lens-glow", "%g" % glow]
+    if face:
+        cmd += ["--face", face]
     cmd += ["--out", out, "--compact"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
-        raise SystemExit(f"build {cut} {state} glow {glow} failed:\n"
+        raise SystemExit(f"build {cut} {state} glow {glow} face {face} failed:\n"
                          f"{r.stdout[-1500:]}{r.stderr[-1500:]}")
     return out
 
@@ -338,11 +384,29 @@ def night_window():
     return [float(v) for v in timings()["plate"]["night"]["render_window"]]
 
 
-def film_time(state, at):
-    """The delivered film's own time for a plate moment."""
-    if state == "night":
-        return timings()["plate"]["night"]["start"] + at
-    return at
+def film_time(state, at_abs):
+    """The delivered film's own time for a moment on the plate.
+
+    The film plays the day plate from its start and the night plate from the
+    night beat, and a moment on the plate is a moment in the film either way.
+    """
+    return at_abs
+
+
+def plate_window(state):
+    """The window this mode builds a state's scenes in, or None for the whole plate.
+
+    The night plate is a 4.9 s window and the hero does not blink inside it (his
+    nearest blinks are at 20.34 s and 27.94 s, against a 21.7-26.6 s window), so
+    a mid-blink frame cannot be cut from it. The window is therefore widened
+    backwards until it holds one: the night's materials do not depend on time, so
+    the widened scene is the night plate with more of it, and the moment the
+    sheet judges is still the same absolute moment.
+    """
+    if state != "night":
+        return None
+    w0, w1 = night_window()
+    return [round(w0 - 4.0, 4), w1]
 
 
 def md5_of(path):
@@ -617,29 +681,86 @@ def eye_brightness(rows, w, h, boxes, centres, names):
     return out
 
 
+def feature_light(rows, w, h, boxes, names, face):
+    """How each feature stands against the face around it.
+
+    The shipped face draws its brows and its mouth in matte black ink on a pale
+    skull, so both are holes in the face; the stations' mouth is emissive and
+    their brows are glossy dark. Signed, like the edge, because the sixth
+    candidate is exactly the question of a feature made of light - and a measure
+    of darkness alone would report it as nothing at all.
+
+    Two figures per feature: `light` is its median, which is the ink or the
+    light the feature is made of, and `hot` is its 90th percentile, which on a
+    glossy dark brow is the specular and on a lit one is its core. Reading the
+    median alone would hide a lit feature's core; reading the percentile alone
+    would call a glossy black brow a light.
+
+    The reference is the sheet's own FACE band, the skull just outside the eye:
+    one number for the whole face, so a brow and a mouth are read on the same
+    scale as the eye beside them.
+    """
+    out = {}
+    for n in names:
+        b = boxes.get(n)
+        if not b or face is None:
+            continue
+        c = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0)
+        rx = max(1.5, (b[2] - b[0]) / 2.0)
+        ry = max(1.5, (b[3] - b[1]) / 2.0)
+        vals = disc(rows, w, h, c, rx, ry, 0.72)
+        if len(vals) < 4:
+            continue
+        out[n] = {"light": pct(vals, 0.50) - face, "hot": pct(vals, 0.90) - face,
+                  "n": len(vals), "box": b}
+    return out
+
+
+def r0(v):
+    """One rounding for every figure, so the sheet and the file cannot differ."""
+    return int(round(v)) if v is not None else 0
+
+
+# A film number counts only if it clears the model's own error with room to
+# spare. The error is the worst bin's p95, so a figure that merely beats it has a
+# real chance of being the model's noise; a hard cut at the error declared two
+# rows working on +16 against 14.5 and +17 against 15.0. A quarter is the
+# smallest margin that puts every row this sheet calls "carries" clear of the
+# rows that ride the error, and it is the same line the mark uses, so the sheet
+# cannot mark a number `!` and still let it carry an eye.
+MARGIN = 1.25
+
+# An edge you can see on the plate: ten luma of separation. READ_TOL (three) is
+# "something is there at all"; ten is "a person can see it in the 1:1 panel",
+# and it is what a row with no centre has to show for the plate to be said to
+# carry it at all.
+RAW_EDGE = 10.0
+
+
+def mark(value, err):
+    """A film number, with a `!` when it does not clear the model's error.
+
+    The mark is per number, not per line: within one row the edge and the centre
+    can differ by an order of magnitude, and a single note on the line hid
+    exactly the light-edge and centre figures this sheet exists to measure.
+    """
+    return "%+d%s" % (r0(value), "!" if abs(value) < err * MARGIN else "")
+
+
+def num(v):
+    """A signed figure, or ? when the measure did not land."""
+    return "%+d" % r0(v) if v is not None else "?"
+
+
+def feat_pair(feat, names, key="light"):
+    """The strongest brow and the strongest mouth piece, or None."""
+    v = [feat[n][key] for n in names if n in feat]
+    return max(v) if v else None
+
+
 def local_to_world(m, p):
     return [m[12 + i] + m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2]
             for i in range(3)]
-
-
-def ring_spec(scene_path, eye):
-    """(inner, outer, z) of the ring round an eye, read from the scene itself."""
-    js = json.load(open(scene_path))
-    stack = list(js.get("nodes", []))
-    node = None
-    while stack:
-        n = stack.pop()
-        if n.get("name") == eye:
-            node = n
-            break
-        stack.extend(n.get("children", []))
-    if node:
-        for c in node.get("children", []):
-            g = c.get("geometry") or {}
-            if g.get("std") == "torus":
-                r, t = float(g["radius"]), float(g["tube"])
-                return r - t, r + t, float(c.get("translation", [0, 0, 0])[2])
-    return None
 
 
 def bilinear(rows, w, h, x, y):
@@ -692,113 +813,6 @@ def ray_radii(m, view, w, h, centre, r_in, r_out, z, rays=360, samples=1440):
                     best = (d, pts[j % n][1])
             acc[deg] = best[1]
     return rin, rout
-
-
-REL_FRAC = 0.20
-
-
-def band_measure(rows, w, h, centre, r_in, r_out, rin, rout):
-    """The band's rendered darkness: equivalent width, darkest luma, share."""
-    eqs, mins, seps, skulls, rels = [], [], [], [], []
-    step = 0.25
-    for deg in range(360):
-        a = math.radians(deg)
-        dx, dy = math.cos(a), math.sin(a)
-        bi, bo = (rin[deg], rout[deg]) if rin and rin[deg] and rout[deg] \
-            else (r_in, r_out)
-        prof = []
-        r = bi - 0.75
-        while r <= bo + 2.5:
-            v = bilinear(rows, w, h, centre[0] + dx * r, centre[1] + dy * r)
-            if v is None:
-                prof = []
-                break
-            prof.append((r, v))
-            r += step
-        if not prof:
-            continue
-        skull = sorted(v for rr, v in prof if rr >= bo + 1.0)
-        if not skull:
-            continue
-        skull = skull[len(skull) // 2]
-        band = [(rr, v) for rr, v in prof if bi - 0.5 <= rr <= bo + 1.5]
-        mn = min(v for rr, v in band)
-        if skull - mn < 8.0:
-            eqs.append(0.0)
-        else:
-            area = sum(max(0.0, skull - v) for rr, v in band) * step
-            eqs.append(area / (skull - mn))
-        mins.append(mn)
-        skulls.append(skull)
-        seps.append(1 if mn < skull - 25.0 else 0)
-        rels.append(1 if skull - mn >= REL_FRAC * skull else 0)
-    if not mins:
-        return None
-
-    def med(v):
-        s = sorted(v)
-        return s[len(s) // 2]
-    contrasts = [s - m for s, m in zip(skulls, mins)]
-    return {"eq": med(eqs), "min": med(mins), "skull": med(skulls),
-            "sep": sum(seps) / float(len(seps)),
-            "rel": sum(rels) / float(len(rels)), "rays": len(mins),
-            "weak": sorted(contrasts)[len(contrasts) // 10],
-            "contrasts": contrasts}
-
-
-def arcs(contrasts, width):
-    """Median contrast per arc of `width` degrees, and the worst one."""
-    n = max(1, int(round(360.0 / width)))
-    out = []
-    for i in range(n):
-        a, b = i * len(contrasts) // n, (i + 1) * len(contrasts) // n
-        chunk = sorted(contrasts[a:b])
-        if chunk:
-            out.append((i * width, chunk[len(chunk) // 2]))
-    return out
-
-
-def ring_stats(vork, scene_path, view, full_wh, rows, w, h, t, ox, oy, names):
-    """Ring band luma, separation and worst arc, in an image cut from the frame.
-
-    `ox, oy` is where the image's own (0,0) sits in the full frame, so the same
-    function measures the raw crop and the film panel - two images of the same
-    face at different places in the frame.
-    """
-    out = {}
-    for n in names:
-        spec = ring_spec(scene_path, n)
-        if not spec:
-            continue
-        r_in, r_out, z = spec
-        m = vork.ask([{"node": n, "read": "transform", "at": [t]}])[0][0]
-        full = project_px(m[12:15], view, *full_wh)
-        centre = (full[0] - ox, full[1] - oy)
-        pin, pout = [], []
-        for deg in range(72):
-            th = 2.0 * math.pi * deg / 72.0
-            for rad, acc in ((r_in, pin), (r_out, pout)):
-                p = project_px(local_to_world(m, [rad * math.cos(th),
-                                                  rad * math.sin(th), z]),
-                               view, *full_wh)
-                if p:
-                    acc.append(math.hypot(p[0] - full[0], p[1] - full[1]))
-        if not pin:
-            continue
-        rin, rout = sum(pin) / len(pin), sum(pout) / len(pout)
-        rrin, rrout = ray_radii(m, view, full_wh[0], full_wh[1], full,
-                                r_in, r_out, z)
-        res = band_measure(rows, w, h, centre, rin, rout, rrin, rrout)
-        if not res:
-            continue
-        prof = arcs(res["contrasts"], 30.0)
-        deg, worst = min(prof, key=lambda p: p[1])
-        out[n] = {"band": res["min"], "skull": res["skull"],
-                  "contrast": res["skull"] - res["min"], "weak": res["weak"],
-                  "sep": 100.0 * res["sep"], "rel": 100.0 * res["rel"],
-                  "eq": res["eq"], "geom": rout - rin,
-                  "worst_arc": worst, "worst_deg": deg}
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -967,6 +981,325 @@ def plate_path(cut, state):
 
 
 # ---------------------------------------------------------------------------
+# The eye as a radial profile: one set of numbers for a dark edge and a lit one.
+def eye_rim(scene_path, eye):
+    """(rho, z) of the lens's visible edge, read from the lens mesh itself.
+
+    The eye's edge is where the lens's dome meets the skull, and the dome carries
+    it as its outermost ring. Reading it from the mesh rather than from a
+    constant means a candidate is measured where its edge actually is, and that
+    "the eye's size did not change" is a measurement rather than an assumption.
+    """
+    js = json.load(open(scene_path))
+    stack = list(js.get("nodes", []))
+    node = None
+    while stack:
+        n = stack.pop()
+        if n.get("name") == eye:
+            node = n
+            break
+        stack.extend(n.get("children", []))
+    if not node:
+        return None
+    best = None
+    for c in node.get("children", []):
+        g = c.get("geometry") or {}
+        pos = (g.get("attributes") or {}).get("POSITION", {}).get("data")
+        if not pos:
+            continue
+        for p in pos:
+            r = math.hypot(p[0], p[1])
+            if best is None or r > best[0] + 1e-9:
+                best = (r, p[2])
+            elif abs(r - best[0]) <= 1e-9 and p[2] > best[1]:
+                best = (r, p[2])
+    return best
+
+
+def eye_radii(vork, scene_path, view, full_wh, eye, at):
+    """Per-ray screen radius of the eye's edge circle, and its transform."""
+    spec = eye_rim(scene_path, eye)
+    if not spec:
+        return None, None
+    rho, z = spec
+    m = vork.ask([{"node": eye, "read": "transform", "at": [at]}])[0][0]
+    full = project_px(m[12:15], view, *full_wh)
+    if not full:
+        return None, None
+    rin, _ = ray_radii(m, view, full_wh[0], full_wh[1], full, rho, rho, z,
+                       rays=180)
+    return rin, full
+
+
+def radial_rays(rows, w, h, centre, radii, lo, hi, n=3):
+    """Per-ray luma in the annulus lo..hi of each ray's own radius."""
+    out = []
+    for deg, R in enumerate(radii):
+        if not R:
+            out.append(None)
+            continue
+        a = math.radians(deg * 360.0 / len(radii))
+        dx, dy = math.cos(a), math.sin(a)
+        acc = []
+        for k in range(n):
+            r = R * (lo + (hi - lo) * (k / float(max(1, n - 1))))
+            v = bilinear(rows, w, h, centre[0] + dx * r, centre[1] + dy * r)
+            if v is not None:
+                acc.append(v)
+        out.append(sum(acc) / len(acc) if acc else None)
+    return out
+
+
+def radial(rows, w, h, centre, radii, lo, hi, n=3):
+    """Median luma in the annulus lo..hi of each ray's own radius.
+
+    The median over the rays is what makes a band comparable between a dark ring
+    and a lit one: a brow's shadow, one glint or one bad ray cannot move it, and
+    the number is the eye's own rather than the light's. The spread round the
+    circle is printed beside it, because a bead that is bright on its lit side
+    and dark on its shaded one has a median that describes neither.
+    """
+    vals = [v for v in radial_rays(rows, w, h, centre, radii, lo, hi, n)
+            if v is not None]
+    if not vals:
+        return None
+    vals.sort()
+    return vals[len(vals) // 2]
+
+
+PROFILE_BANDS = (("centre", 0.00, 0.18), ("core", 0.30, 0.42),
+                 ("body", 0.55, 0.80), ("edge", 0.955, 1.015),
+                 ("face", 1.12, 1.24))
+
+
+def eye_profile(rows, w, h, centre, radii, skip=None):
+    """The five bands the sheet is judged on, in luma.
+
+    `edge` is whatever carries the eye's boundary - the ring's bead where there
+    is a ring, the lens's own edge where there is not - and `face` is the skull
+    just outside it, so `edge_face` is signed: a negative edge is darker than the
+    face, a positive one is lighter. The old measures counted darkness only and
+    would have reported a lit edge as no edge at all.
+
+    `centre_body` is the eye's centre against its own body: a lift of the whole
+    lens moves both and leaves this at zero, a core moves only the centre.
+    """
+    def keep(i):
+        """The rays the FACE is measured on: not the sector towards the nose.
+
+        The band outside the eye runs into the nose bridge on its inner side, and
+        the bridge is the brightest part of the face. Measured on every ray, the
+        face a candidate is compared against is half bridge and half cheek, and
+        the two cuts mix them differently - the portrait's face read 40 luma
+        above the landscape's for that reason alone.
+        """
+        if not skip:
+            return True
+        a = 2.0 * math.pi * i / len(radii)
+        d = abs((a - skip[0] + math.pi) % (2.0 * math.pi) - math.pi)
+        return d > skip[1]
+
+    out = {}
+    for name, lo, hi in PROFILE_BANDS:
+        rays = radial_rays(rows, w, h, centre, radii, lo, hi)
+        vals = sorted(v for i, v in enumerate(rays)
+                      if v is not None and (name != "face" or keep(i)))
+        out[name] = vals[len(vals) // 2] if vals else None
+    if any(v is None for v in out.values()):
+        return None
+    out["edge_face"] = out["edge"] - out["face"]
+    out["body_face"] = out["body"] - out["face"]
+    out["centre_body"] = out["centre"] - out["body"]
+    out["core_body"] = out["core"] - out["body"]
+    # The edge's spread round the circle: a bead is bright on its lit side and
+    # dark on its shaded one, and one median describes neither.
+    e = radial_rays(rows, w, h, centre, radii, 0.955, 1.015)
+    f = radial_rays(rows, w, h, centre, radii, 1.12, 1.24)
+    d = sorted(a - b for i, (a, b) in enumerate(zip(e, f))
+               if a is not None and b is not None and keep(i))
+    if d:
+        out["edge_lo"] = d[int(0.10 * (len(d) - 1))]
+        out["edge_hi"] = d[int(0.90 * (len(d) - 1))]
+    return out
+
+
+def radial_table(rows, w, h, centre, radii, bins=13, top=1.30):
+    """Luma against radius, in `bins` steps out to `top` of the eye's radius."""
+    out = []
+    for i in range(bins):
+        out.append(radial(rows, w, h, centre, radii,
+                          top * i / bins, top * (i + 1) / bins))
+    return out
+
+
+def blink_moment(scene_path, node, near, open_at=0.34):
+    """(time, how much of the eye is left) for a moment part way into a blink.
+
+    Read from the scene's own scale track: the blink is a squash of the eye node,
+    so the moment is a time between an open key and a shut one, not a number this
+    tool remembers. A third open is where a centre that does not squash with the
+    eye shows as a round dot on the lid.
+    """
+    js = json.load(open(scene_path))
+    best = None
+    for clip in js.get("animation", []):
+        for tr in clip.get("tracks", []):
+            if tr["path"][:2] != ["nodes", node] or tr["path"][2:] != ["scale"]:
+                continue
+            keys = tr["keys"]
+            for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+                if not (v0[1] > 0.9 and v1[1] < 0.5) or t1 <= t0:
+                    continue
+                u = (v0[1] - open_at) / max(1e-6, v0[1] - v1[1])
+                t = t0 + (t1 - t0) * u
+                if best is None or abs(t - near) < abs(best[0] - near):
+                    best = (t, open_at)
+    return best
+
+
+def eye_parts(scene_path, eye):
+    """The meshes under the eye's node, and which of them carry their own colour.
+
+    This is the structural half of the blink evidence: the blink is a scale on
+    the eye's node, so every mesh listed here squashes with the eye. A centre
+    that lived in a node of its own would not, and would sit on the shut lid -
+    which is why the eye has no node of its own for its centre at all.
+    """
+    js = json.load(open(scene_path))
+    stack = list(js.get("nodes", []))
+    node = None
+    while stack:
+        n = stack.pop()
+        if n.get("name") == eye:
+            node = n
+            break
+        stack.extend(n.get("children", []))
+    if not node:
+        return [], []
+    names, colour = [], []
+    for c in node.get("children", []):
+        names.append(c.get("name", "?"))
+        if "COLOR_0" in ((c.get("geometry") or {}).get("attributes") or {}):
+            colour.append(c.get("name", "?"))
+    return names, colour
+
+
+def scene_node(js, name):
+    """The node called `name` anywhere in the scene, or None."""
+    stack = list(js.get("nodes", []))
+    while stack:
+        n = stack.pop()
+        if n.get("name") == name:
+            return n
+        stack.extend(n.get("children", []))
+    return None
+
+
+def colour_luma(c):
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def face_traits(scene_path):
+    """What the row's face is made of, read from the scene it rendered.
+
+    Three structural facts the verdict needs and no luma measure can supply:
+
+    - `ring`: whether the eye still has a seat round it, and whether that seat is
+      ink (a base colour near black) or the face's own pale colour. Without this
+      the ink ring had to be called a bead on the night plate that failed to show
+      it dark, which said the opposite of what the row is.
+    - `core`: whether the lens's own vertex colours carry a place brighter than
+      its body. A glow lifts the whole lens and leaves this ratio at about 1; a
+      core is 2.5 and up. This is the difference between "the eye has a centre"
+      and "the eye is lit", read from the mesh rather than assumed.
+    - `ink`: whether the brows and the mouth still emit nothing (matte dark) or
+      emit light, which is the whole of the sixth candidate.
+
+    All three come from the file the renderer was handed, so a row cannot drift
+    from what the sheet says about it.
+    """
+    js = json.load(open(scene_path))
+    out = {"ring": None, "core": False, "rim": False, "ink": True}
+    eye = scene_node(js, EYES_HERO[0])
+    if eye:
+        for c in eye.get("children", []):
+            if "Seat" not in c.get("name", ""):
+                continue
+            mats = c.get("materials") or [{}]
+            base = (mats[0].get("inputs") or {}).get("base_color") or [0, 0, 0]
+            out["ring"] = "ink" if colour_luma(base) < 0.02 else "pale"
+        body = next((c for c in eye.get("children", [])
+                     if c.get("name", "").endswith("Body")), None)
+        at = ((body or {}).get("geometry") or {}).get("attributes") or {}
+        pos, col = at.get("POSITION"), at.get("COLOR_0")
+        if pos and col and isinstance(pos.get("data"), list) \
+                and isinstance(col.get("data"), list) \
+                and len(pos["data"]) == len(col["data"]):
+            rho = max(math.hypot(v[0], v[1]) for v in pos["data"]) or 1.0
+            cen, mid, edge = [], [], []
+            for v, c in zip(pos["data"], col["data"]):
+                u = math.hypot(v[0], v[1]) / rho
+                if u < 0.15:
+                    cen.append(colour_luma(c))
+                elif 0.5 < u < 0.7:
+                    mid.append(colour_luma(c))
+                elif u > 0.94:
+                    edge.append(colour_luma(c))
+            if cen and mid:
+                body_v = sum(mid) / len(mid)
+                out["core"] = body_v > 0 and \
+                    (sum(cen) / len(cen)) / body_v >= 1.5
+                out["rim"] = body_v > 0 and bool(edge) and \
+                    (sum(edge) / len(edge)) / body_v >= 1.5
+    emit = 0.0
+    for n in BROWS + MOUTH:
+        nd = scene_node(js, n)
+        if nd:
+            mats = nd.get("materials") or [{}]
+            emit = max(emit, (mats[0].get("inputs") or {})
+                       .get("emission_luminance") or 0.0)
+    out["ink"] = emit < 0.5
+    return out
+
+
+def centre_luma(rows, w, h, centre):
+    """The luma at the eye's own centre, averaged over 3x3 px."""
+    acc = []
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            x, y = int(centre[0]) + dx, int(centre[1]) + dy
+            if 0 <= x < w and 0 <= y < h:
+                acc.append(luma(rows[y][x * 3:x * 3 + 3]))
+    return sum(acc) / len(acc) if acc else 0.0
+
+
+def core_shape(rows, w, h, centre, half, half_y, threshold):
+    """The bright part of the eye, as a box, inside the eye's own silhouette.
+
+    The window is the eye's own ellipse at this moment, so the number is about
+    the eye and not about the skull's sheen round it. A centre that is part of
+    the lens squashes with it and comes back as a dash; a centre that is not part
+    of the eye would stand out of the lid, which the 4x column shows.
+    """
+    ys, xs = [], []
+    for y in range(int(centre[1] - half_y) - 1, int(centre[1] + half_y) + 2):
+        if not (0 <= y < h):
+            continue
+        row = rows[y]
+        for x in range(int(centre[0] - half) - 1, int(centre[0] + half) + 2):
+            if not (0 <= x < w):
+                continue
+            if ((x - centre[0]) / half) ** 2 + ((y - centre[1]) / half_y) ** 2 > 1.0:
+                continue
+            if luma(row[x * 3:x * 3 + 3]) >= threshold:
+                ys.append(y)
+                xs.append(x)
+    if not ys:
+        return None
+    return (max(ys) - min(ys) + 1, max(xs) - min(xs) + 1)
+
+
+# ---------------------------------------------------------------------------
 # The picture: crops, zooms, and the sheet.
 def crop_rows(rows, x0, y0, cw, ch):
     return [rows[y][x0 * 3:(x0 + cw) * 3] for y in range(y0, y0 + ch)]
@@ -988,12 +1321,22 @@ def zoom_rows(rows, cx, cy, cut):
 
 
 def draw_text(rows, x, y, s, scale, ink):
-    """Blits one line of the bitmap font, 1 px per dot scaled by `scale`."""
+    """Blits one line of the bitmap font, 1 px per dot scaled by `scale`.
+
+    An unknown character is an error, not a skip. Dropping it silently turned
+    "A BEAD; THE CENTRE CARRIES" into "A BEAD  THE CENTRE CARRIES" and an arrow
+    into a minus sign, and both of those went out on a delivered sheet. The
+    font's alphabet is the sheet's alphabet.
+    """
     ink_b = bytes(ink)
-    for i, ch in enumerate(s.upper()):
-        g = FONT.get(ch)
-        if not g:
-            continue
+    up = s.upper()
+    bad = sorted({ch for ch in up if ch not in FONT})
+    if bad:
+        raise SystemExit("the sheet's font cannot draw %s (in %r): write the "
+                         "line in the alphabet the font has"
+                         % (", ".join(repr(c) for c in bad), s))
+    for i, ch in enumerate(up):
+        g = FONT[ch]
         for gy, line in enumerate(g.split("|")):
             for gx, bit in enumerate(line):
                 if bit != "#":
@@ -1022,21 +1365,23 @@ def paste(rows, x, y, src):
 
 
 def sheet(path, cut, head, rows_data):
-    """One sheet: a header, a column heading row, then one row per level.
+    """One sheet: two lines of title, the column headings, then one row per face.
 
-    Five columns, the same box at every level: the plate's 1:1 crop, the same
-    crop as the film shows it, then those two again at 4x, so the film's ring can
-    be looked at as closely as the plate's. The width is what the columns need and
-    nothing more - the header is set small enough to fit inside it.
+    The sheet is for the eyes. Each row is a title and ONE short line - what
+    carries the eye's edge and whether it survives the film - beside the same
+    five pictures: the plate's 1:1 crop, the same crop as the film shows it,
+    those two again at 4x, and the plate's eyes at 4x a third of the way into a
+    blink. Every figure lives in measurements.txt; nobody reads numbers off a
+    bitmap font, and the owner points at a face, not at a table.
     """
     cw, ch = FACE[cut]
     zw, zh = ZOOM[cut]
     zW, zH = zw * ZOOM_SCALE, zh * ZOOM_SCALE
-    lab_w = 330
+    lab_w = 360
     gap, pad = 14, 18
     head_h = 32 * len(head) + 24
     row_h = max(ch, zH) + 24
-    w = pad * 2 + lab_w + cw * 2 + zW * 2 + gap * 4
+    w = pad * 2 + lab_w + cw * 2 + zW * 3 + gap * 5
     h = pad * 2 + head_h + 30 + row_h * len(rows_data)
     canvas = [bytearray(bytes(BG) * w) for _ in range(h)]
     for i, line in enumerate(head):
@@ -1045,35 +1390,616 @@ def sheet(path, cut, head, rows_data):
     y = pad + head_h + 30
     xs = [pad, pad + lab_w + gap, pad + lab_w + cw + gap * 2,
           pad + lab_w + cw * 2 + gap * 3,
-          pad + lab_w + cw * 2 + zW + gap * 4]
+          pad + lab_w + cw * 2 + zW + gap * 4,
+          pad + lab_w + cw * 2 + zW * 2 + gap * 5]
     for label, x in zip(("PLATE 1:1", "IN THE FILM 1:1",
-                         "PLATE 4X - THE EYES", "FILM 4X - THE EYES"), xs[1:]):
+                         "PLATE 4X - THE EYES", "FILM 4X - THE EYES",
+                         "PLATE 4X - MID-BLINK"), xs[1:]):
         draw_text(canvas, x, y - 24, label, 2, DIM)
     for i, (label_lines, panels) in enumerate(rows_data):
         yy = y + i * row_h
+        # A label that runs past its column is a bug, not a layout choice: the
+        # column is 6 px a character at scale 2, and an overlong title would run
+        # into the gutter and then under the first picture.
+        for line in label_lines:
+            if len(line) * 6 * 2 > lab_w:
+                raise SystemExit("row %d: %r is %d px wide, wider than the %d px "
+                                 "label column - shorten the label"
+                                 % (i + 1, line, len(line) * 12, lab_w))
         for k, line in enumerate(label_lines):
-            draw_text(canvas, pad, yy + 8 + k * 30, line, 2,
-                      ACCENT if k == 0 else INK if k < 5 else DIM)
-        rawc, filmc, rawz, filmz = panels
+            draw_text(canvas, pad, yy + (row_h - 30 * len(label_lines)) // 2
+                      + k * 30, line, 2, ACCENT if k == 0 else INK)
+        rawc, filmc, rawz, filmz, blinkz = panels
         paste(canvas, xs[1], yy + (row_h - ch) // 2, rawc)
         paste(canvas, xs[2], yy + (row_h - ch) // 2, filmc)
         paste(canvas, xs[3], yy + (row_h - zH) // 2, rawz)
         paste(canvas, xs[4], yy + (row_h - zH) // 2, filmz)
+        paste(canvas, xs[5], yy + (row_h - zH) // 2, blinkz)
     write_png(path, w, h, canvas)
     return w, h
 
 
 # ---------------------------------------------------------------------------
+# What the mode writes, so a run is never overwritten by accident.
+
+
+# This mode's own files, by name and nothing else. A prefix test was not enough:
+# it took any file called look-*, film-*, face* or blink-* for its own, refused a
+# folder holding one of them as "already a run", and deleted it under --force. A
+# file this tool did not write is not its to remove, whatever it is called.
+# The scene files a run leaves behind (only with --keep-scenes), by the same
+# naming rule: the cleanup must not take the sheet or the measurements with them.
+SCENE_FILE = re.compile(r"^face[0-9]+-[a-z]+-(day|night)\.json$")
+
+RUN_FILE = re.compile(
+    r"^(look|film)-[a-z]+-(day|night)\.png$"
+    r"|^(face|blink)[0-9]+-[a-z]+-(day|night)(-(raw|film))?\.(png|json)$"
+    r"|^(measurements|summary)\.txt$")
+
+
 def holds_a_run(path):
     """True if this folder already carries what the mode writes.
 
     A run is not overwritten by accident: the folder a sheet was delivered in is
-    evidence, and a second run with fewer levels would silently shrink it.
+    evidence, and a second run with fewer candidates would silently shrink it.
+    Only the tool's own files count - a folder that happens to hold a file called
+    look-something, or a directory of that name, is not a run.
     """
     for f in os.listdir(path):
-        if f == "measurements.txt" or f.startswith(("look-", "film-", "level")):
+        p = os.path.join(path, f)
+        if os.path.isfile(p) and RUN_FILE.match(f):
             return True
     return False
+
+
+def clear_run(path):
+    """Remove this mode's own files from a folder, and nothing else."""
+    for f in os.listdir(path):
+        p = os.path.join(path, f)
+        if os.path.isfile(p) and RUN_FILE.match(f):
+            os.unlink(p)
+
+
+def plate_files():
+    return {"landscape": os.path.join(ROOT, "generated",
+                                      "mahbot-promo-1920x1080.mp4"),
+            "portrait": os.path.join(ROOT, "generated",
+                                     "mahbot-promo-1080x1920.mp4")}
+
+
+FACE_TITLES = {
+    "today": "TODAY'S FACE",
+    "pale-ring": "PALE RING",
+    "lens-core": "NO RING, LIT CENTRE",
+    "core-rim": "LIT CENTRE + RIM",
+    "pale-core": "PALE RING + CENTRE",
+    "lit-ink": "AS 5, LIT BROWS AND MOUTH",
+}
+
+# What each candidate costs, in one line, with the number it is a cost of.
+# Written as a template because these were prose once and drifted from the
+# figures: row 3 was called the dimmest eye when it is the brightest against the
+# face, and the ink ring was called a socket on a night sheet where it measures
+# +5. A cost that carries its own number cannot drift.
+COSTS = {
+    "today": "the only drawn contour of the six: edge {edge:+d} raw, {fedge:+d} "
+             "in the film",
+    "pale-ring": "a band of about 1.4 px with no ink in it and no centre behind "
+                 "it: edge {edge:+d} raw, {fedge:+d} in the film",
+    "lens-core": "the eye is the brightest lens of the six against the face "
+                 "({lens:+d} raw, {flens:+d} in the film), so its boundary rests "
+                 "on the body's own falloff",
+    "core-rim": "the rim is a bright annulus round the eye: edge {fedge:+d} in "
+                "the film, against {edge:+d} raw, and the widest-looking eye of "
+                "the six",
+    "pale-core": "two weak signals at once - a pale edge ({edge:+d} raw, "
+                 "{fedge:+d} in the film) and a centre ({centre:+d} over its "
+                 "body)",
+    "lit-ink": "the brows and the mouth become the brightest marks on the face -"
+               " brow {brow:+d}, mouth {mouth:+d}, against a lens at {lens:+d}",
+}
+
+# What the sheet says, in two parts: what carries the eye's edge, and whether it
+# survives this plate's film. One line, in the font's own alphabet, with FAILED
+# on every row that fails - the owner reads the sheet, so a failing face says so
+# where he is looking.
+SHORT_VERDICT = {
+    ("contour", "reads"): "INK RING - SOCKET",
+    ("contour", "centre"): "INK RING - SOCKET",
+    ("contour", "plate"): "INK RING - PLATE ONLY",
+    ("contour", "fail"): "INK RING - FAILED",
+    ("bead", "reads"): "BEAD - READS",
+    ("bead", "centre"): "BEAD + CORE - READS",
+    ("bead", "plate"): "BEAD - PLATE ONLY",
+    ("bead", "fail"): "BEAD - FAILED",
+    ("rim", "reads"): "LIGHT RIM - READS",
+    ("rim", "centre"): "LIGHT RIM + CORE - READS",
+    ("rim", "plate"): "LIGHT RIM - PLATE ONLY",
+    ("rim", "fail"): "LIGHT RIM - FAILED",
+    ("body", "reads"): "LENS EDGE - READS",
+    ("body", "centre"): "LIT CENTRE - READS",
+    ("body", "plate"): "LIT CENTRE - PLATE ONLY",
+    ("body", "fail"): "NO EDGE - FAILED",
+}
+
+# A reading is called from the raw plate, where the numbers are the renderer's
+# own and not a model's; `err` belongs to the film column alone.
+READ_TOL = 3.0
+
+
+def describe_traits(t):
+    """What the row is made of, in the file's words, beside its verdict."""
+    bits = [{"ink": "an ink seat round the eye",
+             "pale": "a pale seat round the eye",
+             None: "no seat round the eye"}[t["ring"]]]
+    if t["core"]:
+        bits.append("a core in the lens's own vertex colours")
+    if t["rim"]:
+        bits.append("a lit rim on the lens's edge")
+    bits.append("brows and mouth in ink" if t["ink"]
+                else "brows and mouth of light")
+    return "; ".join(bits)
+
+
+def edge_kind(prof, fprof, err, traits, core_thr):
+    """What the row's edge is made of, and what this plate does with it.
+
+    Two questions, answered separately, because they fail separately.
+
+    WHAT IT IS, from the scene the row rendered (`traits`): a DRAWN CONTOUR (a
+    seat in ink), a BEAD (the seat is the face's own pale colour - a boundary,
+    one side catching light and the other in its own groove, but a relief and not
+    a line), a RING OF LIGHT (no seat; the lens's own edge is drawn bright), or
+    THE LENS'S OWN BODY.
+
+    WHAT THE PLATE DOES WITH IT: the edge clears the model's error by MARGIN
+    (`reads`), or it does not but the eye's centre does (`centre`), or neither
+    clears the film while the plate itself shows the eye - `plate`, which means
+    "unproven in the film", not "failed" - or nothing does (`fail`). Only a
+    centre, or an ink contour that closes on the plate, can be `plate`: a bead
+    the plate shows is a relief, and a relief is not an edge the film reads, so
+    a bead under the margin is failed and not excused.
+
+    A row with no core can never be carried by its centre: what a no-core row
+    measures there is the glow's own gradient, and the sheet prints what that is
+    on each plate so the two cannot be confused.
+    """
+    if traits["ring"] == "ink":
+        kind = "contour"
+    elif traits["ring"] == "pale":
+        kind = "bead"
+    elif traits["rim"]:
+        kind = "rim"
+    else:
+        kind = "body"
+    thr = err * MARGIN
+    if abs(fprof["edge_face"]) >= thr:
+        status = "reads"
+    elif traits["core"] and fprof["centre_body"] >= thr:
+        status = "centre"
+    elif traits["core"] and prof["centre_body"] >= core_thr:
+        # The plate shows a centre the film model cannot confirm: what is
+        # unproven is the film, not the face.
+        status = "plate"
+    elif kind == "contour" and abs(prof["edge_face"]) >= RAW_EDGE:
+        # The ink closes on the plate and the film model cannot confirm it.
+        status = "plate"
+    else:
+        # A bead whose film figure is under the margin is a failed candidate:
+        # the plate showing a relief is not the eye getting an edge, and the
+        # delivered size is where this row has to work.
+        status = "fail"
+    return kind, status
+
+
+def edge_verdict(prof, fprof, err, traits, core_thr):
+    """The same answer as one sentence, with the figures it rests on.
+
+    It never says the eye has no boundary: a bead is a boundary and a bare lens
+    is a boundary. What a bead does not do is read as a line, and the two are
+    said separately because they are different failures.
+    """
+    kind, status = edge_kind(prof, fprof, err, traits, core_thr)
+    lo, hi = r0(prof.get("edge_lo", 0)), r0(prof.get("edge_hi", 0))
+    fe = r0(prof["edge_face"])
+    film = mark(fprof["edge_face"], err)
+    c, fc = r0(prof["centre_body"]), r0(fprof["centre_body"])
+    thr = r0(err * MARGIN)
+    if kind == "contour":
+        if hi < 0:
+            head = ("a drawn contour all the way round (%+d..%+d): the ink is an "
+                    "edge, and an edge round a lighter area is an opening - the "
+                    "socket reading" % (lo, hi))
+        elif lo <= -READ_TOL:
+            head = ("the row is an ink ring, and on this plate it does not close "
+                    "(%+d..%+d round the circle): dark on one side and lit on the "
+                    "other, so it reads as a relief and not as a contour"
+                    % (lo, hi))
+        else:
+            head = ("the row is an ink ring, and on this plate it shows nowhere at "
+                    "all (%+d..%+d round the circle): the face beside it is as dark "
+                    "as the ink" % (lo, hi))
+    elif kind == "bead":
+        head = ("the eye's edge is a bead - %+d on its shaded side, %+d on its "
+                "lit one - so it reads as a relief and not as a line"
+                % (lo, hi))
+    elif kind == "rim":
+        head = ("light all the way round (%+d..%+d): the boundary is a ring of "
+                "light, not ink" % (lo, hi))
+    else:
+        head = ("the edge is the lens's own body against the face: no ring, no "
+                "line drawn on it (%+d over the face at the eye's edge)" % fe)
+    if status == "reads":
+        return head + ("; and it clears the model's +-%.0f by a quarter in the "
+                       "film, at %s" % (err, film))
+    if status == "centre":
+        return head + ("; %s in the film, short of the %d that would count, and "
+                       "its centre (%+d) clears that line and carries the eye"
+                       % (film, thr, fc))
+    if status == "plate":
+        shown = ("its centre (%+d raw)" % c) if traits["core"] \
+            else ("its edge (%+d raw)" % fe)
+        return head + ("; %s in the film, short of the %d that would count, and "
+                       "nothing in the film carries the eye instead: %s shows it "
+                       "on the plate, so what is unproven here is the film, not "
+                       "the face" % (film, thr, shown))
+    return head + ("; %s in the film, short of the %d that would count, and "
+                   "nothing on this plate carries the eye either%s - failed"
+                   % (film, thr, "" if traits["core"] else " - no core, so the "
+                      "glow is all the centre it has"))
+
+
+def run_plate(vork, cut, state, out_dir, glow, faces, table, summary):
+    """One plate: the anchor, then a row per candidate, then the sheet."""
+    p = PLATES[(cut, state)]
+    win = plate_window(state)
+    at = round(p["at_abs"] - (win[0] if win else 0.0), 4)
+    ft = film_time(state, p["at_abs"])
+    fw, fh = p["res"]
+    samples, seed = p.get("samples", SAMPLES), p["seed"]
+    cw, ch = CROP[cut]
+    fcw, fch = FACE[cut]
+    tmp = tempfile.mkdtemp(prefix="look-")
+    try:
+        # The anchor: the shipped face, built by the canonical command - no
+        # --face and no --lens-glow, so "the shipped face" is not a flag's
+        # default. Its md5 is what says the film panel's base is the face the
+        # delivered film actually shows.
+        canon = build(cut, state, 0.0, os.path.join(tmp, "canonical.json"),
+                      window=None if state == "day" else night_window())
+        shipped = os.path.join(SCENES, "shot1080%s%s.json"
+                               % ("" if cut == "landscape" else "-vertical",
+                                  "" if state == "day" else "-night"))
+        same = (os.path.exists(shipped)
+                and json.load(open(shipped)) == json.load(open(canon)))
+        table.append("\n== %s %s: the anchor scene %s the shipped %s "
+                     "(md5 of the shipped file %s)"
+                     % (cut, state, "IS" if same else "DIFFERS FROM",
+                        os.path.basename(shipped),
+                        md5_of(shipped) if os.path.exists(shipped) else "?"))
+        if not same:
+            raise SystemExit("%s %s: the anchor is not the shipped face - the "
+                             "scene it built differs from %s, so no row on this "
+                             "sheet would be a change to the film's own face"
+                             % (cut, state, os.path.basename(shipped)))
+        # The scenes the sheet is rendered from. On the night plate this is the
+        # widened window, so it is a second build of the same materials; on the
+        # day plate it is the canonical scene itself.
+        anchor_src = canon
+        if win and win != [round(v, 4) for v in night_window()]:
+            anchor_src = build(cut, state, 0.0,
+                               os.path.join(tmp, "anchor.json"), window=win)
+        film_png = film_frame(plate_files()[cut], ft,
+                              os.path.join(out_dir, "film-%s-%s.png" % (cut, state)))
+        _, _, film_rows = read_png_bytes(film_png)
+        vork.open(anchor_src)
+        v0 = vork.ask([{"node": "assistHeadShell", "read": "screen",
+                        "at": [at]}])[0][0]["box"]
+        x0 = int(round((v0[0] + v0[2]) / 2.0 - cw / 2.0))
+        y0 = int(round((v0[1] + v0[3]) / 2.0 - ch / 2.0))
+        x0 = max(0, min(fw - cw, x0))
+        y0 = max(0, min(fh - ch, y0))
+        view0 = camera_view(vork, anchor_src, at)
+        # The station bots' eyes do not change with the face, and they are
+        # outside the face crop, so they are measured once per plate on the
+        # delivered film's own frame - the domain the owner judges.
+        names_all = list(EYES_HERO) + list(STATIONS)
+        boxes_full = ask_boxes(vork, names_all, at)
+        centres_full = {}
+        for n in names_all:
+            m = vork.ask([{"node": n, "read": "transform", "at": [at]}])[0][0]
+            q = project_px(m[12:15], view0, fw, fh)
+            if q:
+                centres_full[n] = q
+        dy = PLATE_DY[cut]
+        film_boxes = {n: ([b[0], b[1] + dy, b[2], b[3] + dy] if b else None)
+                      for n, b in boxes_full.items()}
+        film_centres = {n: (c[0], c[1] + dy) for n, c in centres_full.items()}
+        film_st = eye_brightness(film_rows, fw, fh, film_boxes, film_centres,
+                                 STATIONS)
+        st_p90 = sorted(v["p90"] for v in film_st.values())
+        # The anchor crop, and the crop camera fitted once for the plate.
+        anchor = os.path.join(tmp, "anchor.json")
+        js = json.load(open(anchor_src))
+        crop_camera(js, x0, y0, cw, ch)
+        remap_compositor(js, fw, fh, x0, y0, cw, ch)
+        with open(anchor, "w") as fh_:
+            json.dump(js, fh_)
+        target = ((v0[0] + v0[2]) / 2.0 - x0, (v0[1] + v0[3]) / 2.0 - y0)
+        fix, resp, res = fit_crop(vork, anchor, v0, target, at)
+        table.append("   crop fitted: sensor x%.4f, shift %+.4f/%+.4f, response "
+                     "%.0f/%.0f px per unit, head box residual %+.2f/%+.2f px"
+                     % (fix["scale"], fix["dx"], fix["dy"], resp[0], resp[1],
+                        res[0], res[1]))
+        vork.open(anchor)
+        buf, wall = vork.render(at, cw, ch, seed, samples)
+        base_rows = rgba_to_rows(buf, cw, ch)
+        base_field = tone_curve(film_rows, base_rows, x0, y0, cut)
+        res_bins = model_residual(film_rows, base_rows, x0, y0, cut, base_field)
+        err = max(b[3] for b in res_bins) if res_bins else 0.0
+        view = camera_view(vork, anchor, at)
+        bc = vork.ask([{"node": "assistHeadShell", "read": "screen",
+                        "at": [at]}])[0][0]["box"]
+        perr = ((bc[0] + bc[2]) / 2.0 - (v0[0] + v0[2]) / 2.0 + x0,
+                (bc[1] + bc[3]) / 2.0 - (v0[1] + v0[3]) / 2.0 + y0)
+        # The eye's geometry, the face band and the crop's own frame, once for
+        # the plate: the head does not change between candidates, only the
+        # materials do. The anchor's own numbers are read here too, because a
+        # row is only meaningful beside the face it is a change to: the shipped
+        # face is the zero the centre is read against.
+        radii, full = eye_radii(vork, anchor, view, (fw, fh), EYES_HERO[0], at)
+        if not radii:
+            raise SystemExit("the eye %s did not project in %s"
+                             % (EYES_HERO[0], anchor))
+        centre = (full[0] - x0, full[1] - y0)
+        head_px = ((v0[0] + v0[2]) / 2.0 - x0, (v0[1] + v0[3]) / 2.0 - y0)
+        skip = (math.atan2(head_px[1] - centre[1],
+                           head_px[0] - centre[0]) % (2.0 * math.pi),
+                math.radians(55.0))
+        fx0 = max(0, min(cw - fcw, cw // 2 - fcw // 2))
+        fy0 = max(0, min(ch - fch, ch // 2 - fch // 2))
+        fcentre = (centre[0] - fx0, centre[1] - fy0)
+        anchor_prof = eye_profile(base_rows, cw, ch, centre, radii, skip)
+        anchor_filmc = crop_rows(film_rows, fx0, fy0, fcw, fch)
+        anchor_fprof = eye_profile(anchor_filmc, fcw, fch, fcentre, radii, skip)
+        if not anchor_prof or not anchor_fprof:
+            raise SystemExit("the anchor's eye bands fell off %s" % anchor)
+        table.append("   the shipped face, the zero every row is read against: "
+                     "edge %+.1f, lens %+.1f, centre %+.1f raw; edge %+.1f, "
+                     "centre %+.1f film"
+                     % (anchor_prof["edge_face"], anchor_prof["body_face"],
+                        anchor_prof["centre_body"],
+                        anchor_fprof["edge_face"],
+                        anchor_fprof["centre_body"]))
+        # The brows and the mouth: geometry does not change with the face, so
+        # the boxes are asked once and printed, because a feature measured
+        # through a box that is not on it is worse than no measure at all.
+        fboxes = ask_boxes(vork, BROWS + MOUTH, at)
+        table.append("   the brows and the mouth, crop px: " + ", ".join(
+            "%s %d,%d-%d,%d" % (n.replace("assistHead", ""), b[0], b[1],
+                                b[2], b[3])
+            for n, b in fboxes.items() if b))
+        table.append("   crop %dx%d at (%d,%d); projection error %+.2f/%+.2f px; "
+                     "anchor rendered in %.1f s at %s, %d samples, seed %d"
+                     % (cw, ch, x0, y0, perr[0], perr[1], wall, PROFILE,
+                        samples, seed))
+        for b, n, mean, p95 in res_bins:
+            table.append("   film model residual, raw luma %3d-%3d: n %5d mean "
+                         "%+5.2f p95 %+5.2f" % (b, b + 31, n, mean, p95))
+        table.append("   film model error used here: %+.1f luma (the worst "
+                     "bin's p95)" % err)
+        table.append("   the film's own curve, raw luma -> film luma: " + ", ".join(
+            "%d->%.0f" % (v, curve_at(base_field, v))
+            for v in (32, 64, 96, 128, 160, 192, 224, 248)))
+        # The plate file is its own clip, and the night clip starts at the night
+        # beat, so its own time for this moment is the plate-relative one.
+        pt = p["at_abs"] - (timings()["plate"]["night"]["start"]
+                            if state == "night" else 0.0)
+        png = film_frame(plate_path(cut, state), pt,
+                         os.path.join(tmp, "plate-%s-%s.png" % (cut, state)))
+        _, _, plate_rows = read_png_bytes(png)
+        delta = plate_delta(plate_rows, base_rows, cut, x0, y0)
+        table.append("   the anchor crop against the delivered plate's own "
+                     "frame, over the face: mean %+.2f, p5/p95 %+.2f/%+.2f luma "
+                     "- renderer change, encode and bloom together" % delta)
+        # The blink moment is the same on every row: the animation does not
+        # change with the face, so it is read once from the anchor.
+        blink = blink_moment(anchor_src, EYES_HERO[0], at)
+        if not blink:
+            raise SystemExit("%s: the hero's eye has no blink track, so a "
+                             "centre's behaviour on the lid cannot be shown"
+                             % os.path.basename(canon))
+        tb, open_at = blink
+        table.append("   mid-blink at %.3f s (the eye %.0f%% open), %.2f s "
+                     "before the plate's moment" % (tb, open_at * 100, at - tb))
+        recs = []
+        for name in faces:
+            # The row's number is the candidate's own number in the menu, not its
+            # place in this run: a subset sheet that renumbered its rows would
+            # make a number read off it pick a different face.
+            i = FACES.index(name) + 1
+            scene = os.path.join(out_dir, "face%d-%s-%s.json" % (i, cut, state))
+            build(cut, state, glow, scene, face=name, window=win)
+            js = json.load(open(scene))
+            crop_camera(js, x0, y0, cw, ch, fix)
+            remap_compositor(js, fw, fh, x0, y0, cw, ch)
+            with open(scene, "w") as sfh:
+                json.dump(js, sfh)
+            vork.open(scene)
+            buf, wall = vork.render(at, cw, ch, seed, samples)
+            rows = rgba_to_rows(buf, cw, ch)
+            # The eye's geometry, the face band and the crop's frame are the
+            # anchor's: only the materials differ between rows.
+            prof = eye_profile(rows, cw, ch, centre, radii, skip)
+            if not prof:
+                raise SystemExit("the eye's bands fell off %s" % scene)
+            # The face panel, the film panel, and the eyes at 4x.
+            rawc = crop_rows(rows, fx0, fy0, fcw, fch)
+            panel = film_panel(film_rows, base_rows, rows, x0, y0, cut,
+                               base_field)
+            filmc = crop_rows(panel, fx0, fy0, fcw, fch)
+            fprof = eye_profile(filmc, fcw, fch, fcentre, radii, skip)
+            # The brows and the mouth, which the sixth candidate is about. The
+            # boxes are the anchor's (asked once per plate, above) in the crop's
+            # pixels, and the film crop is the same box moved by fx0/fy0.
+            feat = feature_light(rows, cw, ch, fboxes, BROWS + MOUTH,
+                                 prof["face"])
+            ffeat = feature_light(filmc, fcw, fch,
+                                  {n: ([b[0] - fx0, b[1] - fy0,
+                                        b[2] - fx0, b[3] - fy0] if b else None)
+                                   for n, b in fboxes.items()},
+                                  BROWS + MOUTH, fprof["face"])
+            # The eye's own parts: what the blink squashes, and which of them
+            # carry a colour of their own. Whether the eye keeps a seat round it
+            # is structure too, and face_traits() reads it with the seat's
+            # material, so the verdict never has to guess it from the light.
+            parts, colour = eye_parts(scene, EYES_HERO[0])
+            mid = (centre[0], centre[1])
+            zoom = zoom_rows(rows, mid[0], mid[1], cut)
+            zoom_film = zoom_rows(panel, mid[0], mid[1], cut)
+            # The blink: the same crop camera, the same scene, another moment.
+            vork.open(scene)
+            buf, _ = vork.render(tb, cw, ch, seed, samples)
+            brows = rgba_to_rows(buf, cw, ch)
+            bradii, bfull = eye_radii(vork, scene, view, (fw, fh),
+                                      EYES_HERO[0], tb)
+            bcentre = ((bfull[0] - x0, bfull[1] - y0) if bfull else centre)
+            blinkz = zoom_rows(brows, bcentre[0], bcentre[1], cut)
+            half = sorted(r for r in (radii or []) if r)[len(radii) // 2]
+            # The bright part of the eye at mid-blink, boxed, as information:
+            # a centre that squashes with the lid shows as a dash. It is not a
+            # verdict - at mid-blink the squashed lens and the skull round it are
+            # the same value, so no luma test can tell the eye from the face
+            # there. What proves the centre closes is the scene itself, below.
+            c0 = centre_luma(brows, cw, ch, bcentre)
+            shape = core_shape(brows, cw, ch, bcentre, half, half * open_at,
+                               c0 - 5.0)
+            write_png(os.path.join(out_dir, "face%d-%s-%s-raw.png"
+                                   % (i, cut, state)), fcw, fch, rawc)
+            write_png(os.path.join(out_dir, "face%d-%s-%s-film.png"
+                                   % (i, cut, state)), fcw, fch, filmc)
+            write_png(os.path.join(out_dir, "blink%d-%s-%s.png"
+                                   % (i, cut, state)), ZOOM[cut][0] * ZOOM_SCALE,
+                      ZOOM[cut][1] * ZOOM_SCALE, blinkz)
+            eye_h = 2.0 * half * open_at
+            # What the row is made of, read from the scene it just rendered: the
+            # seat's material, the lens's own vertex colours, the brows' and the
+            # mouth's emission. The verdict rests on this, not on the light.
+            traits = face_traits(scene)
+            pre = [
+                "   %d %-10s raw: edge %+6.1f (%+d..%+d round the circle)  lens "
+                "%+6.1f  centre %+6.1f (the shipped face %+6.1f)  (centre %.0f, "
+                "body %.0f, face %.0f, edge %.0f)  rendered %.1f s"
+                % (i, name, prof["edge_face"], round(prof.get("edge_lo", 0)),
+                   round(prof.get("edge_hi", 0)), prof["body_face"],
+                   prof["centre_body"], anchor_prof["centre_body"],
+                   prof["centre"], prof["body"], prof["face"], prof["edge"],
+                   wall),
+                "   %-12s film: edge %s  lens %s  centre %s  (centre %.0f, body "
+                "%.0f, face %.0f, edge %.0f)"
+                % ("", mark(fprof["edge_face"], err),
+                   mark(fprof["body_face"], err),
+                   mark(fprof["centre_body"], err),
+                   fprof["centre"], fprof["body"], fprof["face"],
+                   fprof["edge"]),
+                "   %-12s brow %s  mouth %s  median over the face (p90 %s/%s); "
+                "film %s/%s (p90 %s/%s)"
+                % ("", num(feat_pair(feat, BROWS)), num(feat_pair(feat, MOUTH)),
+                   num(feat_pair(feat, BROWS, "hot")),
+                   num(feat_pair(feat, MOUTH, "hot")),
+                   num(feat_pair(ffeat, BROWS)), num(feat_pair(ffeat, MOUTH)),
+                   num(feat_pair(ffeat, BROWS, "hot")),
+                   num(feat_pair(ffeat, MOUTH, "hot"))),
+            ]
+            post = [
+                "   %-12s cost: %s" % ("", COSTS[name].format(**{
+                    "edge": r0(prof["edge_face"]),
+                    "fedge": r0(fprof["edge_face"]),
+                    "lens": r0(prof["body_face"]),
+                    "flens": r0(fprof["body_face"]),
+                    "centre": r0(prof["centre_body"]),
+                    "brow": r0(feat_pair(feat, BROWS) or 0),
+                    "mouth": r0(feat_pair(feat, MOUTH) or 0)})),
+                "   %-12s profile: %s" % ("", " ".join(
+                    "%.0f" % v if v is not None else "?" for v in
+                    radial_table(rows, cw, ch, centre, radii))),
+                "   %-12s blink at %.3f s: the bright part of the eye is %s "
+                "inside an eye %.0f px tall"
+                % ("", tb, "%dx%d px" % shape if shape else "nothing", eye_h),
+                "   %-12s eye node: %s; %s carries its own vertex colour, so the "
+                "centre is part of the lens the blink squashes"
+                % ("", ", ".join(p.replace("assistHeadEye-1", "") for p in parts),
+                   ", ".join(c.replace("assistHeadEye-1", "") for c in colour)
+                   or "nothing"),
+                "   %-12s eye: %.1f mm radius, %.1f px on this plate, %.1f px "
+                "off the head's centre"
+                % ("", eye_rim(scene, EYES_HERO[0])[0] * 1000.0, half,
+                   math.hypot(centre[0] - cw / 2.0, centre[1] - ch / 2.0)),
+            ]
+            recs.append({"i": i, "name": name, "prof": prof, "fprof": fprof,
+                         "traits": traits, "feat": feat, "pre": pre, "post": post,
+                         "imgs": (rawc, filmc, zoom, zoom_film, blinkz)})
+        # A row with no core cannot be carried by its centre: what it measures
+        # there is the glow's own gradient, +16 by day and +20 at night. So the
+        # floor a real centre has to clear is measured on this plate, not written
+        # down as a range - a fixed range is what let the ink ring be called a
+        # carrying centre at night.
+        no_core = [r["prof"]["centre_body"] for r in recs
+                   if not r["traits"]["core"]]
+        core_thr = (max(no_core) + 5.0) if no_core else \
+            (anchor_prof["centre_body"] + 20.0)
+        table.append(
+            "   a centre the glow cannot buy: %+.1f raw or more (the rows with no "
+            "core measure %s%s)"
+            % (core_thr,
+               "%+.1f..%+.1f" % (min(no_core), max(no_core)) if no_core
+               else "nothing on this run",
+               "; +5 on the highest" if no_core else ""))
+        rows_data = []
+        for r in recs:
+            prof, fprof, feat = r["prof"], r["fprof"], r["feat"]
+            kind, status = edge_kind(prof, fprof, err, r["traits"], core_thr)
+            table.extend(r["pre"])
+            table.append("   %-12s made of: %s"
+                         % ("", describe_traits(r["traits"])))
+            table.append("   %-12s reads: %s"
+                         % ("", edge_verdict(prof, fprof, err, r["traits"],
+                                             core_thr)))
+            table.extend(r["post"])
+            # Two lines: what the face is, and what carries its eye's edge and
+            # whether that survives this plate's film. A row that fails says
+            # FAILED here, where the owner is looking - that is the one thing on
+            # the sheet that is not negotiable.
+            label = [
+                "%d %s" % (r["i"], FACE_TITLES.get(r["name"], r["name"].upper())),
+                SHORT_VERDICT[(kind, status)],
+            ]
+            rows_data.append((label, r["imgs"]))
+            summary.append("%s %s %d %-10s %-7s %-6s edge %+d film %+d centre %+d "
+                           "film %+d brow %+d mouth %+d"
+                           % (cut, state, r["i"], r["name"], kind, status,
+                              r0(prof["edge_face"]), r0(fprof["edge_face"]),
+                              r0(prof["centre_body"]), r0(fprof["centre_body"]),
+                              r0(feat_pair(feat, BROWS) or 0),
+                              r0(feat_pair(feat, MOUTH) or 0)))
+        table.append("   station eyes p90 %.0f-%.0f in the film"
+                     % (st_p90[0], st_p90[-1]))
+        # Two lines of title, and nothing else: the sheet is for the eyes. Every
+        # figure, margin, error and table lives in measurements.txt, where a
+        # person can read it and nobody has to set it in a bitmap font.
+        head = [
+            "HERO FACE - %s %s - PLATE %.1f S"
+            % (cut.upper(), state.upper(), p["at_abs"]),
+            ("ONE GLOW (%g) ON EVERY ROW. PICK ONE NUMBER." % glow)
+            if len(faces) == len(FACES) else
+            ("THIS RUN SHOWS %d OF THE SIX. THE ROW NUMBERS ARE THE MENU'S."
+             % len(faces)),
+        ]
+        out = os.path.join(out_dir, "look-%s-%s.png" % (cut, state))
+        sw, sh = sheet(out, cut, head, rows_data)
+        print("%s  %dx%d  %d candidate(s)" % (out, sw, sh, len(faces)))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main():
@@ -1081,14 +2007,14 @@ def main():
     ap.add_argument("--out", required=True,
                     help="a NEW folder for this run; a folder that already "
                          "holds one is refused unless --force")
-    ap.add_argument("--glow", default="0",
-                    help="lens glow gains, lowest first; 0 is the shipped face")
+    ap.add_argument("--glow", default="1.0", metavar="G",
+                    help="the one lens glow every row carries (default 1.0): the "
+                         "rows differ by design, never by brightness")
+    ap.add_argument("--face", default=None, metavar="NAMES",
+                    help="the candidates to render, comma separated; all six by "
+                         "default. " + ", ".join(FACES))
     ap.add_argument("--only", default=None, metavar="CUT-STATE",
                     help="one plate only, e.g. portrait-day")
-    ap.add_argument("--frame", action="store_true",
-                    help="also render the whole frame at 1/4 scale, as context "
-                         "only - it is not the judged picture and it costs more "
-                         "than the face crop")
     ap.add_argument("--keep-scenes", action="store_true",
                     help="leave the generated scenes in the output folder")
     ap.add_argument("--force", action="store_true",
@@ -1096,20 +2022,34 @@ def main():
                          "overwriting it")
     a = ap.parse_args()
     try:
-        levels = [float(v) for v in a.glow.split(",") if v.strip()]
+        glow = float(a.glow)
     except ValueError:
-        raise SystemExit("--glow takes numbers separated by commas, e.g. "
-                         "0,1,2,3 - got %r" % a.glow)
-    if not levels or levels[0] != 0.0:
-        raise SystemExit("the levels must start at 0: the shipped face is the "
-                         "zero step, and a run without it has nothing to compare")
-    if any(v < 0 for v in levels):
-        raise SystemExit("a glow level cannot be negative - the shipped face is "
-                         "0, and below it the lens would render darker than it "
-                         "ships")
-    if levels != sorted(set(levels)):
-        raise SystemExit("the levels must rise, each once: got "
-                         + ", ".join("%g" % v for v in levels))
+        raise SystemExit("--glow takes one number, the glow every row carries - "
+                         "got %r. A list is the old ladder: the rows of this "
+                         "sheet differ by design, not by brightness." % a.glow)
+    if not math.isfinite(glow):
+        # `float("nan")` and `float("inf")` parse, compare false against every
+        # bound below and would be forwarded into the lens's vertex colours,
+        # where a NaN poisons the whole mesh instead of failing here.
+        raise SystemExit("--glow takes a finite number, got %r - it becomes a "
+                         "vertex colour of the lens, and a NaN there has no "
+                         "meaning" % a.glow)
+    if glow < 0:
+        raise SystemExit("a glow level cannot be negative - 0 is the shipped "
+                         "face and below it the lens would render darker than "
+                         "it ships")
+    faces = [f.strip() for f in a.face.split(",") if f.strip()] if a.face \
+        else list(FACES)
+    for f in faces:
+        if f not in FACES:
+            raise SystemExit("no candidate called %r; try one of %s"
+                             % (f, ", ".join(FACES)))
+    if len(set(faces)) != len(faces):
+        # Two rows for one face would share a number and a file name, and the
+        # menu would read "2 OF THE SIX (1, 1)".
+        dup = sorted({f for f in faces if faces.count(f) > 1})
+        raise SystemExit("--face names %s twice; each candidate is one row, so "
+                         "give each name once" % ", ".join(dup))
     plates = list(PLATES)
     if a.only:
         want = tuple(a.only.split("-"))
@@ -1117,289 +2057,62 @@ def main():
             raise SystemExit("--only takes one of "
                              + ", ".join("%s-%s" % cs for cs in PLATES))
         plates = [want]
-    os.makedirs(a.out, exist_ok=True)
-    if holds_a_run(a.out):
-        if not a.force:
-            raise SystemExit("%s already holds a run (look-*.png or "
-                             "measurements.txt); give a new folder, or pass "
-                             "--force to overwrite it" % a.out)
-        # --force replaces the run, it does not merge with it: a previous run's
-        # level files would otherwise sit beside this one's and be read as its.
-        for f in os.listdir(a.out):
-            if f == "measurements.txt" or f.startswith(("look-", "film-", "level")):
-                os.unlink(os.path.join(a.out, f))
-    films = {"landscape": os.path.join(ROOT, "generated",
-                                       "mahbot-promo-1920x1080.mp4"),
-             "portrait": os.path.join(ROOT, "generated",
-                                      "mahbot-promo-1080x1920.mp4")}
+    if os.path.exists(a.out) and not os.path.isdir(a.out):
+        raise SystemExit("%s is a file, not a folder: --out takes a new folder "
+                         "for this run, and the sheet is written into it" % a.out)
+    films = plate_files()
     for cut, film in films.items():
         if not os.path.exists(film):
             raise SystemExit(f"{film}: the delivered film this mode builds its "
                              f"film panel from is not there")
+    os.makedirs(a.out, exist_ok=True)
+    if holds_a_run(a.out):
+        if not a.force:
+            raise SystemExit("%s already holds a run (look-*.png, face*.png or "
+                             "measurements.txt); give a new folder, or pass "
+                             "--force to overwrite it" % a.out)
+        # --force replaces the run, it does not merge with it: a previous run's
+        # files would otherwise sit beside this one's and be read as its.
+        clear_run(a.out)
     tmp = tempfile.mkdtemp(prefix="look-")
     vork = Vork()
-    table = ["# hero face look mode - vork %s, %s, %d samples, denoise on"
-             % (vork.hello.get("vork", "?"), PROFILE, SAMPLES),
-             "# levels: " + ", ".join("%g" % g for g in levels)]
+    summary = []
+    table = ["# hero face look mode - vork %s, %s, the plate's own samples"
+             % (vork.hello.get("vork", "?"), PROFILE),
+             "# candidates: " + ", ".join(faces),
+             "# one glow on every row: %g" % glow,
+             "# rows are numbered by the candidate menu, not by this run's order",
+             "# this file carries every figure; the sheet carries none",
+             "# the sheet's one line per row is the verdict: what carries the "
+             "eye's edge, and whether it survives the film",
+             "# ! marks a film number that does not clear the model's error by "
+             "a quarter (x%g): it proves nothing at this precision" % MARGIN,
+             "# centre is the eye's centre minus its body, and carries the "
+             "lens's curvature: read it against the shipped face's value, "
+             "printed with each plate"]
     try:
         for cut, state in plates:
-            p = PLATES[(cut, state)]
-            ft = film_time(state, p["at"])
-            fw, fh = p["res"]
-            # The canonical scene at level 0, exactly as ./build.sh builds it:
-            # its md5 is what says this run's zero step is the shipped face.
-            canon = build(cut, state, 0.0, os.path.join(tmp, "canonical.json"))
-            canon_md5 = md5_of(canon)
-            shipped = os.path.join(SCENES, "shot1080%s%s.json"
-                                   % ("" if cut == "landscape" else "-vertical",
-                                      "" if state == "day" else "-night"))
-            # The zero step is the shipped face only if the scene it renders is
-            # the shipped scene. The mode writes its scenes compact (that is 7 s
-            # of the generator's 9 s build), so the bytes differ and the CONTENT
-            # is what is compared: same nodes, same tracks, same materials.
-            same = (os.path.exists(shipped)
-                    and json.load(open(shipped)) == json.load(open(canon)))
-            table.append("\n== %s %s: level 0 scene %s the shipped %s "
-                         "(md5 of the shipped file %s)"
-                         % (cut, state, "IS" if same else "DIFFERS FROM",
-                            os.path.basename(shipped),
-                            md5_of(shipped) if os.path.exists(shipped) else "?"))
-            if not same:
-                raise SystemExit("%s %s: the zero step is not the shipped face - "
-                                 "the scene it built differs from %s, so no level "
-                                 "on this sheet would be a level of the film's "
-                                 "face" % (cut, state, os.path.basename(shipped)))
-            film_png = film_frame(films[cut], ft,
-                                  os.path.join(a.out, "film-%s-%s.png" % (cut, state)))
-            _, _, film_rows = read_png_bytes(film_png)
-            # The crop's origin: the head's centre in the full frame, then the
-            # crop put round it. The same box for every level, by construction.
-            # Read from the canonical scene, which is open for the md5 check.
-            vork.open(canon)
-            v0 = vork.ask([{"node": "assistHeadShell", "read": "screen",
-                            "at": [p["at"]]}])[0][0]["box"]
-            cw, ch = CROP[cut]
-            x0 = int(round((v0[0] + v0[2]) / 2.0 - cw / 2.0))
-            y0 = int(round((v0[1] + v0[3]) / 2.0 - ch / 2.0))
-            x0 = max(0, min(fw - cw, x0))
-            y0 = max(0, min(fh - ch, y0))
-            # The station bots' eyes do not change with the glow, and they are
-            # outside the face crop, so they are measured once per plate on the
-            # delivered film's own frame - the domain the owner judges.
-            view0 = camera_view(vork, canon, p["at"])
-            names_all = list(EYES_HERO) + list(STATIONS)
-            boxes_full = ask_boxes(vork, names_all, p["at"])
-            centres_full = {}
-            for n in names_all:
-                m = vork.ask([{"node": n, "read": "transform",
-                               "at": [p["at"]]}])[0][0]
-                q = project_px(m[12:15], view0, fw, fh)
-                if q:
-                    centres_full[n] = q
-            # The film puts the portrait plate 8 px lower than the still, so the
-            # station eyes have to be looked for where the film has them.
-            dy = PLATE_DY[cut]
-            film_boxes = {n: ([b[0], b[1] + dy, b[2], b[3] + dy] if b else None)
-                          for n, b in boxes_full.items()}
-            film_centres = {n: (c[0], c[1] + dy) for n, c in centres_full.items()}
-            film_st = eye_brightness(film_rows, fw, fh, film_boxes, film_centres,
-                                     STATIONS)
-            # The plate the film plays, for the renderer comparison below.
-            png = film_frame(plate_path(cut, state), p["at"],
-                             os.path.join(tmp, "plate-%s-%s.png" % (cut, state)))
-            _, _, plate_rows = read_png_bytes(png)
-            rows_data = []
-            fix = None
-            base_rows = None
-            base_field = None
-            view = None
-            delta = (0.0, 0.0, 0.0)
-            for g in levels:
-                scene = os.path.join(a.out, "level%g-%s-%s.json" % (g, cut, state))
-                build(cut, state, g, scene)
-                js = json.load(open(scene))
-                crop_camera(js, x0, y0, cw, ch, fix)
-                remap_compositor(js, fw, fh, x0, y0, cw, ch)
-                if g == levels[0]:
-                    with open(scene, "w") as sfh:
-                        json.dump(js, sfh)
-                    target = ((v0[0] + v0[2]) / 2.0 - x0,
-                              (v0[1] + v0[3]) / 2.0 - y0)
-                    fix, resp, res = fit_crop(vork, scene, v0, target, p["at"])
-                    table.append("   crop fitted: sensor x%.4f, shift %+.4f/%+.4f, "
-                                 "response %.0f/%.0f px per unit, head box residual "
-                                 "%+.2f/%+.2f px"
-                                 % (fix["scale"], fix["dx"], fix["dy"],
-                                    resp[0], resp[1], res[0], res[1]))
-                else:
-                    with open(scene, "w") as sfh:
-                        json.dump(js, sfh)
-                vork.open(scene)
-                buf, wall = vork.render(p["at"], cw, ch, p["seed"])
-                rows = rgba_to_rows(buf, cw, ch)
-                if g == levels[0]:
-                    base_rows = rows
-                    base_field = tone_curve(film_rows, rows, x0, y0, cut)
-                    res_bins = model_residual(film_rows, rows, x0, y0, cut,
-                                              base_field)
-                    delta = plate_delta(plate_rows, rows, cut, x0, y0)
-                    view = camera_view(vork, scene, p["at"])
-                    # The crop is a crop, not a moved camera: vork's own box for
-                    # the head in the crop must be the projected origin minus the
-                    # crop's origin. Printed on every run, not assumed.
-                    bc = vork.ask([{"node": "assistHeadShell", "read": "screen",
-                                    "at": [p["at"]]}])[0][0]["box"]
-                    err = ((bc[0] + bc[2]) / 2.0 - (v0[0] + v0[2]) / 2.0 + x0,
-                           (bc[1] + bc[3]) / 2.0 - (v0[1] + v0[3]) / 2.0 + y0)
-                    table.append("   crop %dx%d at (%d,%d); projection error "
-                                 "%+.2f/%+.2f px; rendered in %.1f s"
-                                 % (cw, ch, x0, y0, err[0], err[1], wall))
-                    for b, n, mean, p95 in res_bins:
-                        table.append("   film model residual, raw luma %3d-%3d: "
-                                     "n %5d mean %+5.2f p95 %+5.2f"
-                                     % (b, b + 31, n, mean, p95))
-                    table.append("   this crop against the delivered plate's own "
-                                 "frame, over the face: mean %+.2f, p5/p95 "
-                                 "%+.2f/%+.2f luma - renderer change, encode and "
-                                 "crop-sized bloom together" % delta)
-                else:
-                    table.append("   level %g rendered in %.1f s" % (g, wall))
-                # Measurements, all in the crop's pixels.
-                names = list(EYES_HERO) + list(STATIONS)
-                # vork answers in the OPEN scene's pixels, which are the crop's.
-                boxes = ask_boxes(vork, names, p["at"])
-                centres = {}
-                for n in names:
-                    m = vork.ask([{"node": n, "read": "transform",
-                                   "at": [p["at"]]}])[0][0]
-                    q = project_px(m[12:15], view, fw, fh)
-                    if q:
-                        centres[n] = (q[0] - x0, q[1] - y0)
-                hero = eye_brightness(rows, cw, ch, boxes, centres, EYES_HERO)
-                ring = ring_stats(vork, scene, view, (fw, fh), rows, cw, ch,
-                                  p["at"], x0, y0, EYES_HERO)
-                # The face panel, the film panel, the eyes.
-                fcw, fch = FACE[cut]
-                fx0 = max(0, min(cw - fcw, cw // 2 - fcw // 2))
-                fy0 = max(0, min(ch - fch, ch // 2 - fch // 2))
-                rawc = crop_rows(rows, fx0, fy0, fcw, fch)
-                panel = film_panel(film_rows, base_rows, rows, x0, y0, cut,
-                                   base_field)
-                filmc = crop_rows(panel, fx0, fy0, fcw, fch)
-                # The same measurements on the film panel: the level as the
-                # owner will actually see it.
-                boxes_face = {n: ([b[0] - fx0, b[1] - fy0, b[2] - fx0, b[3] - fy0]
-                                  if b else None) for n, b in boxes.items()}
-                centres_face = {n: (c[0] - fx0, c[1] - fy0)
-                                for n, c in centres.items()}
-                hero_film = eye_brightness(filmc, fcw, fch, boxes_face,
-                                           centres_face, EYES_HERO)
-                ring_film = ring_stats(vork, scene, view, (fw, fh), filmc, fcw, fch,
-                                       p["at"], x0 + fx0, y0 + fy0, EYES_HERO)
-                mid = ((centres[EYES_HERO[0]][0] + centres[EYES_HERO[1]][0]) / 2.0,
-                       (centres[EYES_HERO[0]][1] + centres[EYES_HERO[1]][1]) / 2.0)
-                zoom = zoom_rows(rows, mid[0], mid[1], cut)
-                zoom_film = zoom_rows(panel, mid[0], mid[1], cut)
-                write_png(os.path.join(a.out, "level%g-%s-%s-raw.png"
-                                       % (g, cut, state)), fcw, fch, rawc)
-                write_png(os.path.join(a.out, "level%g-%s-%s-film.png"
-                                       % (g, cut, state)), fcw, fch, filmc)
-                hl = [hero[n] for n in EYES_HERO if n in hero]
-                sl = list(film_st.values())
-                if not hl or not sl:
-                    raise SystemExit("an eye did not measure in %s" % scene)
-                lens_p90 = max(v["p90"] for v in hl)
-                lens_p90_min = min(v["p90"] for v in hl)
-                lens_mean = sum(v["mean"] for v in hl) / len(hl)
-                glint = sum(v["glint"] for v in hl)
-                st_p90 = sorted(v["p90"] for v in sl)
-                st_mean = sorted(v["mean"] for v in sl)
-                f_p90 = max(v["p90"] for v in hero_film.values()) \
-                    if hero_film else float("nan")
-                f_mean = sum(v["mean"] for v in hero_film.values()) \
-                    / max(1, len(hero_film))
-                f_sep = [ring_film[n]["sep"] for n in EYES_HERO
-                         if n in ring_film]
-                sep = [ring[n]["sep"] for n in EYES_HERO if n in ring]
-                band = [ring[n]["band"] for n in EYES_HERO if n in ring]
-                worst = min(ring[n]["worst_arc"] for n in EYES_HERO if n in ring)
-                table.append(
-                    "   level %-4g raw: lens p90 %5.1f / %5.1f  mean %5.1f  "
-                    "glint>=250 %3d  ring band %5.1f / %5.1f  sep %3.0f / %3.0f %%"
-                    "  worst arc %4.1f"
-                    % (g, lens_p90, lens_p90_min, lens_mean, glint,
-                       band[0] if band else float("nan"),
-                       band[1] if len(band) > 1 else float("nan"),
-                       sep[0] if sep else float("nan"),
-                       sep[1] if len(sep) > 1 else float("nan"), worst))
-                margin = st_p90[0] - f_p90
-                f_worst = min(ring_film[n]["worst_arc"] for n in EYES_HERO
-                              if n in ring_film) if f_sep else float("nan")
-                table.append(
-                    "   level %-4g film: lens p90 %5.1f  mean %5.1f  ring sep %s"
-                    "  worst arc %4.1f  margin over the dimmest station eye "
-                    "%+5.1f%s"
-                    % (g, f_p90, f_mean,
-                       " / ".join("%.0f%%" % v for v in sorted(f_sep))
-                       if f_sep else "n/a", f_worst, margin,
-                       "  (thin: inside the model's error)" if margin < THIN else ""))
-                label = ["LEVEL %g" % g,
-                         "FILM LENS P90 %d" % round(f_p90),
-                         "FILM MARGIN %+.0f%s" % (margin,
-                                                  "!" if margin < THIN else ""),
-                         "FILM RING %d-%d%%" % (round(min(f_sep)), round(max(f_sep)))
-                         if f_sep else "FILM RING N/A",
-                         "PLATE RING %d-%d%%" % (round(min(sep)), round(max(sep))),
-                         "PLATE LENS P90 %d" % round(lens_p90)]
-                rows_data.append((label, (rawc, filmc, zoom, zoom_film)))
-            table.append("   station eyes p90 %.0f-%.0f (median %.0f), mean "
-                         "%.0f-%.0f"
-                         % (st_p90[0], st_p90[-1], st_p90[len(st_p90) // 2],
-                            st_mean[0], st_mean[-1]))
-            head = [
-                "HERO FACE - %s %s - PLATE %.1f S - VORK %s"
-                % (cut.upper(), state.upper(), p["at"], vork.hello.get("vork", "?")),
-                "LEVEL 0 IS THE SHIPPED FACE. PICK ONE NUMBER: "
-                + ", ".join("%g" % v for v in levels[:-1])
-                + " OR " + "%g" % levels[-1] + ".",
-                "P90 LUMA IN THE EYE'S BOX, THE SAME RULE FOR THE LENS AND FOR "
-                "THE STATION EYES.",
-                "STATION EYES IN THIS FRAME READ P90 %.0f-%.0f IN THE FILM, AND "
-                "THAT IS THE CAP." % (st_p90[0], st_p90[-1]),
-                "MARGIN = THE DIMMEST STATION EYE MINUS THE LENS, BOTH IN THE "
-                "FILM; ! MEANS UNDER %.0f LUMA, INSIDE THE MODEL'S OWN ERROR, "
-                "AND THE CAP IS NOT SHOWN TO HOLD." % THIN,
-                "FILM = THE DELIVERED FRAME AT %.1f S PLUS THIS LEVEL'S "
-                "DIFFERENCE, THROUGH THE FILM'S OWN TONE CURVE." % ft,
-                "RING: PLATE IS THE 1:1 CROP AND READS STRONGER THAN A FULL "
-                "FRAME; FILM IS THE PANEL. MEASUREMENTS.TXT HAS THE FULL-FRAME "
-                "FIGURES.",
-                "THE TOP LEVEL IS THE STRONGEST THAT STILL LEAVES THE RING A "
-                "LINE IN THE FILM; A STRONGER ONE WAS MEASURED AND DROPPED.",
-                "THIS CROP AGAINST THE DELIVERED PLATE'S OWN FRAME: MEAN %+.1f, "
-                "P5/P95 %+.1f/%+.1f LUMA - THE RENDERER CHANGED AFTER THE PLATES "
-                "WERE SHOT." % delta,
-                "CUTS ARE NOT COMPARABLE AT 1:1: THE BLOOM IS "
-                "RESOLUTION-RELATIVE.",
-            ]
-            if state == "night":
-                head.insert(-1, "AT NIGHT THE STEPS ARE HARD TO TELL APART - THE "
-                                "FILM COMPRESSES THE LENS AND THE RING CAPS THE "
-                                "TOP. CHOOSE ON THE DAY PANELS AND ON THE FILM "
-                                "RING.")
-            out = os.path.join(a.out, "look-%s-%s.png" % (cut, state))
-            sw, sh = sheet(out, cut, head, rows_data)
-            print("%s  %dx%d  %d level(s)" % (out, sw, sh, len(levels)))
+            run_plate(vork, cut, state, a.out, glow, faces, table, summary)
     finally:
         vork.close()
         if not a.keep_scenes:
+            # Only this mode's own scene files: the folder is one the caller
+            # named, and a file this tool did not write is not its to delete.
             for f in os.listdir(a.out):
-                if f.endswith(".json"):
-                    os.unlink(os.path.join(a.out, f))
+                p = os.path.join(a.out, f)
+                if os.path.isfile(p) and SCENE_FILE.match(f):
+                    os.unlink(p)
         shutil.rmtree(tmp, ignore_errors=True)
     with open(os.path.join(a.out, "measurements.txt"), "w") as fh:
         fh.write("\n".join(table) + "\n")
-    print("wrote measurements.txt to %s" % a.out)
+    # The sheet's own figures as one machine-readable table: every report of this
+    # round quoted cells that disagreed with the sheet, and a table copied from
+    # the sheet cannot.
+    with open(os.path.join(a.out, "summary.txt"), "w") as fh:
+        fh.write("# cut state row candidate kind status edge film_edge "
+                 "centre film_centre brow mouth\n")
+        fh.write("\n".join(summary) + "\n")
+    print("wrote measurements.txt and summary.txt to %s" % a.out)
     return 0
 
 

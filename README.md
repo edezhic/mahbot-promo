@@ -42,9 +42,20 @@ and run the build.
 
 `vork` (on PATH) renders the plate; `hyperframes` renders the film; `ffmpeg` and
 `node` are used by the tools. All four are expected on the machine. To judge the
-hero's face without a plate render, `python3 tools/face_look.py --out DIR --glow G`
-renders a 1:1 crop of the head and shows it as the film shows it; a folder that
-already holds a run is refused unless `--force`.
+hero's face without a plate render, `python3 tools/face_look.py --out DIR` renders
+a 1:1 crop of the head for each candidate face in the generator's
+`FACE_CANDIDATES`, at 4x and at mid-blink, and shows each as the film shows it;
+`--face NAME` limits the run to some of them (a row keeps its number in the
+menu), `--glow G` sets the one glow every row carries, `--only CUT-STATE` renders
+one plate, and a folder that already holds a run is refused unless `--force`.
+`measurements.txt` carries every figure the mode measures — the eye's edge, lens
+and centre and the brows and the mouth, signed, in both domains, the radial
+profile, the blink, the film model's error by luma bin, with a `!` on every film
+number that does not clear that error by a quarter. The sheet itself carries no
+figures at all: two lines of title and, per face, a title and one short line
+saying what carries the eye's edge and whether it survives the film. `summary.txt`
+is the same run as one line per row, so a report quoting it cannot disagree with
+the file.
 
 ## Media
 

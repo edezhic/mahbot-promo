@@ -9,6 +9,13 @@ of the plate, --lens-glow G for the hero lens's own emission, --compact to write
 the scene without indentation. The scene is generated: edit this file, never the
 JSON it writes. The plate's length, its frame rate and the stations' work
 windows come from ../../timings.json, which the film reads too.
+
+--face NAME builds a candidate hero face from FACE_CANDIDATES: six answers to
+"why does his eye read as a socket", each a whole face rather than a brightness
+setting. Without the flag the scene is the delivered face, byte for byte, and
+the four canonical scenes and scene-md5.txt are untouched by this registry. The
+candidates exist for one round of the owner's choice; when he picks one the
+other five and the flag go, and only the chosen face stays here.
 """
 import argparse
 import copy
@@ -1500,23 +1507,49 @@ def lens_dome(name, rho, proud, colour, material, segments=64, rings=24,
 
 
 LENS_GLOW = 0.0
+# The lens's drawing is one function of the vertex's place on the lens, and a
+# candidate face is a different set of its arguments: the body's value (`pale`,
+# `emission`), the painted edge (`rim_fade`), a rim of light on that edge
+# (`rim_lit`), and a core at the centre (`core`). LENS_GLOW is the one thing every
+# candidate shares, so no row of the sheet differs from another by brightness.
+HOT = (3.40, 3.40, 3.20)
+# A pale, desaturated cyan: the lens's body mixed toward it reads as a lamp -
+# brighter than the pale skull around it - where the saturated teal reads darker
+# than the skull however hard it is lit.
+PALE = (0.55, 0.75, 0.70)
 
 
 def lens_drawn(rim, top=1.05, bottom=0.30, glints=(), soft=2.2,
-               rim_fade=(0.94, 0.02)):
-    """The lens's per-vertex colour: a vertical falloff, two soft glints, a dark rim."""
+               rim_fade=(0.94, 0.02), core=None, rim_lit=None, pale=0.0):
+    """The lens's per-vertex colour: a vertical falloff, two soft glints, a dark rim.
+
+    `rim_fade` is the ink the lens paints into its own edge: (where it starts,
+    what is left at the edge). A candidate that removes the ring has to remove
+    this too, or the eye keeps a dark contour and the socket with it.
+
+    `core` is a place in the eye brighter than the rest of it - a radial bump
+    that reaches `gain` at the centre and has died by `sigma` of the radius, so
+    the lens's outer half is untouched. It is NOT the uniform glow above, which
+    lifts the whole lens and so cannot give the eye a centre; the radial profile
+    in the look mode's measurements is what tells the two apart.
+
+    `rim_lit` is the opposite of `rim_fade`: a narrow band of light on the lens's
+    own edge, so the edge catches light instead of absorbing it.
+    """
     # The glint's core is HOT, not white: the emission carries it through
     # emission_luminance 0.60, so a colour of 1.0 lands well under the tone
     # curve's white and reads as a pale patch on the lens rather than as the
     # catchlight the drawing wants. 2.6 puts the core at white and lets the
     # Gaussian's own falloff do the softening.
-    white = (3.40, 3.40, 3.20)
+    white = HOT
 
     def f(x, y):
         k = bottom + (top - bottom) * (0.5 + 0.5 * y / rim)
         u = min(1.0, math.hypot(x, y) / rim)
         k *= 1.0 - (1.0 - rim_fade[1]) * smoothstep(rim_fade[0], 1.0, u)
         c = [TEAL[i] * k for i in range(3)]
+        if pale:
+            c = [c[i] + (PALE[i] - c[i]) * pale for i in range(3)]
         if LENS_GLOW:
             # The glow lives in the lens's own surface and dies before its edge:
             # 1 at the centre, 0 from 0.92 of the radius outward. The edge is
@@ -1524,6 +1557,14 @@ def lens_drawn(rim, top=1.05, bottom=0.30, glints=(), soft=2.2,
             # spend the ring to buy the eye.
             g = LENS_GLOW * (1.0 - smoothstep(0.15, 0.92, u))
             c = [c[i] + TEAL[i] * g for i in range(3)]
+        if core:
+            w = core["gain"] * math.exp(-2.0 * (u / core["sigma"]) ** 2)
+            c = [c[i] + (white[i] * core["hot"] - c[i]) * min(1.0, w)
+                 for i in range(3)]
+        if rim_lit:
+            w = rim_lit["gain"] * smoothstep(1.0 - rim_lit["width"], 1.0, u)
+            c = [c[i] + (white[i] * rim_lit["hot"] - c[i]) * min(1.0, w)
+                 for i in range(3)]
         for gx, gy, gr, gw in glints:
             d2 = ((x - gx) ** 2 + (y - gy) ** 2) / (gr * gr)
             w = gw * math.exp(-soft * d2)
@@ -1537,6 +1578,8 @@ LENS_PAINT = {"inputs": {
     "base_metalness": 0.0, "specular_weight": 0.30,
     "emission_color": {"attribute": "COLOR_0"},
     "emission_luminance": 0.60}}
+# The hero's two catchlights: the same drawing the shipped face has always had.
+HERO_GLINTS = ((0.0125, 0.0125, 0.0105, 1.00), (-0.0110, -0.0130, 0.0068, 0.45))
 FACE_HERO = {
     "eye_place": (0.058, 0.014),
     "eye_parts": [_ring(),
@@ -1544,8 +1587,7 @@ FACE_HERO = {
                             "colour": lens_drawn(
                                 EYE_LENS_RHO, top=1.10, bottom=0.80,
                                 rim_fade=(0.94, 0.02), soft=1.50,
-                                glints=((0.0125, 0.0125, 0.0105, 1.00),
-                                        (-0.0110, -0.0130, 0.0068, 0.45)))},
+                                glints=HERO_GLINTS)},
                    (0.0, 0.0, 0.0), LENS_PAINT)],
     "brow": ((0.042, 0.013, 0.012), (0.048, 0.074, face_z(0.048, 0.074, 0.012,
                                                           0.001)),
@@ -1556,6 +1598,127 @@ FACE_HERO = {
     "mouth_side": ((0.034, 0.009, 0.006),
                    (0.0165, -0.0565, face_z(0.0165, -0.0565, 0.006)),
                    MOUTH_HERO, 0.0027, 0.30),
+}
+# THE SIX CANDIDATE FACES. Each is a whole face and answers a different
+# question; none is a setting of one knob. The head, the eye's size and
+# spacing, the antenna and the body are the shipped ones in every one of them -
+# what changes is the eye's edge, the eye's centre and the face's ink:
+#
+#   1 today      the shipped face, unchanged: the dark ring, the lens's painted
+#                dark edge, no centre, the brows and mouth in matte black.
+#   2 pale-ring  the same ring in the skull's own material, and the lens's
+#                painted edge taken off: the edge is a raised bead of the face,
+#                not ink.
+#   3 lens-core  no ring at all, the lens's own edge left at its body colour and
+#                the body lifted so it out-values the skull, and a hot core at
+#                its centre: the boundary is carried by the light the lens gives
+#                off, not by a contour. The dome's last two pixels turn away from
+#                the key, so the very edge measures a hair under the face even
+#                here - what carries the boundary is the body and the centre.
+#   4 core-rim   as 3, and the lens's edge carries a narrow rim of light of its
+#                own - an outline made of light rather than the absence of it.
+#   5 pale-core  2 and 3 together: the pale bead carries the edge, the core
+#                carries the centre.
+#   6 lit-ink    5 with the brows and the mouth out of matte black and made of
+#                light. The stations' brows are glossy dark, so this is not a
+#                copy of a station - it is the hero's own features, lit.
+#
+# Every candidate is built fresh (a deep copy) because the night build changes
+# materials in place and a candidate that shared the module's dicts would leak
+# its ink into the next scene in the same process.
+CORE = {"gain": 1.0, "sigma": 0.34, "hot": 1.0}
+# The ink, lit. The base is nearly black and the light is the emission, so the
+# brow reads as a lit strip rather than as white plastic: a pale base plus a pale
+# emission is a bright bar, which is not the same thing as a feature made of
+# light. The stations' mouth is emissive at 1.10; these are the hero's own.
+BROW_LIT = {"inputs": {"base_color": [0.020, 0.070, 0.064],
+                       "specular_roughness": 0.30, "specular_weight": 0.18,
+                       "base_metalness": 0.0,
+                       "emission_color": [0.10, 0.62, 0.55],
+                       "emission_luminance": 1.15}}
+MOUTH_LIT = {"inputs": {"base_color": [0.016, 0.060, 0.054],
+                        "specular_roughness": 0.32, "specular_weight": 0.18,
+                        "base_metalness": 0.0,
+                        "emission_color": [0.12, 0.70, 0.62],
+                        "emission_luminance": 1.35}}
+
+
+def hero_lens(top=1.10, bottom=0.80, rim_fade=(1.0, 1.0), core=None,
+              rim_lit=None, pale=0.0, emission=0.60, glints=HERO_GLINTS):
+    """The hero's lens with one candidate's drawing on it."""
+    mat = copy.deepcopy(LENS_PAINT)
+    mat["inputs"]["emission_luminance"] = emission
+    return ("Body", {"kind": "dome", "rho": EYE_LENS_RHO, "proud": 0.009,
+                     "colour": lens_drawn(EYE_LENS_RHO, top=top, bottom=bottom,
+                                          rim_fade=rim_fade, soft=1.50,
+                                          glints=glints, core=core,
+                                          rim_lit=rim_lit, pale=pale)},
+            (0.0, 0.0, 0.0), mat)
+
+
+def hero_ring(material):
+    """The shipped ring, its geometry untouched, in another material."""
+    spec = list(copy.deepcopy(_ring()))
+    spec[3] = material
+    return tuple(spec)
+
+
+def _cand_today():
+    return copy.deepcopy(FACE_HERO)
+
+
+def _cand_pale_ring():
+    f = copy.deepcopy(FACE_HERO)
+    f["eye_parts"] = [hero_ring(copy.deepcopy(SHELL_HEAD)),
+                      hero_lens()]
+    return f
+
+
+def _cand_lens_core():
+    f = copy.deepcopy(FACE_HERO)
+    # The body is held down, not pushed up: the landscape film's transfer flattens
+    # everything above raw 192 into 173-179, so a lens that runs to the top of the
+    # range spends the centre it was given. Measured: a body at raw 198 left the
+    # core +5 in the film; a body at 180 leaves it +16 here and +28 in portrait,
+    # whose curve still has headroom above 192.
+    f["eye_parts"] = [hero_lens(core=CORE, top=0.75, bottom=0.55,
+                                pale=0.20, emission=0.85)]
+    return f
+
+
+def _cand_core_rim():
+    f = copy.deepcopy(FACE_HERO)
+    f["eye_parts"] = [hero_lens(core=CORE, top=0.70, bottom=0.50,
+                                pale=0.14, emission=0.85,
+                                rim_lit={"width": 0.13, "gain": 1.0, "hot": 1.0})]
+    return f
+
+
+def _cand_pale_core():
+    f = copy.deepcopy(FACE_HERO)
+    f["eye_parts"] = [hero_ring(copy.deepcopy(SHELL_HEAD)),
+                      hero_lens(core=CORE)]
+    return f
+
+
+def _cand_lit_ink():
+    f = _cand_pale_core()
+    (bw, bh, bd), bp, brad, _bm, byaw = f["brow"]
+    f["brow"] = ((bw, bh, bd), bp, brad, copy.deepcopy(BROW_LIT), byaw)
+    (mw, mh, md), mp, _mm, mrad = f["mouth"]
+    f["mouth"] = ((mw, mh, md), mp, copy.deepcopy(MOUTH_LIT), mrad)
+    (sw, sh, sd), sp, _sm, srad, srest = f["mouth_side"]
+    f["mouth_side"] = ((sw, sh, sd), sp, copy.deepcopy(MOUTH_LIT), srad, srest)
+    return f
+
+
+FACE_CANDIDATES = {
+    "today": _cand_today,
+    "pale-ring": _cand_pale_ring,
+    "lens-core": _cand_lens_core,
+    "core-rim": _cand_core_rim,
+    "pale-core": _cand_pale_core,
+    "lit-ink": _cand_lit_ink,
 }
 def eye_assembly(name, side, face):
     """The eye as one node at the eye's own centre, every part under it.
@@ -2224,7 +2387,7 @@ LAYOUTS = {
 _MATERIALS_AT_IMPORT = copy.deepcopy(
     (SHEET, PAPER_EDGE, LINK_WIRE_NEAR, LINK_WIRE_FAR, NODE_LINK))
 def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
-          state="day"):
+          state="day", face=None):
     nodes, anim = [], []
     rnd = random.Random(7)
     DUR = duration
@@ -2241,8 +2404,13 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     (SHEET, PAPER_EDGE, LINK_WIRE_NEAR, LINK_WIRE_FAR,
      NODE_LINK) = copy.deepcopy(_MATERIALS_AT_IMPORT)
     # The hero's face. Only his head and his own face tracks read this; the four
-    # stations keep FACE_STATION, frame for frame.
-    hero_face = FACE_HERO
+    # stations keep FACE_STATION, frame for frame. A candidate is built fresh,
+    # and its materials are copies, so the night build cannot carry one
+    # candidate's ink into the next scene built in the same process.
+    if face is not None and face not in FACE_CANDIDATES:
+        raise SystemExit(f"no face candidate called {face!r}; try one of "
+                         f"{', '.join(FACE_CANDIDATES)}")
+    hero_face = FACE_CANDIDATES[face]() if face else FACE_HERO
     # One module is 8 s. Each station plays it on its own period and phase, so
     # the four never beat in unison.
     MOD = 8.0
@@ -6382,6 +6550,10 @@ def main():
                          "painted brightness is added at the eye's centre, "
                          "fading to nothing before the ring. 0 (the default) is "
                          "the shipped face, byte for byte")
+    ap.add_argument("--face", default=None, choices=list(FACE_CANDIDATES),
+                    help="a candidate hero face for the owner's choice (see "
+                         "FACE_CANDIDATES); without it the scene is the "
+                         "delivered face")
     ap.add_argument("--window", nargs=2, type=float, default=None,
                     metavar=("START", "END"))
     args = ap.parse_args()
@@ -6396,7 +6568,7 @@ def main():
                 else args.duration)
     fps = TIMINGS["fps"] if args.fps is None else args.fps
     scene = build(res=(w, h), duration=duration, fps=fps,
-                  layout=args.layout, state=args.state)
+                  layout=args.layout, state=args.state, face=args.face)
     if args.window:
         s0, s1 = args.window
         def _lerp(a, b, u):
