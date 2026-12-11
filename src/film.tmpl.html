@@ -124,21 +124,27 @@
 {{css.input.rule}}
       #dtxt {
 {{css.typed.text}}
-        white-space: nowrap;
+        white-space: nowrap; position: relative; display: inline-block; isolation: isolate;
+        text-shadow: 0 0.03em 0.16em rgba(4, 6, 10, 0.98), 0 0 0.40em rgba(4, 6, 10, 0.86);
       }
-      /* The card that carries the follow-up's label. It is not a child of the
-         window: it is painted behind it, at the row's place, and the window's
-         lift uncovers it - so the window's height cannot depend on it, and no
-         line of text ever turns into it in place. */
-      #draft {
-        position: absolute; left: 0; top: 0; box-sizing: border-box;
-{{css.draft.card}}
-        display: block; white-space: nowrap; opacity: 0;
-        transform-origin: 50% 50%; will-change: transform, opacity;
-        border: 1px solid rgba(255, 255, 255, 0.13);
-        background: linear-gradient(180deg, rgba(58, 61, 69, 0.97), rgba(38, 41, 48, 0.985));
-        color: #e6e4d9;
-        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      /* The message he types, as one object of its own. It is not a child of the
+         window: the window clips its body and then lifts, so a line kept inside
+         could only be uncovered by the window's edge - the one thing this send
+         must not look like. This node sits exactly where the composer's text
+         sits while he types (the cut carries its screen position per frame,
+         taken from this composition's own rects, so it follows the window's
+         scale), and on the send it leaves through the window's bottom edge and
+         flies into the hero's hand. One string, from the field to the palm:
+         nothing is retyped, nothing replaces anything. */
+      #sent {
+        position: absolute; left: 0; top: 0; opacity: 0;
+        transform-origin: 0 0; will-change: transform, opacity;
+      }
+      #sent .sbg {
+        position: absolute; left: -0.62em; right: -0.62em; top: -0.30em; bottom: -0.30em;
+        border-radius: 50%; opacity: 0; pointer-events: none; z-index: -1;
+        background: radial-gradient(ellipse closest-side, rgba(4, 6, 10, 0.88), rgba(4, 6, 10, 0.56) 62%, transparent 100%);
+        filter: blur(0.34em);
       }
       .msg {
         max-width: 75%; width: fit-content; padding: 10px; border-radius: 8px; box-sizing: border-box;
@@ -395,42 +401,42 @@
         <p id="tag1">Не советует. Делает.</p>
       </div>
       <div id="s2" class="clip" data-start="{{scene.s2.start}}" data-duration="{{scene.s2.duration}}">
-        <!-- The card that carries the follow-up's label. It is painted before
-             the window in this beat, so it lies behind it: the window's lift
-             uncovers it from its bottom edge, and it is already in motion on
-             its first visible frame. It never stands in the row. -->
-        <div id="draft"><span id="dcard">каждые 5 минут</span></div>
         <div id="panel">
           <div id="bar"><i></i><i></i><i></i><span class="wm">MahBot</span></div>
           <div id="body">
             <!-- The beat's grammar, in the window's own order: the request, the
                  bot's check running as its own moment (the dots), the answer in
                  the readout slot below it, then the follow-up typed into the
-                 row. He types «Ответь и держи меня в курсе» and sends it: the
-                 line leaves the field, the field goes idle and the window lifts.
-                 The card that carries the label is a separate object behind the
-                 window and is uncovered by its edge, so the two are never one
-                 string replacing another. -->
+                 row. He types «Ответь и держи меня в курсе» and sends it: that
+                 line - the same words, the same type, the same colour - leaves
+                 the row through the window's bottom edge and flies to the hero's
+                 hand, and the row drops back to its idle border. Nothing else
+                 appears in this beat, and the line is never a different line. -->
             <div id="req"><div class="msg">Что в рабочих чатах?</div></div>
             <div id="ans">
               <div class="msg"><span class="role"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="14" rx="4.5"/><path d="M12 6.5V3.2"/><circle cx="9" cy="13" r="1.2" fill="#3aa99f" stroke="none"/><circle cx="15" cy="13" r="1.2" fill="#3aa99f" stroke="none"/></svg></span>Проверка чатов<span class="dots" id="dots"><i></i><i></i><i></i></span></div>
             </div>
             <div id="dig"><div class="msg"><span class="dg"><svg id="dg1" viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg><div id="ping2"></div></span>12 сообщений, 3 вопроса. Ничего срочного.</div></div>
-            <div id="input"><span id="dtxt">Ответь и держи меня в курсе</span></div>
+            <div id="input"></div>
           </div>
           <div id="sheen2"></div>
           <div id="scanline2"></div>
         </div>
+        <!-- Painted over the window: the typed line sits in the row while he
+             types, then leaves through the window's bottom edge, so the window's
+             own lift is never what brings it into view. -->
+        <div id="sent"><span id="dtxt"><i class="sbg"></i>Ответь и держи меня в курсе</span></div>
       </div>
       <div id="s3" class="clip" data-start="{{scene.s3.start}}" data-duration="{{scene.s3.duration}}">
         <p id="cap3" class="cap">Без <b>вас</b>.</p>
         <div id="s3scale">
         <div id="acard">
-          <!-- The automation the follow-up created: the same two words the card
-               landed with, opened up. Its row is what the pass produced - the
-               three questions the chat beat asked, now answered, and the two of
-               them that matter - so the number three links the two beats instead
-               of counting something new. -->
+          <!-- The automation the follow-up created, opened up: an interval and
+               the channel it runs on. A beat after a cut needs no antecedent, so
+               the title stands on its own. Its row is what the pass produced -
+               the three questions the chat beat asked, now answered, and the two
+               of them that matter - so the number three links the two beats
+               instead of counting something new. -->
           <div class="ahead">
             <div class="atitle">Каждые 5 минут</div>
             <div class="ameta"><span class="aroll"><b>рабочие чаты</b></span></div>
@@ -596,29 +602,27 @@
       tl.to("#dots i", { opacity: 0, duration: 0.16, ease: "power2.out" }, 4.94);
       tl.set("#dig", { opacity: 0 }, 0);
       tl.fromTo("#dig", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 5.00);
-      tl.fromTo("#dtxt", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 6.60);
+      tl.fromTo("#dtxt", { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 6.60);
       tl.to("#input", { borderColor: "rgba(70, 227, 192, 0.34)", backgroundColor: "rgba(70, 227, 192, 0.05)",
                         duration: 0.30, ease: "power2.out" }, 6.60);
 {{js.panel}}
-      // The window turns opaque as it lets go: the card behind it must not be
-      // read through a 5% translucency while it is still covered - the field may
-      // never be seen holding the label. The change is a unit or two of RGB on a
-      // dark fill, so the window's exit looks exactly as it did.
+      // The window turns opaque as it lets go, so the plate behind it cannot be
+      // read through a 5% translucency while it lifts. The change is a unit or
+      // two of RGB on a dark fill, so the window's exit looks exactly as it did.
       tl.set("#panel", { backgroundImage: "linear-gradient(180deg, rgb(36, 38, 44), rgb(23, 25, 30))" }, 8.02);
-      // The send. The line he typed leaves the field the way a message leaves a
-      // chat - up and out of the row, and the row drops back to its idle border
-      // as the window lifts - so what is on screen is a message going, not a
-      // sentence being rewritten. Nothing in the row changes its text.
-      tl.to("#dtxt", { opacity: 0, y: -7, duration: 0.10, ease: "power2.in" }, 8.16);
+      // The send, and the only thing that happens in it. The line he typed is
+      // one object from the row to the palm: it starts moving on 8.00 - before
+      // the window lifts, so it is the message that leaves and not the window
+      // that uncovers it - and the block below carries every frame of it. The
+      // row drops to its idle border as it goes, and its dark backing comes up
+      // under it so the words stay legible over the bench. Nothing is born
+      // here: no second object, no card, no line of text.
       tl.to("#input", { borderColor: "rgba(255, 255, 255, 0.075)", backgroundColor: "rgba(255, 255, 255, 0.026)",
-                        duration: 0.26, ease: "power2.out" }, 8.16);
-      // The card that carries the label is a separate object behind the window:
-      // the window's bottom edge sweeps up over it and uncovers it, and it is
-      // already moving on its first visible frame. Its box and its whole path
-      // live in the cut, in screen space, and end on the hero's hand at the box
-      // the overlap record measured. It fades out only after it has come to rest.
-{{js.draft.path}}
-      tl.to("#draft", { opacity: 0, duration: 0.06, ease: "power1.in" }, 9.94);
+                        duration: 0.26, ease: "power2.out" }, 8.02);
+{{js.sent.path}}
+      // It comes to rest in the hand at 9.5667 and holds there; it is gone before
+      // the cut. Nothing else happens to it.
+      tl.to("#sent", { opacity: 0, duration: 0.06, ease: "power1.in" }, 9.94);
 {{js.scanline2}}
       tl.to("#scanline2", { opacity: 0, duration: 0.30, overwrite: "auto" }, 4.66);
 {{js.ping2}}

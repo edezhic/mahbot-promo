@@ -118,10 +118,10 @@
       "duration": 7
     },
     {
-      "selector": "#draft",
-      "label": "s2 follow-up card",
-      "start": 8.33,
-      "duration": 1.67
+      "selector": "#sent",
+      "label": "s2 typed message",
+      "start": 6.6,
+      "duration": 3.4
     },
     {
       "selector": "#cap3",
@@ -173,12 +173,6 @@
         "overlay": "#tag1",
         "frame": 26,
         "why": "the s1 tagline's block is the full width of the frame (0-1920 x 646-739) while its ink spans x 648-1271 (measured on frame 80, where the line is fully in); the documents worker's antenna bead is at x 278-299, 349 px from the nearest glyph, and only the block's rectangle reaches it - at the flagged frame 26 the line is still at the start of its 0.55 s fade in"
-      },
-      {
-        "object": "arm_media_-1Palm",
-        "overlay": "#draft",
-        "frame": 290,
-        "why": "the follow-up card (72 x 17 px, 1074-1146 x 911-928) sits in front of the media station's canvas and the media worker's palm passes behind its right edge: 89% covered on frame 290 and never below 70% for the 8 frames the card rests there - an object passing behind a panel, not one flickering in and out"
       }
     ]
   }
