@@ -26,16 +26,50 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCENES = {"landscape": "assets/promo-bots/shot1080.json",
-          "portrait": "assets/promo-bots/shot1080-vertical.json"}
 COMPOSITIONS = {"landscape": "assets/promo-film/index.html",
                 "portrait": "assets/promo-film/index-vertical.html"}
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_film  # the one place a language's composition name is decided
+
+
+def composition_tag(cut, lang=None):
+    """The resolution tag of the composition on disk for this cut: read from the
+    composition itself, because a diagnostic that assumed a size would measure a
+    1080 scene against a 720 composition and call the difference a fault. None
+    when the composition is absent or declares a size the schedule does not
+    define."""
+    lang = lang or build_film.DEFAULT_LANG
+    path = os.path.join(ROOT, "assets", "promo-film",
+                        build_film.out_name(cut, lang))
+    try:
+        with open(path) as fh:
+            text = fh.read()
+    except OSError:
+        return None
+    m = re.search(r'data-width="(\d+)"\s+data-height="(\d+)"', text)
+    if not m:
+        return None
+    wh = (int(m.group(1)), int(m.group(2)))
+    for tag in build_film.sizes():
+        if build_film.frame(cut, tag) == wh:
+            return tag
+    return None
+
+
+def scene_of(cut, lang):
+    """The scene to measure the composition against: the one at the composition's
+    own resolution, and nothing when there is none at that resolution."""
+    tag = composition_tag(cut, lang)
+    if tag is None:
+        return None
+    return build_film.scene_path(cut, "day", tag)
+
+
 HEADS = {"hero": "assistHeadShell", "docs": "head_docsShell",
          "code": "head_codeShell", "media": "head_mediaShell",
          "net": "head_netShell"}
@@ -219,9 +253,12 @@ def delivered(args, cut, rects, boxes, times):
     if args.plate_file:
         plate = args.plate_file
     else:
-        with open(os.path.join(ROOT, "timings.json")) as fh:
-            plate = os.path.join(ROOT, "assets/promo-film/assets",
-                                 json.load(fh)["plate"]["files"][cut]["day"])
+        # The plate this cut plays at its own resolution, from the one place
+        # that decides which set that is - not a hardcoded 1080 file.
+        import media
+        set_ = media.played_set(composition_tag(cut) or build_film.default_size())
+        plate = os.path.join(ROOT, "assets/promo-film/assets",
+                             set_["files"][cut]["day"] if set_ else "")
     if not os.path.exists(plate):
         print(f"\n  delivered: no plate at {os.path.relpath(plate, ROOT)}")
         return
@@ -292,11 +329,16 @@ def main():
         if rects is None:
             continue
         names = list(HEADS.values()) + LIMBS
-        boxes = ask(SCENES[cut], names, times)
+        scene = scene_of(cut, args.lang)
+        if scene is None:
+            print(f"\n=== {cut} ({args.lang}): the composition declares no frame "
+                  "the schedule defines; nothing measured")
+            continue
+        boxes = ask(scene, names, times)
         if boxes is None:
             continue
         print(f"\n=== {cut} ({args.lang}): frames {args.f0}-{args.f1} "
-              f"({len(times)} times, plate {SCENES[cut]})")
+              f"({len(times)} times, plate {os.path.relpath(scene, ROOT)})")
         rows = [(n, rects.get(n)) for n in range(args.f0, args.f1 + 1)]
         print("frame      rect                  head gaps (box / silhouette) "
               "   closest limb")

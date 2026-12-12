@@ -21,7 +21,10 @@ than a pixel: a hand that holds one pose for seven seconds is a statue, and that
 is not a rotation or a step, so no other probe sees it.
 
 Usage:
-    python3 part_motion.py shot1080.json [fps] [--from T] [--to T] [--top N]
+    python3 part_motion.py shot720.json [fps] [--from T] [--to T] [--top N]
+
+Any scene the generator emits, at any resolution: the probe reads world units and
+the scene's own frame rate, so a 720 scene and a 1080 one read the same.
 
 Exit code is always 0: this is a probe, not a gate. It prints its readings:
 every rigid node that turns faster than its limit, every node whose

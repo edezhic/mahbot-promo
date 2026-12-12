@@ -10,6 +10,11 @@ scene are paid once for a whole run.
 
     python3 tools/face_look.py --out generated/face-look-NEW   # a new folder
     python3 tools/face_look.py --out /tmp/try --only landscape-day
+    python3 tools/face_look.py --out /tmp/try1080 --size 1080
+
+The sheet is made at the schedule's default resolution unless `--size` names
+one, and it is always compared with the delivery made at that same size - a 720
+sheet against the 720 film, a 1080 sheet against the 1080 one.
 
 There is one face - the generator's FACE_HERO - so a run is four rows, one per
 plate: landscape day, portrait day, landscape night, portrait night. Each row is
@@ -53,6 +58,28 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENES = os.path.join(ROOT, "assets", "promo-bots")
 
+# THE SIZE THIS MODE WORKS AT IS THE SCHEDULE'S, not 1080, unless --size names
+# one. A face crop is compared 1:1 with the delivered frame, so the crop, the
+# face panel, the zoom window and the plate all have to be the resolution the
+# film is delivered at - the schedule's default (720), or whatever --size names.
+# The crop figures below are authored at 1080 and scaled to that frame by
+# SIZE_SCALE, so a 720 sheet crops the same part of the face and the same share
+# of the frame.
+import sys as _sys
+_sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+import build_film as _film
+
+
+def _size_tag(arg=None):
+    return _film.size_tag(arg)
+
+
+def _scaled(cut, wh):
+    """A crop authored in the design frame, in the frame this sheet is made at."""
+    return (max(2, int(round(wh[0] * SIZE_SCALE[cut]))),
+            max(2, int(round(wh[1] * SIZE_SCALE[cut]))))
+
+
 # The four plates, each at its own delivery settings: the landscape day plate is
 # the only one at samples 12 / seed 4, the other three at 8 / 0. This mode
 # renders all four at SAMPLES, which measured the same as 12 on this scene.
@@ -60,22 +87,52 @@ SCENES = os.path.join(ROOT, "assets", "promo-bots")
 # inside a slice: the night slice is widened below, and a slice-relative time
 # would then mean two different moments.
 PLATES = {
-    ("landscape", "day"): {"res": (1920, 1080), "at_abs": 5.0, "seed": 4,
-                           "samples": 12},
-    ("portrait", "day"): {"res": (1080, 1920), "at_abs": 5.0, "seed": 0,
-                          "samples": 8},
-    ("landscape", "night"): {"res": (1920, 1080), "at_abs": 23.7, "seed": 0,
-                             "samples": 8},
-    ("portrait", "night"): {"res": (1080, 1920), "at_abs": 23.7, "seed": 0,
-                            "samples": 8},
+    (cut, state): {"at_abs": at, "seed": seed, "samples": samples}
+    for (cut, state), at, seed, samples in (
+        (("landscape", "day"), 5.0, 4, 12),
+        (("portrait", "day"), 5.0, 0, 8),
+        (("landscape", "night"), 23.7, 0, 8),
+        (("portrait", "night"), 23.7, 0, 8),
+    )
 }
-# The crop rendered, in delivery pixels, 1:1: the face crop the round has always
-# judged (300x260 / 400x360) with room round it for the glow's halo.
-CROP = {"landscape": (480, 420), "portrait": (560, 500)}
-# The face panel cut out of the crop, at delivery pixel size, 1:1.
-FACE = {"landscape": (300, 260), "portrait": (400, 360)}
-# The eyes at 4x, nearest-neighbour, the same crop at every level.
-ZOOM = {"landscape": (140, 100), "portrait": (200, 140)}
+# Every figure below is a figure at the frame the sheet is made at, so none of
+# them is a constant: set_size() computes them once, from the schedule, before
+# anything is measured. A face sheet at a size the film is not delivered at would
+# compare two different pictures, which is why the size is a request and not a
+# default buried in a crop.
+SIZE = None
+SIZE_SCALE = {}
+CROP = {}
+FACE = {}
+ZOOM = {}
+PLATE_DY = {}
+
+
+def set_size(tag=None):
+    """Work at this resolution: the schedule's default unless `tag` names one.
+    Called once by main(), before any crop is measured."""
+    global SIZE, SIZE_SCALE, CROP, FACE, ZOOM, PLATE_DY
+    SIZE = _size_tag(tag)
+    SIZE_SCALE = {cut: _film.frame(cut, SIZE)[0] / float(_film.design(cut)[0])
+                  for cut in ("landscape", "portrait")}
+    # The crop rendered, in delivery pixels, 1:1: the face crop the round has
+    # always judged (300x260 / 400x360 at 1080) with room round it for the
+    # glow's halo.
+    CROP = {"landscape": _scaled("landscape", (480, 420)),
+            "portrait": _scaled("portrait", (560, 500))}
+    # The face panel cut out of the crop, at delivery pixel size, 1:1.
+    FACE = {"landscape": _scaled("landscape", (300, 260)),
+            "portrait": _scaled("portrait", (400, 360))}
+    # The eyes at 4x, nearest-neighbour, the same crop at every level.
+    ZOOM = {"landscape": _scaled("landscape", (140, 100)),
+            "portrait": _scaled("portrait", (200, 140))}
+    # The film places the portrait plate 8 px lower than the still (css.plate.rule
+    # in src/cuts/portrait.json); the landscape plate sits at 1:1. The 8 px is a
+    # 1080 length like the crops, so it scales with the sheet.
+    PLATE_DY = {"landscape": 0,
+                "portrait": int(round(8 * SIZE_SCALE["portrait"]))}
+
+
 ZOOM_SCALE = 4
 SAMPLES = 8
 # THE RENDERER AND ITS PROFILE ARE PINNED, exactly as ./build.sh pins them: the
@@ -86,9 +143,6 @@ SAMPLES = 8
 VORK = os.environ.get("VORK") or os.path.expanduser(
     "~/.local/lib/vork-0.6.3.bak/vork")
 PROFILE = "std/final"
-# The film places the portrait plate 8 px lower than the still (css.plate.rule in
-# src/cuts/portrait.json); the landscape plate sits at 1:1.
-PLATE_DY = {"landscape": 0, "portrait": 8}
 
 BG = (11, 15, 20)
 INK = (201, 211, 217)
@@ -342,7 +396,8 @@ def build(cut, state, out, window=None):
     """
     p = PLATES[(cut, state)]
     cmd = [sys.executable, os.path.join(SCENES, "build_scene.py"),
-           "--layout", cut, "--res", "%dx%d" % p["res"], "--state", state]
+           "--layout", cut, "--res", "%dx%d" % _film.frame(cut, SIZE),
+           "--state", state]
     win = window if window is not None else (
         None if state == "day" else night_window())
     if win:
@@ -1435,10 +1490,13 @@ def clear_run(path):
 
 
 def plate_files():
-    return {"landscape": os.path.join(ROOT, "generated",
-                                      "mahbot-promo-1920x1080.mp4"),
-            "portrait": os.path.join(ROOT, "generated",
-                                     "mahbot-promo-1080x1920.mp4")}
+    """The delivered film this sheet compares against, at the sheet's own
+    resolution: the names come from tools/delivery.py, so a 720 sheet compares
+    with the 720 delivery and a 1080 one with the 1080 delivery."""
+    import delivery
+    return {cut: os.path.join(ROOT, "generated", name)
+            for cut, name in zip(("landscape", "portrait"),
+                                 delivery.names(SIZE))}
 
 
 def describe_traits(t):
@@ -1478,7 +1536,7 @@ def run_plate(vork, cut, state, out_dir, table, summary):
     win = plate_window(state)
     at = round(p["at_abs"] - (win[0] if win else 0.0), 4)
     ft = film_time(state, p["at_abs"])
-    fw, fh = p["res"]
+    fw, fh = _film.frame(cut, SIZE)
     samples, seed = p.get("samples", SAMPLES), p["seed"]
     cw, ch = CROP[cut]
     fcw, fch = FACE[cut]
@@ -1490,9 +1548,7 @@ def run_plate(vork, cut, state, out_dir, table, summary):
         # was rendered from.
         canon = build(cut, state, os.path.join(tmp, "canonical.json"),
                       window=None if state == "day" else night_window())
-        shipped = os.path.join(SCENES, "shot1080%s%s.json"
-                               % ("" if cut == "landscape" else "-vertical",
-                                  "" if state == "day" else "-night"))
+        shipped = _film.scene_path(cut, state, SIZE)
         same = (os.path.exists(shipped)
                 and json.load(open(shipped)) == json.load(open(canon)))
         table.append("\n== %s %s: the anchor scene %s the shipped %s "
@@ -1794,7 +1850,16 @@ def main():
     ap.add_argument("--force", action="store_true",
                     help="write into a folder that already holds a run, "
                          "overwriting it")
+    ap.add_argument("--size", default=None,
+                    help="a resolution tag to make the sheet at ("
+                         + ", ".join(_film.sizes()) + "); default: the "
+                         "schedule's, " + _film.default_size() + ". The sheet is "
+                         "compared 1:1 with the delivered film, so it is made at "
+                         "the size that delivery was made at")
     a = ap.parse_args()
+    # Before any crop is measured: every figure on the sheet is a figure at this
+    # frame.
+    set_size(a.size)
     plates = list(PLATES)
     if a.only:
         want = tuple(a.only.split("-"))
@@ -1809,7 +1874,9 @@ def main():
     for cut, film in films.items():
         if not os.path.exists(film):
             raise SystemExit(f"{film}: the delivered film this mode builds its "
-                             f"film panel from is not there")
+                             f"film panel from is not there (this sheet is made "
+                             f"at {SIZE}, the schedule's resolution for it; "
+                             "./build.sh --films renders that delivery)")
     os.makedirs(a.out, exist_ok=True)
     if holds_a_run(a.out):
         if not a.force:

@@ -495,6 +495,16 @@
       <audio id="bed" src="assets/{{audio.file}}" data-start="{{audio.start}}" data-duration="{{audio.duration}}"></audio>
     </div>
     <script>
+      // THE LAYOUT IS AUTHORED IN THE DESIGN FRAME ({{design.w}}x{{design.h}}) and
+      // this build lays it out at {{frame.w}}x{{frame.h}}. Every length written
+      // in the CSS, in the cut files and in the timeline below is a length in
+      // the design frame, and tools/build_film.py multiplies them all by this
+      // one number - except the few the timeline computes rather than states,
+      // which go through P() here. Nothing else in this file knows the frame's
+      // size, so a composition at 720 is this film laid out at 720 and not a
+      // smaller copy of it.
+      const S = {{scale}};
+      const P = (v) => v * S;
       function mulberry32(a) {
         return function () {
           a |= 0; a = (a + 0x6d2b79f5) | 0;
@@ -510,13 +520,13 @@
         const el = document.createElement("span");
         el.className = "p";
 {{js.particles.x}}
-        const sz = 1 + rnd() * 2.6;
+        const sz = P(1 + rnd() * 2.6);
         el.style.left = x + "px";
         el.style.top = y + "px";
         el.style.width = sz + "px";
         el.style.height = sz + "px";
         host.appendChild(el);
-        parts.push({ el, drift: 50 + rnd() * 140, delay: rnd() * 6 });
+        parts.push({ el, drift: P(50 + rnd() * 140), delay: rnd() * 6 });
       }
       const tl = gsap.timeline({ paused: true });
       const vertHost = document.getElementById("vert1");
@@ -533,7 +543,7 @@
         const el = document.createElement("span");
         el.className = "cv";
 {{js.conv.x}}
-        const sz = 1.5 + rnd() * 2.4;
+        const sz = P(1.5 + rnd() * 2.4);
         el.style.left = x.toFixed(0) + "px";
         el.style.top = y.toFixed(0) + "px";
         el.style.width = sz.toFixed(1) + "px";

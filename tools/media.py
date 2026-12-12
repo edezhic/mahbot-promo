@@ -1,57 +1,57 @@
 #!/usr/bin/env python3
-"""The media folder's own bookkeeping: what the film plays, what a plate's
-render record is, and how a plate and its record are placed together.
+"""The media folder's own bookkeeping: the plate sets, which one the film plays,
+what a plate's render record is, and how a plate and its record are placed
+together.
 
 The media folder (assets/promo-film/assets/) is not in the repository. It holds
-what the current film reads - the four plates named in timings.json and the
-sound bed - plus the renderer's lock file, and, once the build has rendered
-them, the three records vork writes beside each plate (meta, camera, timings).
-It also holds the previous plate set, which the schedule keeps on purpose
-(plate.kept): the delivered language compositions name those files, so a
-language version stays re-renderable without baking a plate again, and the disk
-is cheaper than the render. A plate neither played nor kept, or a record whose
-plate is gone, is a leftover of an earlier round.
+the sound bed, the renderer's lock file, and plate sets: groups of four plates,
+one per cut and state, that were rendered together and belong together.
+timings.json lists every set the workspace knows (plate.sets), because more than
+one lives on disk at once and none of them is disposable:
 
-Five questions about that folder, and they are separate ones.
+  720        the set a plate round writes now, at the default render
+             resolution. It does not exist until the first 720 round, and the
+             schedule does not require it to: a set that has not been rendered
+             yet is not a fault.
+  1080       the set the delivered 1080 films were made from. Kept whole, so a
+             later 1080 request renders from what is here and bakes nothing.
+  1080-v100  the set the delivered language compositions name. Kept for the
+             same reason: a language version stays re-renderable.
 
-Is what the film plays actually there? That is missing(): nothing in the
-repository produces the plates or the bed, so a fresh checkout has neither and
-cannot render a film, and ./build.sh --check says so and fails. A file counts as
-there only when it is a whole piece of media - a plate with its container and
-its index intact, a bed with its header and its data chunk - never on its name
-alone, so an empty or truncated file is named as missing.
+Which set the compositions play is a rule, not a constant: the first set at the
+composition's own resolution that is on disk - whole or half - and failing that
+the first set on disk anywhere. played_set() is that rule and the only place it
+is written; a resolution a request named takes the first set at its size and no
+other (exact=True). README.md, "Resolution", states it for a reader.
 
-Does each plate the film plays hold exactly the frames the film shows? That is
-length(). A plate is rendered to a prefix of its baked scene, so its length is a
-fact about the file: one frame short is a clip asking for a frame that is not
-there, and one frame long is a frame nobody ever sees. Both are faults. The
-schedule's own numbers are held to the same rule by schedule() - a plate duration
-that runs past the film is the same frames nobody sees, and one that stops short
-leaves the film with no picture at its end - and schedule() also states the two
-facts the file cannot: the clip's length and the film's.
+Six questions about that folder, and they are separate ones: is what the film
+plays there and whole (missing() - a plate with its container and index intact, a
+bed with its header and data chunk, never a name alone)? Does each played plate
+hold exactly the frames the film shows (length())? Do the schedule's own numbers
+agree with the film (schedule())? Do the sets that are here still serve the clips
+that name them (set_problems() - a floor, not an exact count, because the kept
+sets are longer than the film plays by design)? Does each composition play the
+set its own resolution plays? And is anything there that belongs to no set at all
+(strays(); a render record is never required)?
 
-Does the kept set still serve the clips that name it? That is kept_problems().
-A kept plate is not played, so its length is a floor and not a fact: the set was
-rendered longer than the film plays on purpose, and only a file that is gone,
-not whole, or shorter than the clip fails. A name in the schedule with no file
-behind it fails; a schedule that names none keeps nothing, and that is not a
-fault.
+Nothing in the repository produces the plates, the bed or a kept set, so a fresh
+checkout cannot pass the check - which is the point.
 
-And is anything there that the film does not play? That is strays(). A render
-record is never required: a plate set placed by hand legitimately has none.
-
-  python3 tools/media.py stray        name every plate or record the film does
-                                      not play; exit 1 if there is one. Presence
+  python3 tools/media.py stray        name every plate or record that belongs to
+                                      no set; exit 1 if there is one. Presence
                                       is not this command's business - the
                                       check composes the two questions, and only
                                       it does.
-  python3 tools/media.py prune        list, then remove, the previous plate set
+  python3 tools/media.py prune        list, then remove, plates and records that
+                                      belong to no set - never a set
   python3 tools/media.py place DIR    move the four rendered plates and their
                                       records from DIR into the media folder,
                                       rewriting the paths the records embed
-  python3 tools/media.py selftest     prove the length rules against a schedule
-                                      built for the purpose, in a temporary
-                                      folder: exit 1 if a rule has drifted
+  python3 tools/media.py set [SIZE]   print the set the compositions play at a
+                                      resolution tag (default: the schedule's)
+  python3 tools/media.py selftest     prove the length and set rules against a
+                                      schedule built for the purpose, in a
+                                      temporary folder: exit 1 if one has drifted
 
 A record names the output it wrote. Moving a record without rewriting that path
 leaves it naming a place its plate is not, so place() rewrites the recorded
@@ -84,12 +84,115 @@ def _schedule():
         return json.load(fh)
 
 
-def played():
-    """What the film plays, in the schedule's own order: the four plates in
-    render order, then the sound bed. The schedule is the only place these
-    names live, so a new plate set changes this list by itself."""
-    files = _schedule()["plate"]["files"]
-    names = [files[cut][state] for cut in CUTS for state in STATES]
+def sets():
+    """Every plate set the schedule knows, in its own order: plate.sets. A set
+    is a name, the resolution it was rendered at, whether a plate round may
+    write into it, and the four file names - one per cut and state."""
+    return list(_schedule()["plate"].get("sets") or [])
+
+
+def set_names(s):
+    """The four plate names of a set, in render order: landscape day, landscape
+    night, portrait day, portrait night."""
+    files = s["files"]
+    return [files[cut][state] for cut in CUTS for state in STATES]
+
+
+def set_of(name):
+    """The set with this name, or None."""
+    for s in sets():
+        if s.get("name") == name:
+            return s
+    return None
+
+
+def render_set(size):
+    """The set a plate round at a resolution tag may write: the first set whose
+    resolution is that tag and whose `render` flag is true. None when the
+    schedule names no such set - a set a round may not write is a set that
+    already holds a delivered film's plates, and overwriting it is the one thing
+    this folder must never do."""
+    for s in sets():
+        if s.get("size") == size and s.get("render"):
+            return s
+    return None
+
+
+def size_of_set(s):
+    """The resolution tag a set was rendered at."""
+    return s.get("size")
+
+
+def set_missing(s):
+    """Which plates of a set the folder does not hold whole, in render order, as
+    (name, why): empty when the set is whole. The reason is the same one
+    missing() gives - absent, empty, truncated, not the container it claims - so
+    a build that refuses a set and a check that names one say the same thing."""
+    return [(name, why) for name in set_names(s)
+            for why in [_absence(os.path.join(MEDIA, name), name)] if why]
+
+
+def _whole(s):
+    """Whether every plate of a set is in the folder and whole. A set with one
+    file missing is not whole, and neither is one with a truncated plate."""
+    return not set_missing(s)
+
+
+def _any_present(s):
+    """Whether any plate of a set is in the folder at all."""
+    return any(os.path.isfile(os.path.join(MEDIA, name))
+               for name in set_names(s))
+
+
+def played_set(size=None, exact=False):
+    """The set the compositions play, and the one rule that decides it.
+
+    A composition plays the first set at its own resolution that is here at all
+    - whole or half - and failing that the first set that is here anywhere.
+    `size` is the resolution tag of the composition being built (default: the
+    schedule's); it matters because a 1080 film must play the 1080 plates, not
+    the 720 ones.
+
+    A set that is here but not whole is not passed over. Half a set is a failed
+    round, and it is still what the film plays: the questions that follow name
+    what it is missing. It is not skipped for an older set at the same
+    resolution that happens to be whole - those two are different renders of the
+    same acting, and the film was cut against one of them.
+
+    `exact` is for a resolution a request named, and it takes the choice away
+    entirely: the answer is the first set at that resolution, whole or not, and
+    the caller asks _whole() and refuses to build when it is not. A 1080 request
+    that quietly played the other 1080 set would replace a delivered film's
+    picture under its own name.
+
+    Only when nothing at the resolution is here at all does the rule fall
+    through to another resolution: the 720 composition before the first 720
+    plate round plays the 1080 plates that are on disk.
+
+    When no set is here at all - a fresh checkout - the set that matches the
+    resolution is returned anyway, so the questions that follow name the files
+    that have to be rendered rather than answering "nothing is played"."""
+    known = sets()
+    at = [s for s in known if size_of_set(s) == size]
+    if exact:
+        return at[0] if at else None
+    for s in at:
+        if _any_present(s):
+            return s
+    for s in known:
+        if _any_present(s):
+            return s
+    if at:
+        return at[0]
+    return known[0] if known else None
+
+
+def played(size=None, exact=False):
+    """What the film plays, in the schedule's own order: the four plates of the
+    set played_set() names, then the sound bed. The schedule is the only place
+    these names live, so a new plate set changes this list by itself."""
+    s = played_set(size, exact)
+    names = set_names(s) if s else []
     names.append(bed())
     return names
 
@@ -100,33 +203,24 @@ def bed():
 
 
 def current():
-    """What the film plays, as a set, for the questions that do not care about
-    order."""
+    """What the film plays at the schedule's own resolution, as a set, for the
+    questions that do not care about order."""
     return set(played())
 
 
-def _kept_map():
-    """plate.kept, cut by state: the same shape as plate.files. An absent or
-    empty map is legitimate - a schedule that names no kept set keeps nothing -
-    and it is the only shape the check accepts as "none"."""
-    return _schedule()["plate"].get("kept") or {}
-
-
 def kept():
-    """The previous plate set the schedule keeps: plate.kept, cut by state, the
-    same shape as plate.files. It is not played - nothing in the Russian film
-    reads it - but it is not a leftover either: the delivered language
-    compositions name those files, and a language version must stay
-    re-renderable without baking a plate again."""
-    kept_map = _kept_map()
-    return {kept_map[cut][state] for cut in CUTS for state in STATES
-            if (kept_map.get(cut) or {}).get(state)}
+    """Every plate of every set the schedule lists, the played one included: the
+    files that are not a leftover. Nothing in the Russian film reads a set other
+    than the one it plays, but a set that is not played is not disposable
+    either - a delivered film was cut against it - so the schedule lists it and
+    the folder keeps it."""
+    return {name for s in sets() for name in set_names(s)}
 
 
 def allowed():
-    """Everything the media folder may hold: what the film plays and the set the
-    schedule keeps."""
-    return current() | kept()
+    """Everything the media folder may hold: every set the schedule lists, and
+    the sound bed."""
+    return kept() | {bed()}
 
 
 def film_frames():
@@ -324,20 +418,26 @@ def _frame_problem(name, state):
     return None
 
 
-def length():
+def length(size=None):
     """Every plate the film plays whose frame count is not exactly the frames the
     film shows, in the schedule's order, with why - in either direction. A plate
     is rendered to a prefix of its baked scene, so this is the question that
     keeps a clip from asking for a frame the file does not have and the folder
     from holding frames no viewer gets: ./build.sh --check fails on it. A plate in
-    a container this reader cannot index is named rather than passed unverified."""
-    plate = _schedule()["plate"]
+    a container this reader cannot index is named rather than passed unverified.
+
+    `size` is the resolution the film is laid out at: the plates held exactly are
+    the ones at the composition's own resolution, not the default's."""
+    s = played_set(size)
     found = []
+    if not s:
+        return found
     for cut in CUTS:
         for state in STATES:
-            why = _frame_problem(plate["files"][cut][state], state)
+            name = s["files"][cut][state]
+            why = _frame_problem(name, state)
             if why:
-                found.append((plate["files"][cut][state], why))
+                found.append((name, why))
     return found
 
 
@@ -427,25 +527,30 @@ def _absence(path, name):
     return None
 
 
-def missing():
+def missing(size=None):
     """Every file the film plays that the media folder does not hold whole, in
     the schedule's order: the four plates first, then the sound bed. An absent
     folder means all of them. A render record is never required - a plate set
-    placed by hand has none and is a valid set."""
-    return [(name, why) for name in played()
+    placed by hand has none and is a valid set.
+
+    `size` is the resolution the film is laid out at, so a build at a named
+    resolution is asked about the plates it actually plays; the default is the
+    schedule's."""
+    return [(name, why) for name in played(size)
             for why in [_absence(os.path.join(MEDIA, name), name)] if why]
 
 
-def _kept_problem(name, state):
-    """Why a kept plate cannot serve the clip that names it, or None.
+def _set_problem(name, state):
+    """Why a plate of a set the film does not play cannot serve the clip that
+    names its position, or None.
 
-    A kept plate is not played: it is the plate set the delivered language
-    compositions were cut against, and the schedule keeps it for them. So its
-    length is a floor, not a fact - the set was rendered longer than the film
-    plays on purpose (1200 and 147 frames against clips of 984 and 123) - and
-    only a file that is gone, not whole, or shorter than the clip is a fault.
-    The clip is the schedule's, the same number the played plate of that position
-    is held to: `plate.<state>.duration` at the film's frame rate."""
+    Such a plate is not played: it is a set a delivered film was cut against, or
+    the set the delivered language compositions name. So its length is a floor,
+    not a fact - the kept sets were rendered longer than the film plays on
+    purpose (1200 and 147 frames against clips of 984 and 123) - and only a file
+    that is gone, not whole, or shorter than the clip is a fault. The clip is the
+    schedule's, the same number the played plate of that position is held to:
+    `plate.<state>.duration` at the film's frame rate."""
     path = os.path.join(MEDIA, name)
     by_clip, _ = needed(state)
     if not os.path.isfile(path):
@@ -472,21 +577,36 @@ def _kept_problem(name, state):
     return None
 
 
-def kept_problems():
-    """Every plate the schedule keeps that is not there, is not whole, or is
-    shorter than the clip its position names, in the schedule's order, with why.
-    A schedule that names no kept set keeps nothing and returns nothing: an
-    empty kept set is legitimate, a name with no file behind it is not."""
-    kept_map = _kept_map()
+def set_problems(size=None):
+    """Every set that is here but does not hold what its position asks for, as
+    (name, why), in the schedule's order.
+
+    Two rules, and the difference between them is what the set is for. A set
+    that is not there at all is not a fault: the 720 set does not exist until a
+    plate round writes it, and a check that failed on that would fail on every
+    workspace that has not rendered one yet. A set with one plate here and three
+    missing is a fault, because half a set is a failed round. A set that is here
+    and whole is held to the floor its clip sets, never to an exact count: a
+    delivered film was cut against it and the film's own set is the only one held
+    exactly (length()).
+
+    The set the film plays is not this question's business - length() holds it
+    exactly, and both of them missing a plate would name it twice."""
+    played = played_set(size)
     found = []
-    for cut in CUTS:
-        for state in STATES:
-            name = (kept_map.get(cut) or {}).get(state)
-            if not name:
-                continue
-            why = _kept_problem(name, state)
-            if why:
-                found.append((name, why))
+    for s in sets():
+        if played is not None and s.get("name") == played.get("name"):
+            continue
+        present = [n for n in set_names(s)
+                   if os.path.isfile(os.path.join(MEDIA, n))]
+        if not present:
+            continue
+        for cut in CUTS:
+            for state in STATES:
+                name = s["files"][cut][state]
+                why = _set_problem(name, state)
+                if why:
+                    found.append((name, why))
     return found
 
 
@@ -586,9 +706,9 @@ def _record_problem(name, keep):
 
 
 def strays():
-    """Every plate or record in the media folder that is neither played nor kept,
-    every record whose plate is gone, and every record whose path cannot be
-    verified or names a place its plate is not."""
+    """Every plate or record in the media folder that belongs to no set the
+    schedule lists, every record whose plate is gone, and every record whose
+    path cannot be verified or names a place its plate is not."""
     if not os.path.isdir(MEDIA):
         # An absent folder holds nothing extra. Whether it holds what the film
         # plays is missing()'s question, and ./build.sh --check fails on it.
@@ -605,17 +725,17 @@ def strays():
             if why:
                 found.append((name, why))
         elif _is_plate(name) and name not in keep:
-            found.append((name, "plate neither played nor kept by the schedule"))
+            found.append((name, "a plate of no set the schedule lists"))
     return found
 
 
 def prune():
-    """Remove a plate set and its records that neither the film plays nor the
-    schedule keeps - a set from two rounds ago. The keep-list is explicit: the
-    four plate names the film plays, the four the schedule keeps for the language
-    compositions, and the sound bed; no globs, the bed is never a candidate, and
-    nothing is deleted until it has been listed. The set the schedule keeps is
-    never a candidate: it is media, not a leftover."""
+    """Remove plates and their records that belong to no set the schedule lists -
+    a set from two rounds ago. The keep-list is explicit: every plate of every
+    set in plate.sets, and the sound bed; no globs, the bed is never a candidate,
+    and nothing is deleted until it has been listed. A set the schedule lists is
+    never a candidate, whether or not the film plays it: it is media, not a
+    leftover, and a delivered film or a language snapshot was cut against it."""
     if not os.path.isdir(MEDIA):
         print("no media folder; nothing to prune")
         return 0
@@ -629,9 +749,9 @@ def prune():
         if _why_not_used(name, keep):
             doomed.append(name)
     if not doomed:
-        print("media folder holds only the current set and the kept one")
+        print("media folder holds only the sets the schedule lists")
         return 0
-    print("removing a plate set the film does not play from "
+    print("removing plates and records of no set the schedule lists from "
           + os.path.relpath(MEDIA, ROOT) + ":")
     for name in doomed:
         print("  " + name)
@@ -722,37 +842,50 @@ def _write_plate(path, frames):
         fh.write(ftyp + moov)
 
 
-def _selftest_schedule(day=None, night=None, kept=True, night_start=21.7):
+def _selftest_schedule(day=None, night=None, kept=True, night_start=21.7,
+                       second=None):
     """A schedule of the same shape as timings.json, for selftest() only: a
     32.8 s film at 30 fps, a day clip that covers it from frame 0, a night clip
-    that lies inside it, and - unless `kept` is false - a kept set."""
+    that lies inside it, a 720 set a round may write, and - unless `kept` is
+    false - a 1080 set the schedule lists and does not play. `second` names a
+    third set's files, for the cases about more than two."""
     day = day or {"duration": 32.8, "frames": 984}
     night = night or {"duration": 4.1, "frames": 123}
+    sets = [{"name": "720", "size": "720", "render": True,
+             "files": {"landscape": {"day": "d.mp4", "night": "n.mp4"},
+                       "portrait": {"day": "dv.mp4", "night": "nv.mp4"}}}]
+    if kept:
+        sets.append({"name": "1080", "size": "1080", "render": False,
+                     "files": {"landscape": {"day": "kd.mp4", "night": "kn.mp4"},
+                               "portrait": {"day": "kdv.mp4",
+                                            "night": "knv.mp4"}}})
+    if second:
+        sets.append({"name": "1080-v0", "size": "1080", "render": False,
+                     "files": second})
     plate = {
         "acting": 40,
         "day": dict(start=0, media_start=0, **day),
         "night": dict(start=night_start, media_start=0, **night),
-        "files": {"landscape": {"day": "d.mp4", "night": "n.mp4"},
-                  "portrait": {"day": "dv.mp4", "night": "nv.mp4"}},
+        "sets": sets,
     }
-    if kept:
-        plate["kept"] = {"landscape": {"day": "kd.mp4", "night": "kn.mp4"},
-                         "portrait": {"day": "kdv.mp4", "night": "knv.mp4"}}
     return {"fps": 30, "film": {"duration": 32.8, "beats": []},
             "plate": plate,
             "audio": {"file": "bed.wav", "start": 0, "duration": 32.8}}
 
 
 def selftest():
-    """Prove the length rules and the schedule comparison against a schedule
-    built for the purpose, in a temporary folder - no render, no media folder, no
-    timings.json. A refactor that loosens either bound fails here.
+    """Prove the length and set rules and the schedule comparison against a
+    schedule built for the purpose, in a temporary folder - no render, no media
+    folder, no timings.json. A refactor that loosens any of them fails here.
 
-    The rules, as the check applies them: a played plate holds exactly the frames
-    its clip asks for, in both directions, because one frame over is a frame
-    nobody sees; a kept plate only has to reach its clip, because the kept set is
-    longer than the film plays by design; and the schedule's own numbers have to
-    agree with the film. The plates are synthetic mp4s of a known frame count."""
+    The rules, as the check applies them: the plates of the set the film plays
+    hold exactly the frames their clips ask for, in both directions, because one
+    frame over is a frame nobody sees; a set that is here but not played only has
+    to reach its clip, because the kept sets are longer than the film plays by
+    design; a set that is not here at all is not a fault, and half a set is;
+    which set is played follows the composition's own resolution first; and the
+    schedule's own numbers have to agree with the film. The plates are synthetic
+    mp4s of a known frame count."""
     import shutil
     import tempfile
     global SCHEDULE, MEDIA
@@ -795,7 +928,13 @@ def selftest():
         tree(_selftest_schedule(), played, kept_plates)
         case("correct tree: schedule agrees with the film", schedule(), [])
         case("correct tree: played plates match exactly", length(), [])
-        case("correct tree: kept plates reach their clips", kept_problems(), [])
+        case("correct tree: sets that are here reach their clips",
+             set_problems(), [])
+        case("correct tree: the played set is the one at the film's own "
+             "resolution", played_set().get("name"), "720")
+        case("correct tree: every listed plate is kept",
+             kept(), {"d.mp4", "dv.mp4", "n.mp4", "nv.mp4",
+                      "kd.mp4", "kdv.mp4", "kn.mp4", "knv.mp4"})
 
         # A played plate is held to an exact count, in both directions.
         tree(_selftest_schedule(), [("d.mp4", 985)] + played[1:], kept_plates)
@@ -840,20 +979,94 @@ def selftest():
         case("a film covered by a short day and a long night clip passes",
              (schedule(), length()), ([], []))
 
-        # A kept plate is a floor: longer passes, shorter and absent do not.
+        # A set that is here but not played is a floor: longer passes, shorter
+        # and not whole do not.
         tree(_selftest_schedule(), played, kept_plates)
-        case("a kept plate longer than its clip passes", kept_problems(), [])
+        case("a kept plate longer than its clip passes", set_problems(), [])
         tree(_selftest_schedule(), played, [("kd.mp4", 100)] + kept_plates[1:])
-        got = kept_problems()
+        got = set_problems()
         case("a kept plate shorter than its clip fails",
              [n for n, _ in got], ["kd.mp4"])
         case("  and says the floor", "at least 984" in first_why(got), True)
-        tree(_selftest_schedule(), played, kept_plates[1:])
-        case("a kept plate that is gone fails",
-             [why for _, why in kept_problems()], ["not here"])
-        tree(_selftest_schedule(kept=False), played)
-        case("a schedule that keeps nothing is legitimate", kept_problems(), [])
-        case("  and keeps nothing", kept(), set())
+
+        # A set that has not been rendered yet is not a fault, and the film
+        # plays the set that is here - at the composition's resolution first.
+        tree(_selftest_schedule(), [], kept_plates)
+        case("a set that is not here is not a fault", set_problems(), [])
+        case("  and the film plays the set that is here",
+             played_set("720").get("name"), "1080")
+        case("  and a 1080 composition plays the 1080 set",
+             played_set("1080").get("name"), "1080")
+        case("  and its plates are the played ones",
+             [n for n, _ in missing()], ["bed.wav"])
+        # Half a set is a failed round, not a set on its way. The played set is
+        # missing()'s question; a set the film does not play is this one's.
+        tree(_selftest_schedule(), played, [("kd.mp4", 1200)])
+        case("half a set is a fault",
+             sorted(n for n, _ in set_problems()), ["kdv.mp4", "kn.mp4", "knv.mp4"])
+        # Two sets at one resolution: the first in the schedule's order wins, so
+        # a 720 composition never plays a 1080 plate when a 720 set is whole.
+        tree(_selftest_schedule(), played, kept_plates)
+        case("two whole sets: the resolution decides",
+             (played_set("720").get("name"), played_set("1080").get("name")),
+             ("720", "1080"))
+        case("  and nothing is a fault", set_problems(), [])
+
+        # A request that names a resolution takes the first set at it and no
+        # other: the two sets at 1080 are two different renders, and a 1080
+        # request that quietly played the second one would replace a delivery's
+        # picture. So a named resolution does not fall back, and a set that is
+        # here but not whole is refused rather than played.
+        second = {"landscape": {"day": "od.mp4", "night": "on.mp4"},
+                  "portrait": {"day": "odv.mp4", "night": "onv.mp4"}}
+        older = [("od.mp4", 984), ("odv.mp4", 984), ("on.mp4", 123),
+                 ("onv.mp4", 123)]
+        tree(_selftest_schedule(second=second), older, kept_plates)
+        case("a named resolution takes the first set at its size",
+             played_set("1080", exact=True).get("name"), "1080")
+        # The first set at 1080 is not here at all and a later one at the same
+        # size is: the default build plays the one that is here, a request for
+        # 1080 does not.
+        tree(_selftest_schedule(second=second), older)
+        case("a named resolution does not fall back to the next set at its size",
+             played_set("1080", exact=True).get("name"), "1080")
+        case("  and names every plate that is not here",
+             [n for n, _ in set_missing(played_set("1080", exact=True))],
+             ["kd.mp4", "kn.mp4", "kdv.mp4", "knv.mp4"])
+        case("  where the default plays the set that is here",
+             played_set("720").get("name"), "1080-v0")
+        # Half a set at the resolution is not a reason to play another one: it is
+        # a failed round, and the film plays the set it was meant to play so the
+        # questions name what is missing.
+        tree(_selftest_schedule(second=second), older, kept_plates[1:])
+        case("a half set at the resolution stops the fallback",
+             played_set("720").get("name"), "1080")
+        case("  and the one plate it is missing is named",
+             [n for n, _ in set_missing(played_set("720"))], ["kd.mp4"])
+        # The same rule at the resolution itself: a half set there is not passed
+        # over for an older set at the same size that happens to be whole. They
+        # are two different renders of one acting, the film was cut against the
+        # first, and answering with the second would report the wrong plates as
+        # missing and hold the wrong ones to the clip's frame count.
+        tree(_selftest_schedule(second=second), older, kept_plates[1:])
+        case("a half set at its own resolution is not passed over for an older "
+             "set at the same size",
+             played_set("1080").get("name"), "1080")
+        case("  and the plate it lacks is the one named",
+             [n for n, _ in set_missing(played_set("1080"))], ["kd.mp4"])
+        case("  and the plates it has are held to the clip, not the kept set",
+             [n for n, _ in length("1080")], ["kn.mp4", "kdv.mp4", "knv.mp4"])
+        tree(_selftest_schedule(), [("d.mp4", 984), ("dv.mp4", 984)],
+             kept_plates)
+        case("a half set at the film's own resolution is the one it plays",
+             [n for n, _ in missing()], ["n.mp4", "nv.mp4", "bed.wav"])
+
+        # A plate of no set the schedule lists is a stray, and prune is what
+        # removes it - never a set the schedule lists, played or not.
+        tree(_selftest_schedule(), played + [("x.mp4", 984)], kept_plates)
+        case("a plate of no set is a stray",
+             [n for n, _ in strays()], ["x.mp4"])
+        case("  and nothing else is", len(strays()), 1)
     except Exception as e:
         # A crash is a failed selftest, not a traceback: the summary still runs
         # and the temporary folder still goes.
@@ -873,13 +1086,25 @@ def selftest():
 USAGE = """usage: python3 tools/media.py stray
        python3 tools/media.py prune
        python3 tools/media.py selftest
+       python3 tools/media.py set [SIZE]
        python3 tools/media.py place DIR PLATE [PLATE ...]"""
 
 
 def main(argv):
-    if len(argv) < 2 or argv[1] not in ("stray", "prune", "selftest", "place"):
+    if len(argv) < 2 or argv[1] not in ("stray", "prune", "selftest", "set",
+                                        "place"):
         print(USAGE, file=sys.stderr)
         return 2
+    if argv[1] == "set":
+        # The set a composition at this resolution plays: build_film asks for it
+        # before it writes a word, so the plates a composition names and the
+        # plates the check expects are one answer.
+        s = played_set(argv[2] if len(argv) > 2 else None)
+        if not s:
+            print("the schedule lists no plate set", file=sys.stderr)
+            return 2
+        print(s["name"])
+        return 0
     if argv[1] == "stray":
         found = strays()
         for name, why in found:

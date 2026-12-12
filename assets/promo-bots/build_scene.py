@@ -1,14 +1,28 @@
 #!/usr/bin/env python3
 """Emits the plate: the 3D scene the film plays, as JSON for vork.
 
-    python3 assets/promo-bots/build_scene.py --layout landscape --state day \
-        --res 1920x1080 --out assets/promo-bots/shot1080.json
+    python3 assets/promo-bots/build_scene.py --layout landscape --state day
+    python3 assets/promo-bots/build_scene.py --layout landscape --state night \
+        --window 21.7 26.6 --res 1920x1080 --out shot1080-night.json
 
---layout landscape|portrait, --state day|night, --window A B to emit a sub-range
-of the plate, --compact to write the scene without indentation. The scene is
-generated: edit this file, never the JSON it writes. The plate's length, its
-frame rate and the stations' work windows come from ../../timings.json, which
-the film reads too.
+--layout landscape|portrait, --state day|night, --res WxH, --window A B to emit
+a sub-range of the plate, --compact to write the scene without indentation. The
+scene is generated: edit this file, never the JSON it writes. The plate's length,
+its frame rate, the stations' work windows and the resolution a plate is rendered
+at by default (timings.json `frame`) come from ../../timings.json, which the film
+reads too.
+
+ONE PICTURE, TWO RESOLUTIONS. A layout is composed in the design frame - 1920x1080
+landscape, 1080x1920 portrait, `frame.design` in the schedule - and every pixel
+figure in it is a figure in that frame: the panel's corner, the stars the net
+worker hooks onto, the s6 point's path, the s3 sheet, the s2 slip's flight, the
+glow chain's design. A plate at another resolution is the same picture drawn
+smaller, so those figures are scaled to this build's frame before anything solves
+them into the room (`SCALE`, `dpx()` in build()), and the camera, the lens and the
+world are untouched. A 720 plate is therefore a 720 render of the film's own
+picture, not a 1080 picture with 720 pixel anchors - and the film's overlays,
+which are laid out at the same resolution from the same design frame, keep their
+place against it.
 
 TWO LENGTHS, AND THEY ARE NOT THE SAME ONE. The performance is baked over
 `plate.acting` seconds - 40 - and that clock is what every track in the scene is
@@ -2438,7 +2452,24 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # extra lights are inserted into the scene by reference, so writing through
     # them would leave the layout dimmed for every later build in the process.
     LAY = copy.deepcopy(LAYOUTS[layout])
-    PANEL_CORNER = LAY["panel_corner"]
+    # ONE PICTURE, TWO RESOLUTIONS. A layout is composed in the design frame
+    # (timings.json frame.design: 1920x1080 landscape, 1080x1920 portrait) and
+    # every pixel figure in it - the panel's corner, the stars the net worker
+    # hooks onto, the s6 point's path, the sheet the s3 card rides on, the s2
+    # slip's flight, the glow's design - is a figure in that frame. A plate
+    # rendered at another resolution is the same picture drawn smaller or
+    # larger, so those figures are scaled to this build's frame before anything
+    # solves them into the room: the camera, the lens and the world are
+    # untouched, and only the pixel grid they are read against changes. Without
+    # this a 720 plate would keep its anchors at 1080 and the whole picture would
+    # shift under the film's overlays.
+    DESIGN_W, DESIGN_H = (int(v) for v in TIMINGS["frame"]["design"][layout])
+    SCALE = res[0] / float(DESIGN_W)
+
+    def dpx(x, y):
+        """A point authored in the design frame, in this plate's pixels."""
+        return (x * SCALE, y * SCALE)
+    PANEL_CORNER = dpx(*LAY["panel_corner"])
     CORNER_DEPTH = LAY["panel_corner_depth"]
     CAM = LAY["camera"]
     PUSH = LAY.get("push", (0.10, 0.02, -0.30))
@@ -2469,12 +2500,12 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     STARS = list(LAY["stars"])
     for idx, ((sx, sy), bz) in LAY.get("star_px", {}).items():
         STARS[idx] = [round(c, 4) for c in screen_world(
-            sx, sy, cam_at(12.9), CAM["target"], CAM["lens"], res[0], res[1],
-            CAM["pos"][2] - bz)]
+            *dpx(sx, sy), cam_at(12.9), CAM["target"], CAM["lens"], res[0],
+            res[1], CAM["pos"][2] - bz)]
     for (bx, by), bz in LAY.get("bundle_stars", ()):
         STARS.append([round(c, 4) for c in screen_world(
-            bx, by, cam_at(16.5), CAM["target"], CAM["lens"], res[0], res[1],
-            CAM["pos"][2] - bz)])
+            *dpx(bx, by), cam_at(16.5), CAM["target"], CAM["lens"], res[0],
+            res[1], CAM["pos"][2] - bz)])
     OFFSET = {k: (LAY["place"][k][0] - AUTHORED[k][0], LAY["place"][k][1],
                   LAY["place"][k][2] - AUTHORED[k][1]) for k in STATION_ORDER}
     mark_y = LAY["mark_y"]
@@ -4973,7 +5004,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # screen - lives in timings.json, because the film lays the glyphs on it and
     # this cut aims at it, and two copies of one rectangle is how the hand ends
     # up pointing at where the address used to be.
-    ADDR = tuple(TIMINGS["s6"]["addr"][layout])
+    ADDR = tuple(c * SCALE for c in TIMINGS["s6"]["addr"][layout])
     ADDR_C = ((ADDR[0] + ADDR[2]) / 2.0, (ADDR[1] + ADDR[3]) / 2.0)
     def hand_of(pitch, yaw, elb, side=-1):
         """The hand's world position for one pose - a_hand without the life and
@@ -5024,14 +5055,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     # moves the hand with it: the hand's own axis takes the angle `point_aim_deg`
     # reads off the box, and the index lies on that line. The solve needs the
     # settled pose, which is what the loop below produces, so it runs later.
-    _settle = LAY["point"]["settle"]
-    _rise = LAY["point"]["rise"]
+    _settle = dpx(*LAY["point"]["settle"][:2]) + (LAY["point"]["settle"][2],)
+    _rise = [(t, sx * SCALE, sy * SCALE, ed) for (t, sx, sy, ed)
+             in LAY["point"]["rise"]]
     _path = [(t, sx, sy, ed) for (t, sx, sy, ed) in _rise]
     _path += [(SETTLE,) + tuple(_settle), (duration,) + tuple(_settle)]
     _guess = [-0.90, 0.0, -0.55]
     for (_t, _sx, _sy, _ed) in _path:
         _guess, _got = solve_point(_t, _sx, _sy, math.radians(_ed), _guess)
-        if abs(_got[0] - _sx) > 2.0 or abs(_got[1] - _sy) > 2.0:
+        if abs(_got[0] - _sx) > 2.0 * SCALE or abs(_got[1] - _sy) > 2.0 * SCALE:
             print(f"  point: the pose at {_t:.2f}s misses "
                   f"({_sx:.0f},{_sy:.0f}) by "
                   f"({_got[0] - _sx:+.0f},{_got[1] - _sy:+.0f}) px")
@@ -5891,7 +5923,7 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
     brand_sheet(back, [0.135, 0.175])
     back["rotation"] = {"euler": [round(1.15, 5), round(-0.12, 5), 0.0]}
     nodes.append(back)
-    S3_PX = (816, 590) if layout == "landscape" else (420, 880)
+    S3_PX = dpx(816, 590) if layout == "landscape" else dpx(420, 880)
     S3_LEG = 0.58 if layout == "landscape" else 1.00
     S3_END = 14.30 if layout == "landscape" else 14.70
     S3_CARD_PT = screen_world(S3_PX[0], S3_PX[1], cam_at(13.5), CAM["target"],
@@ -6075,12 +6107,15 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
                        CAM["lens"], res[0], res[1])
     _s2D0 = _s2P0[2]
     _s2D1 = 7.54 if layout == "landscape" else 5.24
-    _s2PATH = ([(S2_REL, _s2P0[0], _s2P0[1]), (4.58, 790.0, 750.0),
-                (4.72, 806.0, 640.0), (4.86, 850.0, 556.0),
-                (S2_ARR, 890.0, 480.0)] if layout == "landscape" else
-               [(S2_REL, _s2P0[0], _s2P0[1]), (4.58, 248.0, 1290.0),
-                (4.72, 320.0, 1170.0), (4.86, 470.0, 1080.0),
-                (S2_ARR, 549.0, 985.0)])
+    _s2PATH = ([(S2_REL, _s2P0[0], _s2P0[1])]
+               + [(t, *dpx(x, y)) for (t, x, y) in
+                  [(4.58, 790.0, 750.0), (4.72, 806.0, 640.0),
+                   (4.86, 850.0, 556.0), (S2_ARR, 890.0, 480.0)]]
+               if layout == "landscape" else
+               [(S2_REL, _s2P0[0], _s2P0[1])]
+               + [(t, *dpx(x, y)) for (t, x, y) in
+                  [(4.58, 248.0, 1290.0), (4.72, 320.0, 1170.0),
+                   (4.86, 470.0, 1080.0), (S2_ARR, 549.0, 985.0)]])
     _s2IN = screen_world(_s2PATH[-1][1], _s2PATH[-1][2], cam_at(S2_ARR),
                          CAM["target"], CAM["lens"], res[0], res[1], _s2D1)
     kp, kr, ks, k_s6s = [], [], [], []
@@ -6365,8 +6400,14 @@ def build(res=(1920, 1080), duration=8.0, fps=24, layout="landscape",
         "composition": {
             "space": "3d",
             "view": {"program": "std/agx", "inputs": {"exposure": 0.40, "look": "punchy"}},
+            # The glow chain is designed against a frame's pixel count, so it
+            # scales with the plate like every other figure in the layout: a
+            # 720 plate gets the same glow at 720, not a 1080 chain resampled.
             "compositor": bloom_graph(res, LAY["haze"],
-                                      design=LAY.get("bloom_design"),
+                                      design=([round(c * SCALE) for c
+                                               in LAY["bloom_design"]]
+                                              if LAY.get("bloom_design")
+                                              else None),
                                       matte=(LAY.get("night_matte")
                                              if state == "night" else None)),
         },
@@ -6404,8 +6445,14 @@ def selftest():
     return 0 if worst < 1e-4 else 1
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="shot1080.json")
-    ap.add_argument("--res", default="1920x1080")
+    ap.add_argument("--out", default=None,
+                    help="where to write the scene; beside this file as "
+                         "shot<size>[-vertical][-night].json by default, which "
+                         "is the name ./build.sh uses")
+    ap.add_argument("--res", default=None,
+                    help="WxH; the schedule's default resolution for this "
+                         "layout by default (timings.json frame.default), so a "
+                         "scene built without an argument is a 720 one")
     ap.add_argument("--duration", type=float, default=None,
                     help="how long the performance is baked; timings.json's "
                          "plate.acting by default. Not the length of the file "
@@ -6428,7 +6475,24 @@ def main():
     args = ap.parse_args()
     if args.selftest:
         raise SystemExit(selftest())
-    w, h = (int(v) for v in args.res.lower().split("x"))
+    if args.res is None:
+        w, h = (int(v) for v in
+                TIMINGS["frame"]["sizes"][TIMINGS["frame"]["default"]][args.layout])
+    else:
+        w, h = (int(v) for v in args.res.lower().split("x"))
+    if args.out is None:
+        # The size is in the name because a 720 plate and a 1080 plate are two
+        # different renders of the same acting, and a scene file that did not say
+        # which one it is would be a trap for the next round.
+        tag = None
+        for name, by_cut in TIMINGS["frame"]["sizes"].items():
+            if tuple(by_cut[args.layout]) == (w, h):
+                tag = name
+        args.out = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "shot" + (tag or f"{w}x{h}")
+            + ("-vertical" if args.layout == "portrait" else "")
+            + ("-night" if args.state == "night" else "") + ".json")
     duration = (float(TIMINGS["plate"]["acting"]) if args.duration is None
                 else args.duration)
     fps = TIMINGS["fps"] if args.fps is None else args.fps

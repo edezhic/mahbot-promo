@@ -25,16 +25,44 @@ renderer, no browser, no scene - it says so and still exits zero.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCENES = {"landscape": "assets/promo-bots/shot1080.json",
-          "portrait": "assets/promo-bots/shot1080-vertical.json"}
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_film  # the one place a language's composition name and a scene's
+                   # resolution are decided
+
+
+def composition_frame(cut, lang):
+    """The frame the composition on disk declares, and the resolution tag it is.
+
+    A diagnostic compares a plate against the film that plays it, and the two
+    only mean anything in the same pixel space: a 1080 scene against a 720
+    composition is two different pictures. So the composition is asked for its
+    own size - data-width/data-height, which the build wrote from the schedule -
+    and the scene is looked for at that resolution. None when the composition is
+    absent or declares a size the schedule does not define."""
+    path = os.path.join(ROOT, "assets", "promo-film",
+                        build_film.out_name(cut, lang))
+    try:
+        with open(path) as fh:
+            text = fh.read()
+    except OSError:
+        return None
+    m = re.search(r'data-width="(\d+)"\s+data-height="(\d+)"', text)
+    if not m:
+        return None
+    w, h = int(m.group(1)), int(m.group(2))
+    for tag in build_film.sizes():
+        if build_film.frame(cut, tag) == (w, h):
+            return tag, (w, h)
+    return None
+
+
 COMPOSITIONS = {"landscape": "assets/promo-film/index.html",
                 "portrait": "assets/promo-film/index-vertical.html"}
-sys.path.insert(0, os.path.join(ROOT, "tools"))
-import build_film  # the one place a language's composition name is decided
 
 HEADS = ["head_docs", "head_code", "head_media", "head_net", "assistHead"]
 BEADS = ["head_docsTip", "head_codeTip", "head_mediaTip", "head_netTip",
@@ -137,14 +165,28 @@ def overlap(a, b):
 
 def measure(args, timings):
     """Every short and steady cover, or None when there was nothing to measure."""
+    frame = composition_frame(args.cut, args.lang)
+    if frame is None:
+        say(f"the {args.cut} composition does not declare a frame the schedule "
+            "defines; nothing measured")
+        return None
+    tag, (w, h) = frame
     path = dom_path(args.cut, args.lang, args.step, timings["dom"])
     if path is None:
         return None
     times = [f["t"] for f in path["frames"]]
     names = HEADS + BEADS + PALMS
-    boxes = ask_boxes(os.path.join(ROOT, SCENES[args.cut]), names, times)
+    scene = build_film.scene_path(args.cut, "day", tag)
+    if not os.path.exists(scene):
+        say(f"the composition is {w}x{h} ({tag}) and there is no scene at that "
+            f"resolution ({os.path.relpath(scene, ROOT)}); nothing measured - a "
+            "scene at another resolution is a different pixel grid")
+        return None
+    boxes = ask_boxes(scene, names, times)
     if boxes is None:
         return None
+    say(f"{args.cut} ({args.lang}): composition {w}x{h}, scene "
+        f"{os.path.relpath(scene, ROOT)}")
 
     windows = {d["selector"]: (d["start"], d["start"] + d["duration"])
                for d in timings["dom"]}
@@ -211,7 +253,8 @@ def main():
     ap = argparse.ArgumentParser(
         description="Report where the film's overlays land on the plate's "
                     "heads, beads and palms. A diagnostic: it always exits 0.")
-    ap.add_argument("--cut", default="landscape", choices=sorted(SCENES))
+    ap.add_argument("--cut", default="landscape",
+                    choices=sorted(COMPOSITIONS))
     ap.add_argument("--lang", default="ru",
                     help="the language of the composition to measure (ru)")
     ap.add_argument("--step", type=int, default=1,

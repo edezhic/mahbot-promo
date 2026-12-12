@@ -11,16 +11,22 @@
 #                           number in timings.json that disagrees with the film or
 #                           with another number there, on a timings.json that
 #                           cannot be read as a schedule at all (named, never
-#                           traced back), on a kept plate that is missing, not
+#                           traced back), on a plate set that is here but not
 #                           whole or shorter than the clip that names it, on a
-#                           note, report or archive of a past round, on a plate or
-#                           record in the media folder that belongs neither to the
-#                           current set nor to the set the schedule keeps, or on a
-#                           file beside the delivered pair that is not one of the
-#                           two
+#                           composition that does not play the set its own
+#                           resolution plays, on a note, report or archive of a
+#                           past round, on a plate or record in the media folder
+#                           that belongs to no set the schedule lists, or on a
+#                           file beside the delivered pair that this build could
+#                           not have written. It neither requires a 1080 artefact
+#                           nor fails because one exists, is stale or is absent.
 #   ./build.sh --plates     also render the four plates (vork)
 #   ./build.sh --films      also render both films (hyperframes)
 #   ./build.sh --all        everything, in order
+#   ./build.sh --size 1080  the same, at 1080 instead of the default 720. Naming
+#                           a resolution is a request: it plays the first plate
+#                           set at that resolution and no other, and stops if
+#                           that set is not here whole (README, Resolution).
 #   ./build.sh --lang TAG   one language version: its two compositions and both
 #                           of its films, under its own names. Asked for on its
 #                           own, never as part of another mode; it builds no
@@ -29,13 +35,20 @@
 #                           is not one of them - it is the film's own version,
 #                           written by a plain ./build.sh - so --lang ru is
 #                           refused rather than delivering a second copy of the
-#                           same film under a language name.
+#                           same film under a language name. It takes --size.
+#
+# 720 is the default and 1080 is a request; the rule, why a 720 film is a 720
+# layout rather than a shrink, which set a composition plays, and why a render
+# may not cut over another size's plates are all in README.md, "Resolution".
+# Every build prints the set it played, on its own line: that is the one thing
+# it decides from the folder rather than from the sources.
 #
 # What this build verifies is that it assembles and renders: that the scenes and
 # the compositions are generated, that the plates and the sound bed the film
 # plays are there and whole, that each plate holds exactly the frames the film
 # shows and that the schedule agrees with the film about how many that is, that
-# the kept plate set is still long enough for the clips that name it, that the
+# the sets that are here are whole and still long enough for the clips that name
+# them, that the compositions play the set their own resolution plays, that the
 # films render, and that the workspace holds nothing it should not. It does not
 # police what the picture contains - the presence, count, size, place or motion
 # of anything in a scene or in an overlay.
@@ -62,53 +75,27 @@
 # at the top of generated/, and --check names any other file that appears there.
 #
 # The media folder (assets/promo-film/assets/) is not in the repository, so a
-# fresh checkout has none. plates() creates it, moves each rendered plate into
-# it together with the three render records vork wrote beside it (rewriting the
-# paths those records embed, so a record always names where its plate is), and
-# then removes the previous plate set and its records once all four new plates
-# are in place. --check asks five things about that folder and reports them
-# apart, in this order, every plate question before the record scan.
-#   Is what the film plays actually there? Every plate named in timings.json and
-#   the sound bed must be a whole file - a plate with its container and index
-#   intact, a bed with its header and data chunk - so an absent, empty or
-#   truncated one is named and fails. Nothing in this build produces the plates
-#   or the bed, so a machine that has not rendered them cannot pass the check:
-#   that is the point, because a green check on a workspace that cannot render
-#   the film is a lie. The manifest verdict is a separate fact and is printed
-#   either way.
-#   Do the schedule's own numbers agree with the film? plate.<state>.start and
-#   .duration are the clips, film.duration is the film, and plate.<state>.frames
-#   is the file's length. The clips have to lie inside the film and together
-#   cover every frame of it - no clip may run past the film's end, and no frame
-#   of the film may be left with no plate behind it - and every stated frame
-#   count has to be its clip's length (tools/media.py schedule()). This is the
-#   comparison no file can make: a plate and the schedule can agree with each
-#   other and both promise frames the film never plays. A timings.json that is
-#   missing a number this reads, or that holds a kept map which is not a map, is
-#   named as unreadable and the media questions are skipped: the schedule is the
-#   first thing every one of them reads.
-#   Does each plate the film plays hold exactly the frames the film shows? The
-#   file is counted (tools/media.py length()) and held to the frames the film
-#   plays - 984 day, 123 night - in both directions: one frame under is a clip
-#   asking for a frame that is not there, one frame over is a frame nobody ever
-#   sees, which is exactly the cost the prefix render exists to avoid. A plate in
-#   a container the reader cannot index (.webm) is named rather than passed
-#   unverified; the plates this build renders are mp4.
-#   Does the kept set still serve the clips that name it? A kept plate is not
-#   played, so its length is a floor and not a fact - the set is 1200 and 147
-#   frames against clips of 984 and 123, by design - and only a file that is
-#   gone, not whole or shorter than its clip fails (tools/media.py
-#   kept_problems()). Nothing in this build creates a kept plate, so the failure
-#   names the two remedies that exist: restore the files by hand, or drop the
-#   name from plate.kept - and delete the file with it, since a plate that is
-#   neither played nor kept is a stray the last question names.
-#   Does the folder hold anything else? --check names any plate or record the
-#   current film does not play and the schedule does not keep, and fails; it
-#   deletes nothing. A render record is never required: a plate set placed by
-#   hand has none.
-# The two length rules are re-proved by hand with `python3 tools/media.py
-# selftest`, against a schedule built for the purpose in a temporary folder; no
-# build mode runs it, and it renders nothing.
+# fresh checkout has none. It holds plate sets, and more than one lives there at
+# a time: the 720 set a plate round writes, the 1080 set the delivered 1080 films
+# were made from, and the 1080-v100 set the delivered language compositions name.
+# timings.json lists every one of them (plate.sets) and no build deletes or
+# overwrites any of them - a set a delivered film was cut against is media, not a
+# leftover, and a later 1080 request has to be renderable from what is on disk
+# without baking a plate again. plates() creates the folder, moves each rendered
+# plate into it together with the three render records vork wrote beside it
+# (rewriting the paths those records embed, so a record always names where its
+# plate is), and then removes plates and records that belong to no set at all.
+# --check asks six things about that folder and reports them apart: is what the
+# film plays there and whole; which set it plays (README, Resolution); do the
+# schedule's numbers agree with the film - clips inside it and covering it, each
+# stated frame count equal to its clip; does each played plate hold exactly the
+# frames the film shows, in both directions; do the sets that are here still serve
+# the clips that name them (a floor, not a fact - the kept sets are 1200 and 147
+# frames by design); do the compositions play the set their own resolution plays;
+# and does the folder hold anything else. Nothing in this build produces a plate,
+# a bed or a kept set, so a missing one is put back by a round that may write it
+# or by hand. The rules are re-proved by `python3 tools/media.py selftest`; no
+# build mode runs it.
 #
 # A build that needs media it cannot produce itself (the sound bed) names it and
 # stops before the long work, never in the middle of a render or inside the
@@ -128,15 +115,8 @@
 # (tools/media.py length()) instead of trusting its name, and holds the count to
 # exactly what the film plays.
 #
-# The media folder holds the previous plate set as well as the current one, and
-# that is on purpose: the delivered language compositions name the previous files,
-# so a language version stays re-renderable without baking a forty-second plate
-# again. The schedule keeps it in plate.kept; prune() never removes it, and the
-# Russian film plays only plate.files, so nothing can pick the kept set up by
-# accident. --check does not merely accept it: it fails when a kept plate is gone,
-# not whole or shorter than the clip its position names - a floor, never an exact
-# count, because the kept set is longer than the film plays by design. A schedule
-# that names no kept set is legitimate; a name with no file behind it is not.
+# prune() never removes a set plate.sets lists, so no round can take a delivered
+# film's plates away.
 #
 # A round's record belongs to its ticket, not to this folder: no notes, review
 # reports, ledgers or archives of past rounds are kept here. --check is what
@@ -183,6 +163,58 @@ PROFILE=std/final
 # noise of 8, no gain worth a softer eye highlight.
 SAMPLES_DAY_L=8
 
+# THE FRAME BLOCK IS CHECKED BEFORE ANYTHING ELSE READS IT. Every path in this
+# file goes through it - the default size below, the scene names, the
+# compositions' layout, the delivery names, the check's own questions - and so
+# does every tool, so a block that is not a frame block (a removed frame, a
+# frame.sizes that is a string, a default naming a tag that is not there) is
+# named here, once, with a line per fault, instead of ending in a KeyError from
+# the size read below or a TypeError inside a delivery name. That is the promise
+# the header makes about a timings.json that cannot be read as a schedule: named,
+# never traced back. It runs before --check too, so the check cannot be the one
+# path that dies differently.
+frame_report=$(python3 - <<'EOF'
+import sys
+sys.path.insert(0, "tools")
+import build_film
+for label, why in build_film.frame_problems():
+    print(f"schedule: {label} ({why})")
+EOF
+)
+if [ -n "$frame_report" ]; then
+  printf '%s\n' "$frame_report" >&2
+  echo "  fix timings.json - the frame block carries the design frame, the" >&2
+  echo "  resolution tags and the default one, and every length in the film is" >&2
+  echo "  read through it. Nothing was built or checked." >&2
+  exit 1
+fi
+
+# THE RESOLUTION A BUILD TARGETS. 720 by default, 1080 only when a request names
+# it (--size). The frame sizes themselves live in timings.json (frame.sizes), the
+# scene names and the composition's layout are derived from them by
+# tools/build_film.py, and the delivery names by tools/delivery.py - so this file
+# carries the tag and nothing else. A size the schedule does not define is
+# refused before any work starts.
+#
+# NAMING A SIZE IS A REQUEST, AND A REQUEST IS NOT REDIRECTED. A build that names
+# no size lays the film out at the schedule's default and plays the plates that
+# are on disk, because the default's own set does not exist until the first plate
+# round writes it. A build that names one plays the first plate set at that
+# resolution and no other: the schedule holds two sets at 1080 - the one the
+# delivered film was made from and an older round's - and they are two different
+# renders of the same acting, so a 1080 request that quietly played the other one
+# would replace a delivery's picture under its own name. If that set is not here
+# whole, the build stops and names what is missing. size_named says which kind of
+# build this is; it is set by the option parser and read by nothing else.
+SIZE=$(python3 -c "import json;print(json.load(open('timings.json'))['frame']['default'])")
+size_named=0
+frame_of() {
+  python3 -c "import json,sys;print('%dx%d' % tuple(json.load(open('timings.json'))['frame']['sizes'][sys.argv[1]][sys.argv[2]]))" "$SIZE" "$1"
+}
+scene_of() {
+  python3 -c "import sys;sys.path.insert(0,'tools');import build_film;print(build_film.scene_path(sys.argv[1], sys.argv[2], sys.argv[3]))" "$1" "$2" "$SIZE"
+}
+
 # How many frames a plate file holds. The schedule says what the film plays
 # (`plate.<state>.frames`) and how long the performance is baked (`plate.acting`);
 # the two are separate numbers, and only the first one is a file length. A render
@@ -197,17 +229,29 @@ plate_frames() {
 # are the same frames a full-length bake produced.
 night_bake=$(python3 -c "import json;print(*json.load(open('timings.json'))['plate']['night']['bake'])")
 
-# The four plate file names the film reads, in render order: landscape day,
-# landscape night, portrait day, portrait night. timings.json is the only place
-# a plate name lives.
+# The four plate file names a plate round writes, in render order: landscape day,
+# landscape night, portrait day, portrait night. timings.json is the only place a
+# plate name lives; which set a round writes is the set whose resolution is this
+# build's and whose `render` flag is true - the 720 set. A set marked `render:
+# false` holds a delivered film's plates and is never written over.
 plate_names() {
-  python3 - <<'EOF'
-import json
-files = json.load(open("timings.json"))["plate"]["files"]
+  python3 - "$SIZE" <<'EOF'
+import json, sys
+sys.path.insert(0, "tools")
+import media
+size = sys.argv[1]
+s = media.render_set(size)
+if not s:
+    sys.exit("plates: the schedule has no set a plate round may write at "
+             + size + " (plate.sets: render: true, size: " + size + ")")
 for cut in ("landscape", "portrait"):
     for state in ("day", "night"):
-        print(files[cut][state])
+        print(s["files"][cut][state])
 EOF
+}
+# The set the compositions play at this build's resolution, as one word.
+played_set_name() {
+  python3 tools/media.py set "$SIZE"
 }
 
 # The sound bed has no generator, so the name comes from the schedule too.
@@ -215,55 +259,60 @@ bed_name() {
   python3 -c "import json;print(json.load(open('timings.json'))['audio']['file'])"
 }
 
-# Fail before any long work if the film render cannot read what it needs.
-# Neither the plates nor the sound bed is produced by the film step. The
-# argument says whether to check the plates too: plates() renders them itself,
-# so a build that runs it must not demand them beforehand. Each missing file is
-# named with what puts it back.
+# Fail before any long work if the film render cannot read what it needs. The
+# plates are not produced by the film step, so a build that runs plates() must
+# not demand them beforehand; a render must (README, Resolution).
 require_media() {
   need_plates=$1
-  missing_plates=
   if [ "$need_plates" -eq 1 ]; then
-    for name in $(plate_names); do
-      [ -f "$FILM/assets/$name" ] || missing_plates="$missing_plates $name"
-    done
+    plate_refusal=$(python3 - "$SIZE" <<'EOF'
+import sys
+sys.path.insert(0, "tools")
+import build_film
+print("\n".join(build_film.render_refusal(sys.argv[1])))
+EOF
+)
+    if [ -n "$plate_refusal" ]; then
+      printf '%s\n' "$plate_refusal" >&2
+      echo "  nothing was rendered" >&2
+      exit 1
+    fi
   fi
   bed=$(bed_name)
   missing_bed=
   [ -f "$FILM/assets/$bed" ] || missing_bed=" $bed"
-  if [ -n "$missing_plates" ] || [ -n "$missing_bed" ]; then
-    [ -z "$missing_plates" ] || {
-      echo "missing plates in $FILM/assets:$missing_plates" >&2
-      echo "  ./build.sh --plates renders and places them" >&2
-    }
-    [ -z "$missing_bed" ] || {
-      echo "missing sound bed in $FILM/assets:$missing_bed" >&2
-      echo "  no step produces it; it has to be put back by hand" >&2
-    }
+  if [ -n "$missing_bed" ]; then
+    echo "missing sound bed in $FILM/assets:$missing_bed" >&2
+    echo "  no step produces it; it has to be put back by hand" >&2
     exit 1
   fi
 }
 
 scenes() {
-  python3 "$SCENES/build_scene.py" --layout landscape --res 1920x1080 \
-      --state day   --out "$SCENES/shot1080.json"
-  python3 "$SCENES/build_scene.py" --layout landscape --res 1920x1080 \
-      --state night --window $night_bake --out "$SCENES/shot1080-night.json"
-  python3 "$SCENES/build_scene.py" --layout portrait  --res 1080x1920 \
-      --state day   --out "$SCENES/shot1080-vertical.json"
-  python3 "$SCENES/build_scene.py" --layout portrait  --res 1080x1920 \
-      --state night --window $night_bake --out "$SCENES/shot1080-vertical-night.json"
+  python3 "$SCENES/build_scene.py" --layout landscape --state day \
+      --res "$(frame_of landscape)" --out "$(scene_of landscape day)"
+  python3 "$SCENES/build_scene.py" --layout landscape --state night \
+      --res "$(frame_of landscape)" --window $night_bake \
+      --out "$(scene_of landscape night)"
+  python3 "$SCENES/build_scene.py" --layout portrait --state day \
+      --res "$(frame_of portrait)" --out "$(scene_of portrait day)"
+  python3 "$SCENES/build_scene.py" --layout portrait --state night \
+      --res "$(frame_of portrait)" --window $night_bake \
+      --out "$(scene_of portrait night)"
 }
 
 manifest() {
-  python3 - "$MANIFEST" <<'EOF'
+  python3 - "$MANIFEST" "$SIZE" <<'EOF'
 import hashlib, sys
-files = ["assets/promo-bots/shot1080.json",
-         "assets/promo-bots/shot1080-night.json",
-         "assets/promo-bots/shot1080-vertical.json",
-         "assets/promo-bots/shot1080-vertical-night.json",
-         "assets/promo-film/index.html",
-         "assets/promo-film/index-vertical.html"]
+sys.path.insert(0, "tools")
+import build_film
+size = sys.argv[2]
+files = [build_film.scene_name(cut, state, size)
+         for cut in ("landscape", "portrait")
+         for state in ("day", "night")]
+files = ["assets/promo-bots/" + f for f in files]
+files += ["assets/promo-film/index.html",
+          "assets/promo-film/index-vertical.html"]
 with open(sys.argv[1], "w") as out:
     out.write("# md5 of the generated scenes and compositions; ./build.sh --check\n")
     for f in files:
@@ -274,13 +323,14 @@ EOF
 
 check() {
   python3 - "$MANIFEST" "$OUT" <<'EOF'
-import hashlib, os, sys
+import hashlib, os, re, sys
 
 # The media folder's bookkeeping lives beside this check so both agree on what
 # the current film plays and what a plate's render record is; the delivery
 # folder's names live there too, so the pair this check expects is the pair the
 # build writes.
 sys.path.insert(0, os.path.join(os.getcwd(), "tools"))
+import build_film  # the schedule's frame sizes and the composition names
 import media
 import delivery
 
@@ -369,26 +419,70 @@ for path, got, want in differ:
 strays = stray_records()
 for path, why in strays:
     print(f"stray: {path} ({why})")
-# What the film plays, what the schedule says about it, what the kept set still
-# holds, and what the folder holds besides it are separate questions, and each is
+# What the film plays, what the schedule says about it, what the sets that are
+# here still hold, whether the compositions name the set the schedule says they
+# play, and what the folder holds besides it are separate questions, and each is
 # answered before the verdict. A plate is the fact and its render records are its
 # shadow, so every plate question comes before the record scan: a plate that is
 # gone is named before the records it left behind.
 media_dir = os.path.relpath(media.MEDIA)
+# The frame each Russian composition on disk declares, read before any question
+# is asked: it is the resolution the media questions are asked AT. A build at a
+# named resolution lays the compositions out at it and plays the plates at it, so
+# the film the folder has to hold is the one those compositions describe - not
+# the one the schedule's default would have written. An absent or sizeless
+# composition is the manifest's question and the composition question's; the
+# schedule's default is what is asked about until they say otherwise.
+BY_SIZE = {}
+try:
+    for tag in build_film.sizes():
+        for cut in ("landscape", "portrait"):
+            BY_SIZE[(cut,) + tuple(build_film.frame(cut, tag))] = tag
+except (KeyError, TypeError, ValueError, AttributeError):
+    BY_SIZE = {}  # the schedule question names it; there is no size to ask at
+
+
+def declared():
+    """The compositions on disk: cut, file name, declared width and height, and
+    the text, one row each. A file that is not there is not a row."""
+    rows = []
+    for cut, name in (("landscape", "index.html"),
+                      ("portrait", "index-vertical.html")):
+        path = os.path.join("assets", "promo-film", name)
+        try:
+            with open(path) as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        m = re.search(r'data-width="(\d+)"\s+data-height="(\d+)"', text)
+        rows.append((cut, name, int(m.group(1)) if m else None,
+                     int(m.group(2)) if m else None, text))
+    return rows
+
+
+DECLARED = declared()
+TAGS = {BY_SIZE[(cut, w, h)] for cut, _, w, h, _ in DECLARED
+        if (cut, w, h) in BY_SIZE}
+try:
+    CHECK_SIZE = TAGS.pop() if len(TAGS) == 1 else build_film.default_size()
+except (KeyError, TypeError, ValueError, AttributeError):
+    CHECK_SIZE = None  # the media questions then ask at the schedule's own rule
 # Every question below reads timings.json, so a schedule that is not shaped like a
-# schedule - a clip with no duration, a frame count that is not a number, a kept
-# map that is a string - would end in a traceback instead of a name. It is caught
+# schedule - a clip with no duration, a frame count that is not a number, a set
+# list that is a string - would end in a traceback instead of a name. It is caught
 # once, here, and named: no answer about the media can be trusted after it.
 schedule_unreadable = None
 try:
-    absent = media.missing()
+    absent = media.missing(CHECK_SIZE)
     schedule_bad = media.schedule()
-    length_bad = media.length()
-    kept_bad = media.kept_problems()
+    length_bad = media.length(CHECK_SIZE)
+    kept_bad = media.set_problems(CHECK_SIZE)
     media_bad = media.strays()
+    played = media.played_set(CHECK_SIZE)
 except (KeyError, TypeError, AttributeError, ValueError) as e:
     schedule_unreadable = f"{type(e).__name__}: {e}"
     absent, schedule_bad, length_bad, kept_bad, media_bad = [], [], [], [], []
+    played = None
 for name, why in absent:
     print(f"media missing: {os.path.join(media_dir, name)} ({why})")
 # The schedule's own numbers, against the film's: the clips have to lie inside the
@@ -409,6 +503,45 @@ for name, why in kept_bad:
     print(f"media kept: {os.path.join(media_dir, name)} ({why})")
 for name, why in media_bad:
     print(f"media stray: {os.path.join(media_dir, name)} ({why})")
+# Do the compositions play the set the schedule says they play, at a size it
+# defines? A composition names its plates when it is written, and the set it
+# should name depends on the folder - so a plate round that placed a set without
+# rebuilding them, or a composition laid out at a size the schedule no longer
+# has, is a real fault that nothing else here would see. It is asked of the two
+# Russian compositions only: a language version is a snapshot and is never
+# rewritten by a default build.
+composition_bad = []
+composition_facts = []
+
+
+def composition_problems():
+    found = []
+    if schedule_unreadable:
+        return found
+    for cut, name, w, h, text in DECLARED:
+        if w is None:
+            found.append((name, "does not declare its frame size"))
+            continue
+        tag = BY_SIZE.get((cut, w, h))
+        if tag is None:
+            found.append((name, f"{w}x{h} is not a resolution in the schedule"))
+            continue
+        want = media.played_set(tag)
+        if want is None:
+            continue
+        expect = sorted(want["files"][cut][state]
+                        for state in ("day", "night"))
+        have = sorted(set(re.findall(r'src="assets/([^"]+\.mp4)"', text)))
+        composition_facts.append((name, f"{w}x{h}", tag, want["name"]))
+        if have != expect:
+            found.append((name, f"plays {', '.join(have) or 'no plate'} at {tag}; "
+                                f"the set at {tag} is {', '.join(expect)}"))
+    return found
+
+
+composition_bad = composition_problems()
+for name, why in composition_bad:
+    print(f"composition: {os.path.join('assets', 'promo-film', name)} ({why})")
 # What sits beside the delivered pair is the delivery folder's own question,
 # and a separate one again. The pair is never required to be there - a fresh
 # checkout has no delivery at all - but anything else at the top of the folder
@@ -417,6 +550,15 @@ for name, why in media_bad:
 delivery_bad = delivery.strays(out_dir)
 for name, why in delivery_bad:
     print(f"delivery stray: {os.path.join(out_dir, name)} ({why})")
+# The remedy for a missing plate is a plate round only when a round may write the
+# set that plate belongs to; "run --plates" for a delivered film's plates is
+# advice the build itself refuses to take. Read once, used by every remedy line.
+render_here = None
+if played is not None:
+    try:
+        render_here = media.render_set(played.get("size"))
+    except (KeyError, TypeError, ValueError):
+        render_here = None
 
 # One verdict line per fact, and a remedy on the failing one only. The manifest
 # verdict is printed whether or not the media is there: it is a fact about the
@@ -442,12 +584,21 @@ if schedule_unreadable:
           f"({schedule_unreadable}); the media questions were skipped - fix "
           "timings.json first")
     failed = True
+# What puts a plate back depends on whether a round may write its set at all;
+# the remedy says only what the build will actually do.
 bed = media.bed() if not schedule_unreadable else None
 absent_plates = [name for name, _ in absent if name != bed]
 absent_bed = [name for name, _ in absent if name == bed]
 if absent_plates:
-    print(f"media: {len(absent_plates)} plate(s) the film plays are absent or "
-          "incomplete; run ./build.sh --plates to render and place them")
+    if render_here is not None:
+        print(f"media: {len(absent_plates)} plate(s) the film plays are absent or "
+              f"incomplete; run ./build.sh --plates to render and place the "
+              f"{render_here['name']} set")
+    else:
+        print(f"media: {len(absent_plates)} plate(s) the film plays are absent or "
+              "incomplete; no plate round writes a set at this resolution - these "
+              "are the plates a delivered film was made from, so they are "
+              "restored by hand")
     failed = True
 if absent_bed:
     print("media: the sound bed the film plays is absent or incomplete; no step "
@@ -460,19 +611,35 @@ if schedule_bad:
           "its end")
     failed = True
 if length_bad:
-    print(f"media: {len(length_bad)} plate(s) the film plays do not hold exactly the "
-          "frames it shows; run ./build.sh --plates to render them")
+    if render_here is not None:
+        print(f"media: {len(length_bad)} plate(s) the film plays do not hold "
+              "exactly the frames it shows; run ./build.sh --plates to render them")
+    else:
+        print(f"media: {len(length_bad)} plate(s) the film plays do not hold "
+              "exactly the frames it shows; no plate round writes a set at this "
+              "resolution - these are the plates a delivered film was made from, "
+              "so they are restored by hand")
     failed = True
 if kept_bad:
-    print(f"media: {len(kept_bad)} plate(s) the schedule keeps are missing, not whole, "
-          "or shorter than the clip that names them; restore them by hand - nothing in "
-          "this build produces a kept plate - or drop the name from plate.kept in "
-          "timings.json (and delete the file, which is then a stray)")
+    print(f"media: {len(kept_bad)} plate(s) of a set that is here are missing, not "
+          "whole, or shorter than the clip that names them; restore them by hand - "
+          "nothing in this build produces a kept set - or drop the set from "
+          "plate.sets in timings.json (and delete the files, which are then strays)")
     failed = True
 if media_bad:
-    print(f"media: {len(media_bad)} plate(s) or record(s) that belong neither to "
-          "the current set nor to the kept one; delete them, or run "
-          "./build.sh --plates to replace the set")
+    if render_here is not None:
+        print(f"media: {len(media_bad)} plate(s) or record(s) that belong to no set "
+              "the schedule lists; delete them, or run ./build.sh --plates to "
+              f"replace the {render_here['name']} set")
+    else:
+        print(f"media: {len(media_bad)} plate(s) or record(s) that belong to no set "
+              "the schedule lists; delete them - no plate round writes a set at "
+              "this resolution")
+    failed = True
+if composition_bad:
+    print(f"composition: {len(composition_bad)} composition(s) do not play the set the "
+          "schedule says they play at their own resolution; run ./build.sh to rebuild "
+          "them")
     failed = True
 if delivery_bad:
     print(f"delivery: {len(delivery_bad)} file(s) beside the delivered pair; "
@@ -481,12 +648,33 @@ if delivery_bad:
 if failed:
     sys.exit(1)
 day, night = media.needed("day")[0], media.needed("night")[0]
-kept_n = len(media.kept())
-print(f"media holds what the film plays: {len(media.played()) - 1} plates holding "
-      f"exactly the frames it shows ({day} day, {night} night), the sound bed, and "
-      + (f"the {kept_n} plates the schedule keeps hold at least the frames the clips "
-         "that name them ask for" if kept_n
-         else "the schedule keeps no previous plate set"))
+others = [s for s in media.sets()
+          if played is None or s.get("name") != played.get("name")]
+here = [s for s in others if media._any_present(s)]
+default = build_film.default_size()
+# The verdict is about the film that is on disk, so it names the set the
+# compositions play - and they play it at the resolution they declare. A build at
+# a named resolution writes them at that resolution; naming the set the DEFAULT
+# resolution would play would be answering a question nobody asked.
+if played:
+    print(f"media holds what the film plays: the {played['name']} set's 4 plates "
+          f"holding exactly the frames it shows ({day} day, {night} night), and "
+          "the sound bed")
+    if played.get("size") == CHECK_SIZE:
+        print(f"  a build at {CHECK_SIZE} plays the {played['name']} set")
+    else:
+        print(f"  a build at {CHECK_SIZE} plays the {played['name']} set: the "
+              f"{CHECK_SIZE} set is not on disk yet, and ./build.sh --plates "
+              "renders it and moves the compositions onto it")
+    if CHECK_SIZE != default:
+        print(f"  the compositions are laid out at {CHECK_SIZE}, not at the "
+              f"default {default}: a default build lays them out at {default} and "
+              "plays the set at that resolution")
+for name, frame, tag, setname in composition_facts:
+    print(f"  {name}: {frame}, playing the {setname} set")
+if here:
+    print("  " + ", ".join(s["name"] for s in here) + " hold at least the frames "
+          "the clips that name them ask for")
 EOF
 }
 
@@ -553,21 +741,27 @@ plates() {
   # round is compared against, and it is only reproducible if the build writes it
   # down as it goes. The baseline this round is measured against is 7,396.5 s for
   # four plates of 1200/147/1200/147 frames.
+  # The four scenes of THIS build's resolution: a 720 round renders the 720
+  # scenes, which are the same acting and the same picture at 720.
+  scene_ld=$(scene_of landscape day)
+  scene_ln=$(scene_of landscape night)
+  scene_pd=$(scene_of portrait day)
+  scene_pn=$(scene_of portrait night)
   started=$(date +%s)
-  "$VORK" render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l" \
+  "$VORK" render "$scene_ld" --out "$OUT/plates/$day_l" \
       --profile "$PROFILE" --set samples=$SAMPLES_DAY_L --set seed=4 \
       --frame-start 0 --frame-end "$day_end"
   t=$(date +%s); echo "rendered $day_l: $((t - started)) s, $day_frames frames"
   started=$(date +%s)
-  "$VORK" render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l" \
+  "$VORK" render "$scene_ln" --out "$OUT/plates/$night_l" \
       --profile "$PROFILE" --frame-start 0 --frame-end "$night_end"
   t=$(date +%s); echo "rendered $night_l: $((t - started)) s, $night_frames frames"
   started=$(date +%s)
-  "$VORK" render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p" \
+  "$VORK" render "$scene_pd" --out "$OUT/plates/$day_p" \
       --profile "$PROFILE" --frame-start 0 --frame-end "$day_end"
   t=$(date +%s); echo "rendered $day_p: $((t - started)) s, $day_frames frames"
   started=$(date +%s)
-  "$VORK" render "$SCENES/shot1080-vertical-night.json" \
+  "$VORK" render "$scene_pn" \
       --out "$OUT/plates/$night_p" --profile "$PROFILE" \
       --frame-start 0 --frame-end "$night_end"
   t=$(date +%s); echo "rendered $night_p: $((t - started)) s, $night_frames frames"
@@ -590,9 +784,9 @@ plates() {
   # the media folder, which is not in the repository.
   python3 tools/media.py place "$OUT/plates" \
       "$day_l" "$night_l" "$day_p" "$night_p"
-  # All four are in place: drop a plate set from an earlier round that neither the
-  # film plays nor the schedule keeps. The previous set is NOT that set - it is
-  # in plate.kept, because the delivered language compositions name it - so this
+  # All four are in place: drop plates and records that belong to no set the
+  # schedule lists. The 1080 sets are NOT that - they are in plate.sets, because
+  # a delivered film and the language snapshots were cut against them - so this
   # removes nothing this round. The keep-list is explicit, the files are listed
   # before they go, and nothing is removed if a render failed above.
   python3 tools/media.py prune
@@ -605,13 +799,21 @@ plates() {
     echo "plates did not land in $FILM/assets:$missing" >&2
     exit 1
   fi
-  echo "plates in $FILM/assets"
+  # THE ROUND FLIPS THE COMPOSITIONS ONTO THE NEW SET. The compositions were
+  # written at the top of this build, when the set did not exist yet and they
+  # played the set that did; now that it is here, they play it, and the manifest
+  # records the compositions as they now stand. Without this the check would
+  # fail on its own work: a composition naming the old set while the new one is
+  # whole is exactly the fault the composition question names.
+  python3 tools/build_film.py $film_args
+  manifest
+  echo "plates in $FILM/assets; the compositions now play the $(played_set_name) set"
 }
 
 lang_films() {
   tag=$1
   mkdir -p "$OUT"
-  plan=$(python3 tools/delivery.py plan-lang "$tag") || exit 2
+  plan=$(python3 tools/delivery.py plan-lang "$tag" "$SIZE") || exit 2
   set -- $plan
   land=$1
   tmp_land=$2
@@ -642,7 +844,7 @@ films() {
   mkdir -p "$OUT"
   # The names come from the one place that defines them: the two deliveries and
   # the temporary file each render writes before it is moved onto its name.
-  plan=$(python3 tools/delivery.py plan)
+  plan=$(python3 tools/delivery.py plan "$SIZE")
   set -- $plan
   land=$1
   tmp_land=$2
@@ -666,7 +868,7 @@ films() {
   # writes are candidates, nothing is removed before the pair is verified, and
   # nothing unrecognised is touched. Then the pair is verified again: an old
   # file left behind is the cheap failure, a lost delivery is the expensive one.
-  python3 tools/delivery.py prune "$OUT"
+  python3 tools/delivery.py prune "$OUT" "$SIZE"
   for name in "$land" "$port"; do
     [ -f "$OUT/$name" ] || {
       echo "delivery lost: $OUT/$name" >&2
@@ -692,6 +894,20 @@ while [ "$#" -gt 0 ]; do
     --plates) do_plates=1 ;;
     --films)  do_films=1 ;;
     --all)    do_plates=1; do_films=1 ;;
+    --size)
+      if [ "$#" -lt 2 ]; then
+        echo "--size needs a resolution: ./build.sh --size 720|1080" >&2
+        exit 2
+      fi
+      # Checked against the schedule before anything is written: a size it does
+      # not define has no frame, no scene name and no delivery name.
+      known=$(python3 -c "import json;print(' '.join(json.load(open('timings.json'))['frame']['sizes']))")
+      case " $known " in
+        *" $2 "*) SIZE=$2; size_named=1 ;;
+        *) echo "no resolution $2 in timings.json (frame.sizes: $known)" >&2
+           exit 2 ;;
+      esac
+      shift ;;
     --lang)
       if [ "$#" -lt 2 ]; then
         echo "--lang needs a tag: ./build.sh --lang en|es-ES" >&2
@@ -705,10 +921,60 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+# The set a plate round may write at this build's resolution, as one word (empty
+# when the schedule marks none). Read here, once, because three things need it:
+# the plate round, the refusal of a plate round that has nowhere to put its
+# render, and the wording of a missing plate.
+RENDER_SET=$(python3 - "$SIZE" <<'EOF'
+import sys
+sys.path.insert(0, "tools")
+import media
+s = media.render_set(sys.argv[1])
+print(s["name"] if s else "")
+EOF
+)
+
+# What a film build is told about its resolution. An empty size argument means
+# "the schedule's default", which the module reads itself - and a build that
+# names no size may play the plates that are on disk. A named size is passed
+# through, and naming one is a request: its set has to be here whole, and
+# tools/build_film.py refuses rather than falling back to another set's plates.
+# --fallback is passed for a round that renders the set itself: the set it is
+# about to write is not there yet, so the compositions play what is on disk until
+# the round flips them at its end.
+film_args=
+if [ "$size_named" -eq 1 ]; then
+  film_args="--size $SIZE"
+fi
+if [ "$size_named" -eq 0 ] || [ "$do_plates" -eq 1 ]; then
+  film_args="$film_args --fallback"
+fi
+
+# A plate round writes the set the schedule marks for writing at this build's
+# resolution, and only that set. The 1080 sets are marked `render: false` because
+# they are the plates a delivered film was made from: a round that wrote into
+# them would replace a delivery's picture with another one under the same name.
+# So a 1080 plate round is refused here, before any work, rather than rendering
+# four plates and then finding it has nowhere to put them.
+if [ "$do_plates" -eq 1 ]; then
+  if [ -z "$RENDER_SET" ]; then
+    echo "plates: timings.json marks no plate set for writing at $SIZE." >&2
+    echo "  The 1080 plates are the ones the delivered 1080 films were made" >&2
+    echo "  from, and a round never writes over a delivered film's plates. A" >&2
+    echo "  1080 film renders from them as they are; a new 1080 set is a new" >&2
+    echo "  entry in plate.sets with its own names." >&2
+    echo "Nothing was rendered." >&2
+    exit 2
+  fi
+  echo "plates: this round writes the $RENDER_SET set"
+fi
+
 # A language version is a request of its own. It is built and rendered from the
 # sources as they stand now, under its own names, and it is the only thing such
 # a request does: no scene, no Russian composition, no Russian delivery, and no
 # manifest - a later change to any of those must not re-cut what was delivered.
+# It takes the default resolution unless its own request names one, and a 1080
+# language version is the same kind of request as a 1080 Russian one.
 if [ -n "$langs" ]; then
   if [ "$do_plates" -eq 1 ] || [ "$do_films" -eq 1 ]; then
     echo "a language version is asked for on its own: ./build.sh --lang TAG" >&2
@@ -718,11 +984,11 @@ if [ -n "$langs" ]; then
   # the film's own language are both refused here, by the module that owns the
   # names, so a bad request leaves no half-built composition behind.
   for tag in $langs; do
-    python3 tools/delivery.py plan-lang "$tag" >/dev/null || exit 2
+    python3 tools/delivery.py plan-lang "$tag" "$SIZE" >/dev/null || exit 2
   done
   require_media 1
   for tag in $langs; do
-    python3 tools/build_film.py --lang "$tag"
+    python3 tools/build_film.py --lang "$tag" $film_args
     lang_films "$tag"
   done
   exit 0
@@ -740,7 +1006,7 @@ if [ "$do_films" -eq 1 ]; then
   fi
 fi
 
-python3 tools/build_film.py
+python3 tools/build_film.py $film_args
 scenes
 manifest
 

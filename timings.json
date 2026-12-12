@@ -1,6 +1,41 @@
 {
   "fps": 30,
   "settle": 28.2,
+  "frame": {
+    "design": {
+      "landscape": [
+        1920,
+        1080
+      ],
+      "portrait": [
+        1080,
+        1920
+      ]
+    },
+    "default": "720",
+    "sizes": {
+      "720": {
+        "landscape": [
+          1280,
+          720
+        ],
+        "portrait": [
+          720,
+          1280
+        ]
+      },
+      "1080": {
+        "landscape": [
+          1920,
+          1080
+        ],
+        "portrait": [
+          1080,
+          1920
+        ]
+      }
+    }
+  },
   "s6": {
     "addr": {
       "landscape": [
@@ -46,26 +81,53 @@
         26.6
       ]
     },
-    "files": {
-      "landscape": {
-        "day": "bots-v102.mp4",
-        "night": "bots-v102n.mp4"
+    "sets": [
+      {
+        "name": "720",
+        "size": "720",
+        "render": true,
+        "files": {
+          "landscape": {
+            "day": "bots-v103-720.mp4",
+            "night": "bots-v103n-720.mp4"
+          },
+          "portrait": {
+            "day": "bots-v103-720-vertical.mp4",
+            "night": "bots-v103n-720-vertical.mp4"
+          }
+        }
       },
-      "portrait": {
-        "day": "bots-v102-vertical.mp4",
-        "night": "bots-v102n-vertical.mp4"
-      }
-    },
-    "kept": {
-      "landscape": {
-        "day": "bots-v100.mp4",
-        "night": "bots-v100n.mp4"
+      {
+        "name": "1080",
+        "size": "1080",
+        "render": false,
+        "files": {
+          "landscape": {
+            "day": "bots-v102.mp4",
+            "night": "bots-v102n.mp4"
+          },
+          "portrait": {
+            "day": "bots-v102-vertical.mp4",
+            "night": "bots-v102n-vertical.mp4"
+          }
+        }
       },
-      "portrait": {
-        "day": "bots-v100-vertical.mp4",
-        "night": "bots-v100n-vertical.mp4"
+      {
+        "name": "1080-v100",
+        "size": "1080",
+        "render": false,
+        "files": {
+          "landscape": {
+            "day": "bots-v100.mp4",
+            "night": "bots-v100n.mp4"
+          },
+          "portrait": {
+            "day": "bots-v100-vertical.mp4",
+            "night": "bots-v100n-vertical.mp4"
+          }
+        }
       }
-    }
+    ]
   },
   "audio": {
     "file": "bed-v53.wav",
@@ -184,7 +246,7 @@
         "object": "head_docsTip",
         "overlay": "#tag1",
         "frame": 26,
-        "why": "the s1 tagline's block is the full width of the frame (0-1920 x 646-739) while its ink spans x 648-1271 (measured on frame 80, where the line is fully in); the documents worker's antenna bead is at x 278-299, 349 px from the nearest glyph, and only the block's rectangle reaches it - at the flagged frame 26 the line is still at the start of its 0.55 s fade in"
+        "why": "the s1 tagline's block is the full width of the frame while its ink spans x 648-1271 (measured on frame 80, where the line is fully in; figures in the design frame, 1920x1080 - at 720 every one of them is two thirds of what is written here, and the bead moves with them); the documents worker's antenna bead is at x 278-299, 349 px from the nearest glyph, and only the block's rectangle reaches it - at the flagged frame 26 the line is still at the start of its 0.55 s fade in"
       }
     ]
   }
