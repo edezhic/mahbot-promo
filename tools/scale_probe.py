@@ -10,9 +10,9 @@ first multiplied by the ratio of their frames and nothing else.
     python3 tools/scale_probe.py --a 720.html --b 1080.html
     python3 tools/scale_probe.py --cut landscape --a 720 --b 1080
 
-With `--a` and `--b` as resolution tags it builds both compositions into a
-temporary folder instead of reading two files, so the proof is about the sources
-as they stand and not about whatever was last written. Nothing is rendered.
+With `--a` and `--b` as resolution tags it builds both compositions in memory
+instead of reading two files, so the proof is about the sources as they stand and
+not about whatever was last written. Nothing is rendered.
 
 What it compares, in the order each appears in the file:
 
@@ -123,75 +123,68 @@ def main():
                     help="pixels a scaled length may miss its ratio by")
     args = ap.parse_args()
 
-    import tempfile
-    tmp = None
-    try:
-        if args.a in build_film.sizes() and args.b in build_film.sizes():
-            # Built here, in memory, so the two texts are the sources as they
-            # stand: no generated file has to be current for this to be true.
-            known = build_film.languages()[args.lang]
-            text_a = build_film.render(args.cut, args.lang, known, args.a)
-            text_b = build_film.render(args.cut, args.lang, known, args.b)
-            name_a, name_b = f"{args.cut}@{args.a}", f"{args.cut}@{args.b}"
-        else:
-            name_a, name_b = args.a, args.b
-            with open(args.a) as fh:
-                text_a = fh.read()
-            with open(args.b) as fh:
-                text_b = fh.read()
-        print(f"scale: {name_a} against {name_b}")
-        fa, fb = frame_of(text_a), frame_of(text_b)
-        print(f"  frames: {fa[0]}x{fa[1]} and {fb[0]}x{fb[1]}" if fa and fb
-              else "  frames: one of the two does not declare its size")
-        if not fa or not fb:
-            return 0
-        want = fa[0] / float(fb[0])
-        if abs(fa[1] / float(fb[1]) - want) > 1e-9:
-            print(f"  the two frames are not the same shape: "
-                  f"{fa[0] / fa[1]:.4f} against {fb[0] / fb[1]:.4f}")
-        la, lb = lengths(expand(text_a)), lengths(expand(text_b))
-        print(f"  lengths: {len(la)} in {name_a}, {len(lb)} in {name_b}")
-        if len(la) != len(lb):
-            print("  the two files do not carry the same lengths, so they are "
-                  "not two resolutions of one layout")
-        hair = scaled = 0
-        worst = (0.0, None)
-        for (ka, va, line), (kb, vb, _) in zip(la, lb):
-            if ka != kb:
-                print(f"  line {line}: {ka} against {kb}")
-                continue
-            if abs(vb) <= build_film.HAIRLINE and va == vb:
-                hair += 1
-                continue
-            got = vb * want
-            off = abs(va - got)
-            scaled += 1
-            if off > worst[0]:
-                worst = (off, (line, ka, va, vb))
-        print(f"  {scaled} length(s) scaled, {hair} hairline(s) held, "
-              f"{len(la) - scaled - hair} pair(s) compared otherwise")
-        if worst[1] is None:
-            print("  every scaled length is exact")
-        else:
-            line, kind, va, vb = worst[1]
-            print(f"  largest miss: line {line}, {kind} {vb:g} -> {va:g} "
-                  f"against {vb * want:.4f} ({worst[0]:.4f} px)")
-            print("  within tolerance" if worst[0] <= args.tolerance
-                  else "  OUTSIDE TOLERANCE")
-        sa, sb = skeleton(expand(text_a)), skeleton(expand(text_b))
-        if len(sa) != len(sb):
-            print(f"  words: {len(sa)} line(s) against {len(sb)}")
-        else:
-            diff = [i + 1 for i, (x, y) in enumerate(zip(sa, sb)) if x != y]
-            print(f"  words: identical on every line" if not diff
-                  else f"  words: {len(diff)} line(s) differ beyond their "
-                       f"numbers, first at {diff[0]}")
-        pa, pb = plates_of(text_a), plates_of(text_b)
-        print(f"  plates: {', '.join(pa) or '-'} against {', '.join(pb) or '-'}")
-    finally:
-        if tmp:
-            import shutil
-            shutil.rmtree(tmp, ignore_errors=True)
+    if args.a in build_film.sizes() and args.b in build_film.sizes():
+        # Built here, in memory, so the two texts are the sources as they
+        # stand: no generated file has to be current for this to be true.
+        known = build_film.languages()[args.lang]
+        text_a = build_film.render(args.cut, args.lang, known, args.a)
+        text_b = build_film.render(args.cut, args.lang, known, args.b)
+        name_a, name_b = f"{args.cut}@{args.a}", f"{args.cut}@{args.b}"
+    else:
+        name_a, name_b = args.a, args.b
+        with open(args.a) as fh:
+            text_a = fh.read()
+        with open(args.b) as fh:
+            text_b = fh.read()
+    print(f"scale: {name_a} against {name_b}")
+    fa, fb = frame_of(text_a), frame_of(text_b)
+    print(f"  frames: {fa[0]}x{fa[1]} and {fb[0]}x{fb[1]}" if fa and fb
+          else "  frames: one of the two does not declare its size")
+    if not fa or not fb:
+        return 0
+    want = fa[0] / float(fb[0])
+    if abs(fa[1] / float(fb[1]) - want) > 1e-9:
+        print(f"  the two frames are not the same shape: "
+              f"{fa[0] / fa[1]:.4f} against {fb[0] / fb[1]:.4f}")
+    la, lb = lengths(expand(text_a)), lengths(expand(text_b))
+    print(f"  lengths: {len(la)} in {name_a}, {len(lb)} in {name_b}")
+    if len(la) != len(lb):
+        print("  the two files do not carry the same lengths, so they are "
+              "not two resolutions of one layout")
+    hair = scaled = 0
+    worst = (0.0, None)
+    for (ka, va, line), (kb, vb, _) in zip(la, lb):
+        if ka != kb:
+            print(f"  line {line}: {ka} against {kb}")
+            continue
+        if abs(vb) <= build_film.HAIRLINE and va == vb:
+            hair += 1
+            continue
+        got = vb * want
+        off = abs(va - got)
+        scaled += 1
+        if off > worst[0]:
+            worst = (off, (line, ka, va, vb))
+    print(f"  {scaled} length(s) scaled, {hair} hairline(s) held, "
+          f"{len(la) - scaled - hair} pair(s) compared otherwise")
+    if worst[1] is None:
+        print("  every scaled length is exact")
+    else:
+        line, kind, va, vb = worst[1]
+        print(f"  largest miss: line {line}, {kind} {vb:g} -> {va:g} "
+              f"against {vb * want:.4f} ({worst[0]:.4f} px)")
+        print("  within tolerance" if worst[0] <= args.tolerance
+              else "  OUTSIDE TOLERANCE")
+    sa, sb = skeleton(expand(text_a)), skeleton(expand(text_b))
+    if len(sa) != len(sb):
+        print(f"  words: {len(sa)} line(s) against {len(sb)}")
+    else:
+        diff = [i + 1 for i, (x, y) in enumerate(zip(sa, sb)) if x != y]
+        print(f"  words: identical on every line" if not diff
+              else f"  words: {len(diff)} line(s) differ beyond their "
+                   f"numbers, first at {diff[0]}")
+    pa, pb = plates_of(text_a), plates_of(text_b)
+    print(f"  plates: {', '.join(pa) or '-'} against {', '.join(pb) or '-'}")
     return 0
 
 

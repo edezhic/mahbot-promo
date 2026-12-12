@@ -325,9 +325,30 @@ def played_line(s, size):
     """The one line every build prints about the plates: which set the
     compositions play, and at what frame. It is a line of its own because it is
     the one thing a build decides from the folder rather than from the sources -
-    the thing that went wrong silently once, and cannot go wrong silently now."""
+    the thing that went wrong silently once, and cannot go wrong silently now.
+
+    The set it names is the one the compositions name, and that is not always a
+    set the folder holds: a fresh checkout plays the set its resolution calls for
+    before the first plate round has written a byte of it (media.played_set()
+    answers with that set rather than "nothing", so the questions after it can
+    name what has to be rendered). So the sentence says which of the two it is -
+    a build that announced a set it has not got would be the same silent
+    wrongness in the other direction.
+
+    Presence, not wholeness, is the test, and it is the same one the rule itself
+    uses (media._any_present(): is any plate of the set in the folder). A set
+    that is half-written or made of empty files is a set that is here - the check
+    is what calls it incomplete - and this line must not call it nothing on disk.
+    The line is about the folder and the sources; it is printed by a build that
+    is about to render the set and by one that is not, so it names the remedy and
+    promises nothing about this run."""
     tag = size_tag(size)
     w, h = frame("landscape", size)
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import media
+    if not media._any_present(s):
+        return (f"playing the {s['name']} set at {w}x{h}: no plate of it is here "
+                f"yet, and {remedy_line(size, s)}")
     if s.get("size") == tag:
         return f"playing the {s['name']} set at {w}x{h}"
     return (f"playing the {s['name']} set at {w}x{h}: the {tag} set is not here, "

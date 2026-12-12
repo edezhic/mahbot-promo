@@ -40,8 +40,10 @@
 # 720 is the default and 1080 is a request; the rule, why a 720 film is a 720
 # layout rather than a shrink, which set a composition plays, and why a render
 # may not cut over another size's plates are all in README.md, "Resolution".
-# Every build prints the set it played, on its own line: that is the one thing
-# it decides from the folder rather than from the sources.
+# Every build prints the set the compositions play, on its own line, and says so
+# when no plate of it is on disk yet: that is the one thing it decides from the
+# folder rather than from the sources, and it is a statement about the folder -
+# not about what this run is going to do.
 #
 # What this build verifies is that it assembles and renders: that the scenes and
 # the compositions are generated, that the plates and the sound bed the film
