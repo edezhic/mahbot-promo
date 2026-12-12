@@ -5,12 +5,19 @@
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
 #   ./build.sh --check      fail on a generated file that differs or is absent,
 #                           on a plate or the sound bed the film plays that is
-#                           absent or incomplete, on a plate that does not hold
-#                           the frames its clip asks for, on a note, report or
-#                           archive of a past round, on a plate or record in the
-#                           media folder that belongs neither to the current set
-#                           nor to the set the schedule keeps, or on a file
-#                           beside the delivered pair that is not one of the two
+#                           absent or incomplete, on a plate the film plays that
+#                           does not hold exactly the frames the film shows (one
+#                           frame over is as wrong as one frame under), on a
+#                           number in timings.json that disagrees with the film or
+#                           with another number there, on a timings.json that
+#                           cannot be read as a schedule at all (named, never
+#                           traced back), on a kept plate that is missing, not
+#                           whole or shorter than the clip that names it, on a
+#                           note, report or archive of a past round, on a plate or
+#                           record in the media folder that belongs neither to the
+#                           current set nor to the set the schedule keeps, or on a
+#                           file beside the delivered pair that is not one of the
+#                           two
 #   ./build.sh --plates     also render the four plates (vork)
 #   ./build.sh --films      also render both films (hyperframes)
 #   ./build.sh --all        everything, in order
@@ -26,9 +33,12 @@
 #
 # What this build verifies is that it assembles and renders: that the scenes and
 # the compositions are generated, that the plates and the sound bed the film
-# plays are there and whole, that the films render, and that the workspace holds
-# nothing it should not. It does not police what the picture contains - the
-# presence, count, size, place or motion of anything in a scene or in an overlay.
+# plays are there and whole, that each plate holds exactly the frames the film
+# shows and that the schedule agrees with the film about how many that is, that
+# the kept plate set is still long enough for the clips that name it, that the
+# films render, and that the workspace holds nothing it should not. It does not
+# police what the picture contains - the presence, count, size, place or motion
+# of anything in a scene or in an overlay.
 # The probes that measure those (tools/overlap_check.py, tools/text_fit.py - a
 # line as the renderer draws it, not as the DOM measures it - and, beside the
 # generator, part_motion.py, hand_speed.py, move_profile.py and row_probe.py)
@@ -56,18 +66,49 @@
 # it together with the three render records vork wrote beside it (rewriting the
 # paths those records embed, so a record always names where its plate is), and
 # then removes the previous plate set and its records once all four new plates
-# are in place. --check asks two things about that folder and reports them
-# apart. First, is what the film plays actually there? Every plate named in
-# timings.json and the sound bed must be a whole file - a plate with its
-# container and index intact, a bed with its header and data chunk - so an
-# absent, empty or truncated one is named and fails. Nothing in this build
-# produces the plates or the bed, so a machine that has not rendered them cannot
-# pass the check: that is the point, because a green check on a workspace that
-# cannot render the film is a lie. The manifest verdict is a separate fact and
-# is printed either way. Second, does the folder hold anything else? --check
-# names any plate or record the current film does not play, and fails; it
-# deletes nothing. A render record is never required: a plate set placed by hand
-# has none.
+# are in place. --check asks five things about that folder and reports them
+# apart, in this order, every plate question before the record scan.
+#   Is what the film plays actually there? Every plate named in timings.json and
+#   the sound bed must be a whole file - a plate with its container and index
+#   intact, a bed with its header and data chunk - so an absent, empty or
+#   truncated one is named and fails. Nothing in this build produces the plates
+#   or the bed, so a machine that has not rendered them cannot pass the check:
+#   that is the point, because a green check on a workspace that cannot render
+#   the film is a lie. The manifest verdict is a separate fact and is printed
+#   either way.
+#   Do the schedule's own numbers agree with the film? plate.<state>.start and
+#   .duration are the clips, film.duration is the film, and plate.<state>.frames
+#   is the file's length. The clips have to lie inside the film and together
+#   cover every frame of it - no clip may run past the film's end, and no frame
+#   of the film may be left with no plate behind it - and every stated frame
+#   count has to be its clip's length (tools/media.py schedule()). This is the
+#   comparison no file can make: a plate and the schedule can agree with each
+#   other and both promise frames the film never plays. A timings.json that is
+#   missing a number this reads, or that holds a kept map which is not a map, is
+#   named as unreadable and the media questions are skipped: the schedule is the
+#   first thing every one of them reads.
+#   Does each plate the film plays hold exactly the frames the film shows? The
+#   file is counted (tools/media.py length()) and held to the frames the film
+#   plays - 984 day, 123 night - in both directions: one frame under is a clip
+#   asking for a frame that is not there, one frame over is a frame nobody ever
+#   sees, which is exactly the cost the prefix render exists to avoid. A plate in
+#   a container the reader cannot index (.webm) is named rather than passed
+#   unverified; the plates this build renders are mp4.
+#   Does the kept set still serve the clips that name it? A kept plate is not
+#   played, so its length is a floor and not a fact - the set is 1200 and 147
+#   frames against clips of 984 and 123, by design - and only a file that is
+#   gone, not whole or shorter than its clip fails (tools/media.py
+#   kept_problems()). Nothing in this build creates a kept plate, so the failure
+#   names the two remedies that exist: restore the files by hand, or drop the
+#   name from plate.kept - and delete the file with it, since a plate that is
+#   neither played nor kept is a stray the last question names.
+#   Does the folder hold anything else? --check names any plate or record the
+#   current film does not play and the schedule does not keep, and fails; it
+#   deletes nothing. A render record is never required: a plate set placed by
+#   hand has none.
+# The two length rules are re-proved by hand with `python3 tools/media.py
+# selftest`, against a schedule built for the purpose in a temporary folder; no
+# build mode runs it, and it renders nothing.
 #
 # A build that needs media it cannot produce itself (the sound bed) names it and
 # stops before the long work, never in the middle of a render or inside the
@@ -83,15 +124,19 @@
 # night's baking slice is never trimmed at either end for the same reason (a
 # slice that drops tail keys changes the frames it does keep). The scene JSON is
 # therefore identical to what a full-length round produced, and the plate is
-# shorter than the scene - which is why --check asks the file how many frames it
-# holds (tools/media.py short()) instead of trusting its name.
+# shorter than the scene - which is why --check counts the frames in the file
+# (tools/media.py length()) instead of trusting its name, and holds the count to
+# exactly what the film plays.
 #
 # The media folder holds the previous plate set as well as the current one, and
 # that is on purpose: the delivered language compositions name the previous files,
 # so a language version stays re-renderable without baking a forty-second plate
-# again. The schedule keeps it in plate.kept; --check accepts it, prune() never
-# removes it, and the Russian film plays only plate.files, so nothing can pick the
-# kept set up by accident.
+# again. The schedule keeps it in plate.kept; prune() never removes it, and the
+# Russian film plays only plate.files, so nothing can pick the kept set up by
+# accident. --check does not merely accept it: it fails when a kept plate is gone,
+# not whole or shorter than the clip its position names - a floor, never an exact
+# count, because the kept set is longer than the film plays by design. A schedule
+# that names no kept set is legitimate; a name with no file behind it is not.
 #
 # A round's record belongs to its ticket, not to this folder: no notes, review
 # reports, ledgers or archives of past rounds are kept here. --check is what
@@ -324,26 +369,46 @@ for path, got, want in differ:
 strays = stray_records()
 for path, why in strays:
     print(f"stray: {path} ({why})")
-# What the film plays and what the folder holds besides it are two questions.
-# Neither the plates nor the sound bed is in version control, and no step of
-# this build produces the bed, so the first answer is the difference between a
-# workspace that can render the film and one that cannot. A plate that is gone
-# is named before the records it left behind: the plate is the fact, the record
-# is its shadow.
+# What the film plays, what the schedule says about it, what the kept set still
+# holds, and what the folder holds besides it are separate questions, and each is
+# answered before the verdict. A plate is the fact and its render records are its
+# shadow, so every plate question comes before the record scan: a plate that is
+# gone is named before the records it left behind.
 media_dir = os.path.relpath(media.MEDIA)
-absent = media.missing()
+# Every question below reads timings.json, so a schedule that is not shaped like a
+# schedule - a clip with no duration, a frame count that is not a number, a kept
+# map that is a string - would end in a traceback instead of a name. It is caught
+# once, here, and named: no answer about the media can be trusted after it.
+schedule_unreadable = None
+try:
+    absent = media.missing()
+    schedule_bad = media.schedule()
+    length_bad = media.length()
+    kept_bad = media.kept_problems()
+    media_bad = media.strays()
+except (KeyError, TypeError, AttributeError, ValueError) as e:
+    schedule_unreadable = f"{type(e).__name__}: {e}"
+    absent, schedule_bad, length_bad, kept_bad, media_bad = [], [], [], [], []
 for name, why in absent:
     print(f"media missing: {os.path.join(media_dir, name)} ({why})")
-media_bad = media.strays()
+# The schedule's own numbers, against the film's: the clips have to lie inside the
+# film and together cover every frame of it, and none may run past its end. This
+# is the comparison no file can make, because a file and the schedule can agree
+# with each other and both be wrong. It comes first because it says what the
+# plates are then measured against.
+for label, why in schedule_bad:
+    print(f"schedule: {label} ({why})")
+# A plate is rendered to a prefix of its baked scene, so the length of the file
+# is a fact about the file: one frame short is a clip asking for a frame that is
+# not there, one frame long is a frame nobody sees. Neither direction passes.
+for name, why in length_bad:
+    print(f"media length: {os.path.join(media_dir, name)} ({why})")
+# The kept set is not played, so it is held to a floor and not to an exact count:
+# the language compositions were cut against plates longer than the film plays.
+for name, why in kept_bad:
+    print(f"media kept: {os.path.join(media_dir, name)} ({why})")
 for name, why in media_bad:
     print(f"media stray: {os.path.join(media_dir, name)} ({why})")
-# A plate is rendered to a prefix of its baked scene, so the length of the file
-# is a fact about the file: a plate one frame shorter than its clip is a clip
-# that asks for a frame that is not there, and the film would hold a still where
-# the picture should move. This is the question that a name cannot answer.
-media_short = media.short()
-for name, why in media_short:
-    print(f"media short: {os.path.join(media_dir, name)} ({why})")
 # What sits beside the delivered pair is the delivery folder's own question,
 # and a separate one again. The pair is never required to be there - a fresh
 # checkout has no delivery at all - but anything else at the top of the folder
@@ -372,7 +437,12 @@ if strays:
     print(f"records: {len(strays)} record(s) of a past round; delete them - "
           "a round belongs to its ticket, not to this folder")
     failed = True
-bed = media.bed()
+if schedule_unreadable:
+    print("schedule: timings.json cannot be read as a schedule "
+          f"({schedule_unreadable}); the media questions were skipped - fix "
+          "timings.json first")
+    failed = True
+bed = media.bed() if not schedule_unreadable else None
 absent_plates = [name for name, _ in absent if name != bed]
 absent_bed = [name for name, _ in absent if name == bed]
 if absent_plates:
@@ -383,14 +453,26 @@ if absent_bed:
     print("media: the sound bed the film plays is absent or incomplete; no step "
           "produces it, so it has to be put back by hand")
     failed = True
+if schedule_bad:
+    print(f"schedule: {len(schedule_bad)} number(s) in timings.json disagree with the "
+          "film or with each other; fix timings.json - a clip that runs past the film "
+          "is frames nobody sees, and one that stops short leaves the film blank at "
+          "its end")
+    failed = True
+if length_bad:
+    print(f"media: {len(length_bad)} plate(s) the film plays do not hold exactly the "
+          "frames it shows; run ./build.sh --plates to render them")
+    failed = True
+if kept_bad:
+    print(f"media: {len(kept_bad)} plate(s) the schedule keeps are missing, not whole, "
+          "or shorter than the clip that names them; restore them by hand - nothing in "
+          "this build produces a kept plate - or drop the name from plate.kept in "
+          "timings.json (and delete the file, which is then a stray)")
+    failed = True
 if media_bad:
     print(f"media: {len(media_bad)} plate(s) or record(s) that belong neither to "
           "the current set nor to the kept one; delete them, or run "
           "./build.sh --plates to replace the set")
-    failed = True
-if media_short:
-    print(f"media: {len(media_short)} plate(s) do not hold the frames their clip "
-          "asks for; run ./build.sh --plates to render them")
     failed = True
 if delivery_bad:
     print(f"delivery: {len(delivery_bad)} file(s) beside the delivered pair; "
@@ -398,9 +480,13 @@ if delivery_bad:
     failed = True
 if failed:
     sys.exit(1)
-print(f"media holds what the film plays: {len(media.played()) - 1} plates "
-      f"and the sound bed, and the {len(media.kept())} plates the schedule "
-      "keeps for the language versions")
+day, night = media.needed("day")[0], media.needed("night")[0]
+kept_n = len(media.kept())
+print(f"media holds what the film plays: {len(media.played()) - 1} plates holding "
+      f"exactly the frames it shows ({day} day, {night} night), the sound bed, and "
+      + (f"the {kept_n} plates the schedule keeps hold at least the frames the clips "
+         "that name them ask for" if kept_n
+         else "the schedule keeps no previous plate set"))
 EOF
 }
 

@@ -39,7 +39,13 @@ scene-md5.txt              the md5 of every generated scene and composition
 ```
 ./build.sh              scenes, compositions, scene-md5.txt (no render)
 ./build.sh --check      fail on a generated file that differs or is absent, on
-                        media the film plays that is missing, on a stray file
+                        a plate or the bed the film plays that is missing or not
+                        whole, on a plate whose frame count is not exactly what
+                        the film shows (either direction), on a number in
+                        timings.json that disagrees with the film, on a
+                        timings.json that cannot be read as a schedule at all,
+                        on a kept plate that is missing or too short for its
+                        clip, on a stray file
 ./build.sh --plates     also render the four plates
 ./build.sh --films      also render both films
 ./build.sh --all        everything
@@ -121,8 +127,16 @@ restores the plates; the sound bed is supplied by hand.
 A plate is a prefix of its baked scene: the acting is 40 s, the day plate is the
 first 984 frames of it and the night plate the first 123 frames of its 21.7-26.6 s
 slice. The schedule also keeps the previous plate set in the same folder, because
-the delivered language compositions name those files; `--check` accepts it, the
-Russian film never plays it, and `--plates` does not delete it.
+the delivered language compositions name those files; the Russian film never plays
+it, and `--plates` does not delete it. `--check` verifies it: a played plate must
+hold exactly the frames the film shows, in either direction, and a kept plate must
+be there, whole, and at least as long as the clip that names it — the kept set is
+1200 and 147 frames by design, so longer is not a fault and shorter is. Nothing in
+the build creates a kept plate, so a missing one is restored by hand or its name
+is dropped from `plate.kept` — with the file deleted too, since a plate neither
+played nor kept is a stray the check names. `python3 tools/media.py selftest`
+re-proves both rules (played exactly, kept at least) against a schedule built for
+the purpose, so a refactor that loosens either one fails there.
 
 This file says how to build, how to render and where things are, and nothing
 about the picture belongs in it.
