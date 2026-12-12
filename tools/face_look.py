@@ -56,9 +56,9 @@ SCENES = os.path.join(ROOT, "assets", "promo-bots")
 # The four plates, each at its own delivery settings: the landscape day plate is
 # the only one at samples 12 / seed 4, the other three at 8 / 0. This mode
 # renders all four at SAMPLES, which measured the same as 12 on this scene.
-# `at_abs` is the moment on the 40 s plate, in seconds, and not a time inside a
-# window: the night window is widened below, and a window-relative time would
-# then mean two different moments.
+# `at_abs` is the moment on the 40 s acting clock, in seconds, and not a time
+# inside a slice: the night slice is widened below, and a slice-relative time
+# would then mean two different moments.
 PLATES = {
     ("landscape", "day"): {"res": (1920, 1080), "at_abs": 5.0, "seed": 4,
                            "samples": 12},
@@ -361,7 +361,10 @@ def timings():
 
 
 def night_window():
-    return [float(v) for v in timings()["plate"]["night"]["render_window"]]
+    """The acting slice the night scene is baked from. Not the length of the
+    night plate: that is plate.night.frames frames of this slice, and this mode
+    builds its own scenes anyway."""
+    return [float(v) for v in timings()["plate"]["night"]["bake"]]
 
 
 def film_time(state, at_abs):
@@ -376,9 +379,9 @@ def film_time(state, at_abs):
 def plate_window(state):
     """The window this mode builds a state's scenes in, or None for the whole plate.
 
-    The night plate is a 4.9 s window and the hero does not blink inside it (his
-    nearest blinks are at 20.34 s and 27.94 s, against a 21.7-26.6 s window), so
-    a mid-blink frame cannot be cut from it. The window is therefore widened
+    The night scene is a 4.9 s acting slice and the hero does not blink inside it
+    (his nearest blinks are at 20.34 s and 27.94 s, against a 21.7-26.6 s
+    slice), so a mid-blink frame cannot be cut from it. The window is therefore widened
     backwards until it holds one: the night's materials do not depend on time, so
     the widened scene is the night plate with more of it, and the moment the
     sheet judges is still the same absolute moment.

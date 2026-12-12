@@ -1,15 +1,21 @@
 # MahBot promo
 
-Two artefacts come out of this folder: a 40 s 3D plate, rendered by `vork`, and a
+Two artefacts come out of this folder: a 3D plate, rendered by `vork`, and a
 32.8 s film in two cuts — 1920x1080 and 1080x1920 — rendered by `hyperframes`
-over that plate.
+over that plate. The acting is baked over 40 s, but a plate is rendered only to
+the frames the film plays — 984 day frames and 123 night frames, taken as a
+prefix of the baked scene — so no frame that never reaches the screen costs
+anything.
 
 ## Where things are
 
 ```
-timings.json               every time the plate and the film share: beats, the
-                           plate's day and night windows, the work windows, the
-                           audio, the plate file names
+timings.json               every time the plate and the film share: beats, how
+                           long the acting is baked (plate.acting), how many
+                           frames each plate holds (plate.<state>.frames), the
+                           night's baking slice, the work windows, the audio, the
+                           plate file names, and the previous set the schedule
+                           keeps for the language versions (plate.kept)
 src/film.tmpl.html         the film, written once
 src/cuts/<cut>.json        what a viewport decides: frame size, positions, ids
 src/lang/<tag>.json        every word a viewer reads, one file per language
@@ -19,7 +25,8 @@ assets/promo-bots/         build_scene.py, the plate generator, and the four
 assets/promo-film/         the compositions, GENERATED: index.html and
                            index-vertical.html (Russian), index-<tag>.html
                            beside them for a language version
-assets/promo-film/assets/  the plates the film plays and the sound bed
+assets/promo-film/assets/  the plates the film plays, the previous plate set the
+                           schedule keeps, and the sound bed
 tools/                     build_film.py, media.py, delivery.py, overlap_check.py,
                            dom_path.mjs, face_look.py, text_fit.py, and the
                            diagnostics
@@ -102,11 +109,20 @@ cannot disagree with the file. `python3 tools/frame_diff.py --still A.png
 --plate B.mp4 --frame N --box x0,y0,x1,y1` is the measurement behind that: one
 rendered still against one frame of a plate, in luma, inside and outside the box,
 stated as the floor a difference has to clear rather than as a verdict.
+`python3 tools/plate_diff.py --old A.mp4 --new B.mp4` is the same measurement for
+two plates over the frames they share: mean |dluma|, the largest difference and
+the share of pixels more than 10 codes apart, against that floor.
 
 ## Media
 
 The plates and the sound bed are not in the repository. `./build.sh --plates`
 restores the plates; the sound bed is supplied by hand.
+
+A plate is a prefix of its baked scene: the acting is 40 s, the day plate is the
+first 984 frames of it and the night plate the first 123 frames of its 21.7-26.6 s
+slice. The schedule also keeps the previous plate set in the same folder, because
+the delivered language compositions name those files; `--check` accepts it, the
+Russian film never plays it, and `--plates` does not delete it.
 
 This file says how to build, how to render and where things are, and nothing
 about the picture belongs in it.

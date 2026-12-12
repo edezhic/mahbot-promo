@@ -3,13 +3,16 @@
 render record is, and how a plate and its record are placed together.
 
 The media folder (assets/promo-film/assets/) is not in the repository. It holds
-exactly what the current film reads - the four plates named in timings.json and
-the sound bed - plus the renderer's lock file, and, once the build has rendered
+what the current film reads - the four plates named in timings.json and the
+sound bed - plus the renderer's lock file, and, once the build has rendered
 them, the three records vork writes beside each plate (meta, camera, timings).
-Nothing else belongs there: a plate the film does not play, or a record whose
+It also holds the previous plate set, which the schedule keeps on purpose
+(plate.kept): the delivered language compositions name those files, so a
+language version stays re-renderable without baking a plate again, and the disk
+is cheaper than the render. A plate neither played nor kept, or a record whose
 plate is gone, is a leftover of an earlier round.
 
-Two questions about that folder, and they are separate ones. Is what the film
+Three questions about that folder, and they are separate ones. Is what the film
 plays actually there? That is missing(): nothing in the repository produces the
 plates or the bed, so a fresh checkout has neither and cannot render a film,
 and ./build.sh --check says so and fails. A file counts as there only when it
@@ -79,6 +82,163 @@ def current():
     """What the film plays, as a set, for the questions that do not care about
     order."""
     return set(played())
+
+
+def kept():
+    """The previous plate set the schedule keeps: plate.kept, cut by state, the
+    same shape as plate.files. It is not played - nothing in the Russian film
+    reads it - but it is not a leftover either: the delivered language
+    compositions name those files, and a language version must stay
+    re-renderable without baking a plate again."""
+    kept_map = _schedule()["plate"].get("kept") or {}
+    return {kept_map[cut][state] for cut in CUTS for state in kept_map.get(cut, {})}
+
+
+def allowed():
+    """Everything the media folder may hold: what the film plays and the set the
+    schedule keeps."""
+    return current() | kept()
+
+
+def needed(state):
+    """How many frames the clip that plays this state asks for, and the frame
+    count the schedule promises the file has.
+
+    The clip's own length is `plate.<state>.duration` seconds at the film's frame
+    rate - the same numbers the composition writes into the <video> element - and
+    `plate.<state>.frames` is the file's length. They are two statements of one
+    fact, so they are compared here rather than trusted: a schedule that says
+    32.8 s and 984 frames agrees, and one that does not is caught before a plate
+    round is spent on it."""
+    plate, fps = _schedule()["plate"], _schedule()["fps"]
+    by_clip = round(float(plate[state]["duration"]) * float(fps))
+    stated = int(plate[state]["frames"])
+    return by_clip, stated
+
+
+def _atom_children(fh, start, end):
+    """The top-level atoms of a byte range: (offset, kind, header length, size)."""
+    off = start
+    while off + 8 <= end:
+        fh.seek(off)
+        head = fh.read(8)
+        if len(head) < 8:
+            return
+        n = int.from_bytes(head[:4], "big")
+        kind = head[4:8]
+        header = 8
+        if n == 1:  # 64-bit size follows the type
+            ext = fh.read(8)
+            if len(ext) < 8:
+                return
+            n = int.from_bytes(ext, "big")
+            header = 16
+        elif n == 0:  # the last atom runs to the end of the range
+            n = end - off
+        if n < header or off + n > end:
+            return
+        yield off, kind, header, n
+        off += n
+
+
+def _find(fh, start, end, path):
+    """The first atom reached by following a chain of container kinds, as
+    (offset, header length, size), or None."""
+    for off, kind, header, n in _atom_children(fh, start, end):
+        if kind == path[0]:
+            if len(path) == 1:
+                return off, header, n
+            found = _find(fh, off + header, off + n, path[1:])
+            if found:
+                return found
+    return None
+
+
+def _video_trak(fh, start, end):
+    """The first track of a movie whose handler is 'vide', as (offset, header,
+    size), or None."""
+    for off, kind, header, n in _atom_children(fh, start, end):
+        if kind != b"trak":
+            continue
+        hdlr = _find(fh, off + header, off + n, (b"mdia", b"hdlr"))
+        if not hdlr:
+            continue
+        fh.seek(hdlr[0] + hdlr[1] + 8)  # version/flags, pre_defined, handler
+        if fh.read(4) == b"vide":
+            return off, header, n
+    return None
+
+
+def _mp4_frames(path):
+    """How many frames the video track of an mp4/mov holds, or None when the file
+    does not say. The count is the sum of the time-to-sample table's counts: the
+    index every player reads, so it is the count a player would show, not a
+    number derived from a duration."""
+    size = os.path.getsize(path)
+    with open(path, "rb") as fh:
+        moov = _find(fh, 0, size, (b"moov",))
+        if not moov:
+            return None
+        trak = _video_trak(fh, moov[0] + moov[1], moov[0] + moov[2])
+        if not trak:
+            return None
+        stts = _find(fh, trak[0] + trak[1], trak[0] + trak[2],
+                     (b"mdia", b"minf", b"stbl", b"stts"))
+        if not stts:
+            return None
+        fh.seek(stts[0] + stts[1])
+        payload = fh.read(min(stts[2] - stts[1], 8 + 8 * 100000))
+        if len(payload) < 8:
+            return None
+        entries = int.from_bytes(payload[4:8], "big")
+        total = 0
+        for i in range(entries):
+            at = 8 + 8 * i
+            if at + 8 > len(payload):
+                return None
+            total += int.from_bytes(payload[at:at + 4], "big")
+        return total
+
+
+def _frame_problem(name, state):
+    """Why a plate does not hold the frames its clip asks for, or None."""
+    path = os.path.join(MEDIA, name)
+    by_clip, stated = needed(state)
+    if stated < by_clip:
+        return (f"the schedule promises {stated} frame(s) but the clip asks for "
+                f"{by_clip}")
+    if not os.path.isfile(path):
+        return None  # absent is missing()'s question, not this one
+    low = name.lower()
+    if not low.endswith((".mp4", ".mov")):
+        return None  # a container this reader does not index
+    try:
+        have = _mp4_frames(path)
+    except OSError as e:
+        return "cannot be read: " + (e.strerror or "error")
+    if have is None:
+        return "the file does not say how many frames it holds"
+    if have < by_clip:
+        return f"{have} frame(s), the clip asks for {by_clip}"
+    if have > stated:
+        return (f"{have} frame(s), the schedule says {stated} - the plate is "
+                "longer than the film plays, which is frames nobody sees")
+    return None
+
+
+def short():
+    """Every plate the film plays that does not hold the frames its clip asks
+    for, in the schedule's order, with why. A plate is rendered to a prefix of
+    its baked scene, so this is the question that keeps a clip from asking for a
+    frame the file does not have: ./build.sh --check fails on it."""
+    plate = _schedule()["plate"]
+    found = []
+    for cut in CUTS:
+        for state in STATES:
+            why = _frame_problem(plate["files"][cut][state], state)
+            if why:
+                found.append((plate["files"][cut][state], why))
+    return found
 
 
 def _mp4_problem(path):
@@ -272,14 +432,14 @@ def _record_problem(name, keep):
 
 
 def strays():
-    """Every plate or record in the media folder the current film does not play,
+    """Every plate or record in the media folder that is neither played nor kept,
     every record whose plate is gone, and every record whose path cannot be
     verified or names a place its plate is not."""
     if not os.path.isdir(MEDIA):
         # An absent folder holds nothing extra. Whether it holds what the film
         # plays is missing()'s question, and ./build.sh --check fails on it.
         return []
-    keep = current()
+    keep = allowed()
     found = []
     for name in sorted(os.listdir(MEDIA)):
         if not os.path.isfile(os.path.join(MEDIA, name)):
@@ -291,18 +451,21 @@ def strays():
             if why:
                 found.append((name, why))
         elif _is_plate(name) and name not in keep:
-            found.append((name, "plate the film does not play"))
+            found.append((name, "plate neither played nor kept by the schedule"))
     return found
 
 
 def prune():
-    """Remove the previous plate set and its records. The keep-list is explicit:
-    the four plate names from the schedule and the sound bed; no globs, the bed
-    is never a candidate, and nothing is deleted until it has been listed."""
+    """Remove a plate set and its records that neither the film plays nor the
+    schedule keeps - a set from two rounds ago. The keep-list is explicit: the
+    four plate names the film plays, the four the schedule keeps for the language
+    compositions, and the sound bed; no globs, the bed is never a candidate, and
+    nothing is deleted until it has been listed. The set the schedule keeps is
+    never a candidate: it is media, not a leftover."""
     if not os.path.isdir(MEDIA):
         print("no media folder; nothing to prune")
         return 0
-    keep = current()
+    keep = allowed()
     doomed = []
     for name in sorted(os.listdir(MEDIA)):
         if not os.path.isfile(os.path.join(MEDIA, name)):
@@ -312,9 +475,9 @@ def prune():
         if _why_not_used(name, keep):
             doomed.append(name)
     if not doomed:
-        print("media folder holds only the current set")
+        print("media folder holds only the current set and the kept one")
         return 0
-    print("removing the previous plate set from "
+    print("removing a plate set the film does not play from "
           + os.path.relpath(MEDIA, ROOT) + ":")
     for name in doomed:
         print("  " + name)

@@ -5,11 +5,12 @@
 #   ./build.sh              scenes, compositions, manifest (no render: seconds)
 #   ./build.sh --check      fail on a generated file that differs or is absent,
 #                           on a plate or the sound bed the film plays that is
-#                           absent or incomplete, on a note, report or archive
-#                           of a past round, on a plate or record in the media
-#                           folder that does not belong to the current set, or
-#                           on a file beside the delivered pair that is not one
-#                           of the two
+#                           absent or incomplete, on a plate that does not hold
+#                           the frames its clip asks for, on a note, report or
+#                           archive of a past round, on a plate or record in the
+#                           media folder that belongs neither to the current set
+#                           nor to the set the schedule keeps, or on a file
+#                           beside the delivered pair that is not one of the two
 #   ./build.sh --plates     also render the four plates (vork)
 #   ./build.sh --films      also render both films (hyperframes)
 #   ./build.sh --all        everything, in order
@@ -72,6 +73,26 @@
 # stops before the long work, never in the middle of a render or inside the
 # film renderer.
 #
+# A PLATE IS A PREFIX OF ITS SCENE, NOT A FILE THE SCENE'S LENGTH DECIDES. The
+# acting is baked over plate.acting seconds (40) and that clock is what every
+# track is sampled against, so shortening it would resample the performance. What
+# the film plays is shorter: plate.<state>.frames frames of the same baked scene -
+# 984 for the day, 123 for the night - and plates() renders exactly that prefix
+# with vork's --frame-start 0 --frame-end N-1. Every range starts at frame 0: a
+# range that begins later does not reproduce the full render's frames, and the
+# night's baking slice is never trimmed at either end for the same reason (a
+# slice that drops tail keys changes the frames it does keep). The scene JSON is
+# therefore identical to what a full-length round produced, and the plate is
+# shorter than the scene - which is why --check asks the file how many frames it
+# holds (tools/media.py short()) instead of trusting its name.
+#
+# The media folder holds the previous plate set as well as the current one, and
+# that is on purpose: the delivered language compositions name the previous files,
+# so a language version stays re-renderable without baking a forty-second plate
+# again. The schedule keeps it in plate.kept; --check accepts it, prune() never
+# removes it, and the Russian film plays only plate.files, so nothing can pick the
+# kept set up by accident.
+#
 # A round's record belongs to its ticket, not to this folder: no notes, review
 # reports, ledgers or archives of past rounds are kept here. --check is what
 # keeps that rule alive - it names every such file it finds in the tree, one
@@ -102,8 +123,34 @@ HYPERFRAMES="$HOME/.mahbot/hyperframes/node_modules/hyperframes/bin/hyperframes.
 # profile, because a plate is a picture and this is the picture.
 VORK=${VORK:-$HOME/.local/lib/vork-0.6.3.bak/vork}
 PROFILE=std/final
+# Per-plate sample counts, in render order. Nothing else about a plate's render
+# settings is per-plate: one profile, one seed, one denoiser.
+#
+# The landscape day plate was at 12 samples because every 8-sample run of it had
+# carried at least one non-finite mark, and no setting tried had come back clean
+# (the generator's header, "THE NON-FINITE SAMPLE"). This round measured 8
+# against 12 on the same 30 frames: 2294 ms/frame against 3053, 25 % of the
+# plate's cost, and the pair differs by mean |dluma| 1.22 with 0.37 % of pixels
+# over 10 codes - the codec-and-noise floor, not a different picture. At 1:1 in
+# the darkest part of the frame (the documents worker's bench, x 60-480,
+# y 760-1020) the two are the same picture. So 8 it is, and the plate is a
+# quarter cheaper. 6 was tried as well and rejected: 2447 ms/frame - inside the
+# noise of 8, no gain worth a softer eye highlight.
+SAMPLES_DAY_L=8
 
-night_window=$(python3 -c "import json;print(*json.load(open('timings.json'))['plate']['night']['render_window'])")
+# How many frames a plate file holds. The schedule says what the film plays
+# (`plate.<state>.frames`) and how long the performance is baked (`plate.acting`);
+# the two are separate numbers, and only the first one is a file length. A render
+# takes a prefix of the baked scene - frame 0 through frames-1 - because vork's
+# --frame-end is inclusive and a range that starts anywhere but 0 does not
+# reproduce the full render's frames.
+plate_frames() {
+  python3 -c "import json,sys;print(json.load(open('timings.json'))['plate'][sys.argv[1]]['frames'])" "$1"
+}
+# The acting slice the night scene is baked from, 21.7-26.6 s: longer than the
+# beat shows, so the slice's own tail keys stay and the frames that are delivered
+# are the same frames a full-length bake produced.
+night_bake=$(python3 -c "import json;print(*json.load(open('timings.json'))['plate']['night']['bake'])")
 
 # The four plate file names the film reads, in render order: landscape day,
 # landscape night, portrait day, portrait night. timings.json is the only place
@@ -156,11 +203,11 @@ scenes() {
   python3 "$SCENES/build_scene.py" --layout landscape --res 1920x1080 \
       --state day   --out "$SCENES/shot1080.json"
   python3 "$SCENES/build_scene.py" --layout landscape --res 1920x1080 \
-      --state night --window $night_window --out "$SCENES/shot1080-night.json"
+      --state night --window $night_bake --out "$SCENES/shot1080-night.json"
   python3 "$SCENES/build_scene.py" --layout portrait  --res 1080x1920 \
       --state day   --out "$SCENES/shot1080-vertical.json"
   python3 "$SCENES/build_scene.py" --layout portrait  --res 1080x1920 \
-      --state night --window $night_window --out "$SCENES/shot1080-vertical-night.json"
+      --state night --window $night_bake --out "$SCENES/shot1080-vertical-night.json"
 }
 
 manifest() {
@@ -290,6 +337,13 @@ for name, why in absent:
 media_bad = media.strays()
 for name, why in media_bad:
     print(f"media stray: {os.path.join(media_dir, name)} ({why})")
+# A plate is rendered to a prefix of its baked scene, so the length of the file
+# is a fact about the file: a plate one frame shorter than its clip is a clip
+# that asks for a frame that is not there, and the film would hold a still where
+# the picture should move. This is the question that a name cannot answer.
+media_short = media.short()
+for name, why in media_short:
+    print(f"media short: {os.path.join(media_dir, name)} ({why})")
 # What sits beside the delivered pair is the delivery folder's own question,
 # and a separate one again. The pair is never required to be there - a fresh
 # checkout has no delivery at all - but anything else at the top of the folder
@@ -330,9 +384,13 @@ if absent_bed:
           "produces it, so it has to be put back by hand")
     failed = True
 if media_bad:
-    print(f"media: {len(media_bad)} plate(s) or record(s) that do not belong to "
-          "the current set; delete them, or run ./build.sh --plates to replace "
-          "the set")
+    print(f"media: {len(media_bad)} plate(s) or record(s) that belong neither to "
+          "the current set nor to the kept one; delete them, or run "
+          "./build.sh --plates to replace the set")
+    failed = True
+if media_short:
+    print(f"media: {len(media_short)} plate(s) do not hold the frames their clip "
+          "asks for; run ./build.sh --plates to render them")
     failed = True
 if delivery_bad:
     print(f"delivery: {len(delivery_bad)} file(s) beside the delivered pair; "
@@ -341,44 +399,38 @@ if delivery_bad:
 if failed:
     sys.exit(1)
 print(f"media holds what the film plays: {len(media.played()) - 1} plates "
-      "and the sound bed")
+      f"and the sound bed, and the {len(media.kept())} plates the schedule "
+      "keeps for the language versions")
 EOF
 }
 
 plates() {
   mkdir -p "$OUT/plates"
+  round_started=$(date +%s)
   set -- $(plate_names)
   day_l=$1
   night_l=$2
   day_p=$3
   night_p=$4
-  # The landscape day plate is rendered at 12 samples, seed 4. Every 8-sample run
-  # of this plate carried at least one mark (seeds 0, 1, 2, 3, 4, 5: 1, 1, 5, 5,
-  # 1, 3) and 12 is not clean either - no setting tried has produced a plate with
-  # none. The count moves with the sample sequence and the residual is
-  # renderer-side; the generator's header, "THE NON-FINITE SAMPLE", has the ten
-  # runs with their counts and the one real scene bug this hunt found (the
-  # terminal's ruled lines were coplanar with its screen).
   # What the delivered files carry, counted frame by frame in each with
   # `python3 tools/sentinel_scan.py`, with the renderer's meta count and its own
-  # coordinates beside it (the face round of v101, the same geometry and the same
-  # seeds as before it):
-  #     landscape day (12, seed 4)   meta 2  file 2  - frames 362 (704,904) and
-  #                                                  523 (682,872)
+  # coordinates beside it (this round, v102: the same geometry and the same seeds
+  # as the face round of v101, the landscape day plate at 8 samples instead of
+  # 12):
+  #     landscape day (8, seed 4)    meta 1  file 0  - meta says frame 782 (680,849)
   #     landscape night (8, seed 0)  meta 0  file 0
-  #     portrait day (8, seed 0)     meta 1  file 0  - meta says frame 1047 (81,1310)
+  #     portrait day (8, seed 0)     meta 0  file 0
   #     portrait night (8, seed 0)   meta 0  file 0
-  # Where the meta and the file disagree, the file is what counts: the landscape
-  # day's frame-96 mark and the portrait day's only mark (frame 1047) are in the
-  # meta and not in the file. The film plays frames 0-983, so two marks reach the
-  # landscape film (frame 362 at 12.07 s and frame 523 at 17.43 s) and none
-  # reaches the portrait film. Both are left of the hero's head box - (704,904)
-  # against (849,706)-(1040,916) on frame 362, and (682,872) against
-  # (862,707)-(1054,919) on frame 523 - so neither is on the face, which is the
-  # one place a two-pixel mark would be visible at 1:1. The marks moved with the
-  # face: the previous set carried frame 362 and not frame 523, and the new one
-  # carries frame 523 at a single pixel that reads (106,80,111) - the top of the
-  # magenta mask rather than a saturated sample.
+  # So no mark reaches either film. Where the meta and the file disagree, the file
+  # is what counts: a sample the encoder dropped is a sample no viewer gets. The
+  # mark this round is at frame 782, which the film plays (26.07 s), at (680,849)
+  # - left of the hero's head box (849,706)-(1040,916) and not on the face, the
+  # one place a two-pixel mark would be visible at 1:1.
+  # 8 samples is where the marks used to come from: every 8-sample run of this
+  # plate in the earlier hunt carried at least one (seeds 0-5: 1, 1, 5, 5, 1, 3),
+  # and 12 carried two. The count moves with the sample sequence, so a lower
+  # sample count is not a guarantee - this run came back clean in the file, and
+  # the next one may not.
   # The rule this project works by: one sample on one frame, a couple of pixels
   # wide, is a note wherever it falls; a mark that persists across frames, grows
   # or repeats is a blocker, and then the cure is geometry, not another seed. Do
@@ -395,14 +447,45 @@ plates() {
        echo "rendered." >&2
        exit 1 ;;
   esac
+  # A plate is the prefix of the baked scene that the film plays: frame 0 through
+  # plate.<state>.frames - 1, both ends named by the schedule and neither of them
+  # derived here. --frame-start 0 is not a formality: a range that begins later
+  # does not reproduce the full render's frames (measured on the night scene at
+  # --frame-start 121: mean |dluma| 2.07 and 33 % of pixels over 2 codes against
+  # the full render at frames 121-122).
+  day_frames=$(plate_frames day)
+  night_frames=$(plate_frames night)
+  day_end=$((day_frames - 1))
+  night_end=$((night_frames - 1))
+  # ONE AT A TIME. vork locks the output folder and, more to the point, the GPU
+  # is the bottleneck: two renders at once each cost 2.2x per frame, so a pair
+  # that takes 302 s one after the other takes 308 s together (measured on 60
+  # frames of each day plate at 8 samples). The denoiser is a CPU pass after the
+  # path pass and looks like free time, but the second process steals more GPU
+  # than the first one's denoise gives back. So the four renders run in sequence,
+  # each timed and printed: a plate round's wall clock is the number a later
+  # round is compared against, and it is only reproducible if the build writes it
+  # down as it goes. The baseline this round is measured against is 7,396.5 s for
+  # four plates of 1200/147/1200/147 frames.
+  started=$(date +%s)
   "$VORK" render "$SCENES/shot1080.json" --out "$OUT/plates/$day_l" \
-      --profile "$PROFILE" --set samples=12 --set seed=4
+      --profile "$PROFILE" --set samples=$SAMPLES_DAY_L --set seed=4 \
+      --frame-start 0 --frame-end "$day_end"
+  t=$(date +%s); echo "rendered $day_l: $((t - started)) s, $day_frames frames"
+  started=$(date +%s)
   "$VORK" render "$SCENES/shot1080-night.json" --out "$OUT/plates/$night_l" \
-      --profile "$PROFILE"
+      --profile "$PROFILE" --frame-start 0 --frame-end "$night_end"
+  t=$(date +%s); echo "rendered $night_l: $((t - started)) s, $night_frames frames"
+  started=$(date +%s)
   "$VORK" render "$SCENES/shot1080-vertical.json" --out "$OUT/plates/$day_p" \
-      --profile "$PROFILE"
+      --profile "$PROFILE" --frame-start 0 --frame-end "$day_end"
+  t=$(date +%s); echo "rendered $day_p: $((t - started)) s, $day_frames frames"
+  started=$(date +%s)
   "$VORK" render "$SCENES/shot1080-vertical-night.json" \
-      --out "$OUT/plates/$night_p" --profile "$PROFILE"
+      --out "$OUT/plates/$night_p" --profile "$PROFILE" \
+      --frame-start 0 --frame-end "$night_end"
+  t=$(date +%s); echo "rendered $night_p: $((t - started)) s, $night_frames frames"
+  echo "four plates: $(( $(date +%s) - round_started )) s"
   # All four renders must be there before anything moves: moving them one by one
   # would leave a mix of moved and stranded plates if one output were absent.
   missing=
@@ -421,9 +504,11 @@ plates() {
   # the media folder, which is not in the repository.
   python3 tools/media.py place "$OUT/plates" \
       "$day_l" "$night_l" "$day_p" "$night_p"
-  # All four are in place: drop the previous plate set and its records. The
-  # keep-list is explicit (the four names above plus the sound bed), the files
-  # are listed before they go, and nothing is removed if a render failed above.
+  # All four are in place: drop a plate set from an earlier round that neither the
+  # film plays nor the schedule keeps. The previous set is NOT that set - it is
+  # in plate.kept, because the delivered language compositions name it - so this
+  # removes nothing this round. The keep-list is explicit, the files are listed
+  # before they go, and nothing is removed if a render failed above.
   python3 tools/media.py prune
   # The step is done only when the film can read every plate.
   missing=

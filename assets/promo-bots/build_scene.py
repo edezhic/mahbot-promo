@@ -10,6 +10,17 @@ generated: edit this file, never the JSON it writes. The plate's length, its
 frame rate and the stations' work windows come from ../../timings.json, which
 the film reads too.
 
+TWO LENGTHS, AND THEY ARE NOT THE SAME ONE. The performance is baked over
+`plate.acting` seconds - 40 - and that clock is what every track in the scene is
+sampled against; shortening it resamples the acting, which is a change to the
+picture. What the film plays is shorter: a prefix of the same baked scene,
+`plate.day.frames` (984) or `plate.night.frames` (123) frames, which ./build.sh
+takes with vork's `--frame-start 0 --frame-end N-1`. Nothing in this file knows
+how many frames are delivered, and nothing should: a scene is the acting, a
+plate is the part of it the film shows. The night scene is baked from the acting
+slice `plate.night.bake` (21.7-26.6 s, keys intact) and its 123 delivered frames
+are the first 123 of that slice.
+
 THE HERO'S FACE is FACE_HERO, the only face the hero has: the hairline ring in
 the skull's own material, the lens behind it with no ink painted into its own
 edge, and the lens's own glow at the centre (LENS_GLOW). There is no flag and no
@@ -18,16 +29,18 @@ scenes and scene-md5.txt are what say the plate moved.
 
 THE NON-FINITE SAMPLE. vork writes a refused sample as saturated magenta and
 records it in the render's meta; `tools/sentinel_scan.py` counts what a viewer
-actually gets, frame by frame. The four plates of the face round (v101) carry:
-    landscape day    file 2  - frames 362 (704,904) and 523 (682,872)
+actually gets, frame by frame. The four plates of this round (v102) carry:
+    landscape day    file 0  - the meta names frame 782 (680,849), which the
+                               file does not carry (8 samples, seed 4)
     landscape night  file 0
-    portrait day     file 0  - the meta names frame 1047 (81,1310), which the
-                               file does not carry
+    portrait day     file 0
     portrait night   file 0
-The marks are a couple of pixels on one frame each, both left of the hero's head
-and off the face. They are renderer-side and they move with the sample sequence:
-the previous set carried frame 362 and not 523, at the same seed and the same
-sample count. The rule this project works by is in build.sh beside the render
+The mark in the meta is a single pixel on one frame, left of the hero's head and
+off the face. It is renderer-side and it moves with the sample sequence: the
+face round (v101) carried two in the landscape day's file at 12 samples - frames
+362 (704,904) and 523 (682,872) - and this one at 8 samples carries none in any
+file. A mark that survives the encoder is a couple of pixels on one frame; it is
+a note, not a blocker, unless it persists, grows or repeats. The rule this project works by is in build.sh beside the render
 call: one sample on one frame is a note wherever it falls; a mark that persists,
 grows or repeats is a blocker, and then the cure is geometry, not another seed.
 """
@@ -6394,7 +6407,9 @@ def main():
     ap.add_argument("--out", default="shot1080.json")
     ap.add_argument("--res", default="1920x1080")
     ap.add_argument("--duration", type=float, default=None,
-                    help="plate length; timings.json's plate.duration by default")
+                    help="how long the performance is baked; timings.json's "
+                         "plate.acting by default. Not the length of the file "
+                         "that is rendered: a render takes a prefix of this")
     ap.add_argument("--fps", type=int, default=None,
                     help="timings.json's fps by default")
     ap.add_argument("--layout", default="landscape",
@@ -6414,7 +6429,7 @@ def main():
     if args.selftest:
         raise SystemExit(selftest())
     w, h = (int(v) for v in args.res.lower().split("x"))
-    duration = (float(TIMINGS["plate"]["duration"]) if args.duration is None
+    duration = (float(TIMINGS["plate"]["acting"]) if args.duration is None
                 else args.duration)
     fps = TIMINGS["fps"] if args.fps is None else args.fps
     scene = build(res=(w, h), duration=duration, fps=fps,

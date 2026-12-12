@@ -11,10 +11,11 @@ counts, frame by frame, over every frame of the file.
 
 The mask is magenta = R >= 100, B >= 110, G <= 80. The violet the film itself
 uses (#9b8cff) sits around (156,140,255) and the documents station's authored
-seal is the same family, so neither can fire: across the delivered set this mask
-fired on no frame of the plates or the films but the one described in the
-generator's header. It is still a colour threshold, not a semantic one - read a
-hit's coordinates against the frame before believing it.
+seal is the same family, so neither can fire: the delivered set (v102) fires on
+no frame of the four plates or the two films, and the earlier set (v100) fired on
+two frames of the landscape day plate, described in the generator's header. It is
+still a colour threshold, not a semantic one - read a hit's coordinates against
+the frame before believing it.
 
 This is a report, not a gate: it exits 0 whether it finds a mark or not, and
 exits 2 only if a file could not be read to its end - a missing path, a file
@@ -22,7 +23,7 @@ that is not a video, or a truncated one. A partial decode is never reported as a
 clean file: ffmpeg's exit status, anything it writes to stderr (it runs at
 -v error) and the decoded count against the container's own are all checked, so
 a truncated stream that exits 0 with a quiet container count is still caught.
-It is not part of ./build.sh - decoding a 40 s plate takes ten seconds and
+It is not part of ./build.sh - decoding a whole plate takes ten seconds and
 belongs in a review, not in an instant manifest check.
 """
 import argparse
@@ -32,7 +33,7 @@ import tempfile
 
 # Byte-value thresholds, applied through bytes.translate: one lookup table per
 # channel, then the three masks are ANDed as big integers, which keeps the whole
-# frame in C and a 1200-frame plate down to about ten seconds.
+# frame in C and a plate of a thousand frames down to about ten seconds.
 T_R = bytes(1 if i >= 100 else 0 for i in range(256))
 T_G = bytes(1 if i <= 80 else 0 for i in range(256))
 T_B = bytes(1 if i >= 110 else 0 for i in range(256))

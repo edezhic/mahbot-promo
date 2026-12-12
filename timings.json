@@ -29,22 +29,34 @@
     ]
   },
   "plate": {
-    "duration": 40,
+    "acting": 40,
     "day": {
       "start": 0,
       "duration": 32.8,
-      "media_start": 0
+      "media_start": 0,
+      "frames": 984
     },
     "night": {
       "start": 21.7,
       "duration": 4.1,
       "media_start": 0,
-      "render_window": [
+      "frames": 123,
+      "bake": [
         21.7,
         26.6
       ]
     },
     "files": {
+      "landscape": {
+        "day": "bots-v102.mp4",
+        "night": "bots-v102n.mp4"
+      },
+      "portrait": {
+        "day": "bots-v102-vertical.mp4",
+        "night": "bots-v102n-vertical.mp4"
+      }
+    },
+    "kept": {
       "landscape": {
         "day": "bots-v100.mp4",
         "night": "bots-v100n.mp4"
