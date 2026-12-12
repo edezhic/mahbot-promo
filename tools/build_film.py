@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
-"""Renders the two film compositions from one template and two cut files.
+"""Renders the film compositions from one template, two cut files and a copy file.
 
 `src/film.tmpl.html` is the film: its CSS, its markup and its timeline, written
 once. `src/cuts/<cut>.json` carries only what a viewport decides - the frame's
 size, where each object sits, the ids and shadows that differ, the plate files -
-and `timings.json` carries the schedule. The generated `index.html` and
-`index-vertical.html` hold literal values, so hyperframes renders exactly what
-is on disk and nothing is fetched or computed at frame 0.
+`src/lang/<tag>.json` carries every word a viewer reads, and `timings.json`
+carries the schedule. The generated `index.html` and `index-vertical.html` hold
+literal values, so hyperframes renders exactly what is on disk and nothing is
+fetched or computed at frame 0.
+
+The default language is Russian: a plain run writes `index.html` and
+`index-vertical.html` and nothing else. A language version is produced only when
+`--lang TAG` names it, and it is written beside the Russian pair as
+`index-<tag>.html` / `index-vertical-<tag>.html`, declaring its own `lang`. A
+language file may carry per-cut CSS overrides for a text block that the
+translation makes longer or shorter; it may not change the Russian layout,
+because the Russian run never reads it.
 
 A token is `{{name}}`; a cut value may itself hold timing tokens, so the
 substitution runs until the text is clean.
 """
+import argparse
 import json
 import os
 import re
@@ -24,6 +34,10 @@ CUTS = {
     "landscape": "index.html",
     "portrait": "index-vertical.html",
 }
+# The language the film ships in. Its files keep the names they have always had,
+# so a build that names no language rewrites exactly the same two files.
+DEFAULT_LANG = "ru"
+LANG_DIR = os.path.join(ROOT, "src", "lang")
 
 TOKEN = re.compile(r"\{\{([a-z0-9_.]+)\}\}")
 
@@ -78,11 +92,48 @@ def schedule(cut):
     return v
 
 
-def render(cut):
+def languages():
+    """Every language file in src/lang, by tag."""
+    found = {}
+    for name in sorted(os.listdir(LANG_DIR)):
+        if name.endswith(".json"):
+            data = json.load(open(os.path.join(LANG_DIR, name)))
+            found[data["tag"]] = data
+    return found
+
+
+def copy_values(lang, data):
+    """The seventeen strings, as `t.*` tokens. The set is checked against the
+    template below, so a language that misses or invents a line fails loudly
+    instead of leaving Russian on screen."""
+    v = {}
+    for key, text in data["copy"].items():
+        v["t." + key] = text
+    return v
+
+
+def out_name(cut, lang):
+    """The file a language's cut is written to. The Russian names are the ones
+    the build has always written; a language sits beside them under its tag."""
+    name = CUTS[cut]
+    if lang == DEFAULT_LANG:
+        return name
+    return name[:-len(".html")] + "-" + lang + ".html"
+
+
+def render(cut, lang, data):
     template = open(os.path.join(ROOT, "src", "film.tmpl.html")).read()
     values = schedule(cut)
+    values["lang"] = lang
+    values.update(copy_values(lang, data))
     for key, value in json.load(open(os.path.join(ROOT, "src", "cuts",
                                                   f"{cut}.json"))).items():
+        values[key] = TOKEN.sub(lambda m: values[m.group(1)], value)
+    # A translation is longer or shorter than the Russian, and the block it sits
+    # in may need a size or a position of its own. Only that block: the
+    # overrides a language file carries are the cut tokens above, re-decided for
+    # this language, and the Russian run never reads them.
+    for key, value in data.get("cuts", {}).get(cut, {}).items():
         values[key] = TOKEN.sub(lambda m: values[m.group(1)], value)
     out = []
     for line in template.split("\n"):
@@ -102,11 +153,39 @@ def render(cut):
     return TOKEN.sub(lambda m: values[m.group(1)], text)
 
 
+def template_copy_keys():
+    """Every `t.*` token the template asks for - the definitive list of what a
+    language has to translate."""
+    text = open(os.path.join(ROOT, "src", "film.tmpl.html")).read()
+    return sorted(k[len("t."):] for k in set(TOKEN.findall(text))
+                  if k.startswith("t."))
+
+
 def main():
-    for cut, out in CUTS.items():
-        text = render(cut)
-        open(os.path.join(FILM, out), "w").write(text)
-        print(f"wrote {out}: {len(text.splitlines())} lines ({cut})")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--lang", action="append", default=None,
+                    help="a language tag to write (repeatable); default: the "
+                         f"Russian pair, {DEFAULT_LANG}")
+    args = ap.parse_args()
+    known = languages()
+    wanted = args.lang or [DEFAULT_LANG]
+    for lang in wanted:
+        if lang not in known:
+            sys.exit(f"no copy file for language {lang!r} in src/lang "
+                     f"(have: {', '.join(sorted(known))})")
+    need = template_copy_keys()
+    for lang in wanted:
+        have = sorted(known[lang]["copy"])
+        if have != need:
+            sys.exit(f"{lang}: copy keys do not match the template "
+                     f"(missing: {sorted(set(need) - set(have))}; "
+                     f"extra: {sorted(set(have) - set(need))})")
+    for lang in wanted:
+        for cut, _ in CUTS.items():
+            text = render(cut, lang, known[lang])
+            out = out_name(cut, lang)
+            open(os.path.join(FILM, out), "w").write(text)
+            print(f"wrote {out}: {len(text.splitlines())} lines ({cut}, {lang})")
 
 
 if __name__ == "__main__":

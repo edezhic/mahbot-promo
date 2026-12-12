@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The delivery folder's own bookkeeping: the two names a film render delivers
+"""The delivery folder's own bookkeeping: the names a film render delivers
 under, what it leaves beside them, and what it clears.
 
 A film render writes its output to generated/ under two stable names, one per
@@ -8,6 +8,18 @@ them with `plan`, and ./build.sh --check asks this module whether the folder
 holds anything else. A name the build writes and a name the check expects
 cannot drift apart, because there is one list.
 
+A language version is a delivery too, under its own names: the Russian pair is
+written by every build, a language pair only when a request names the language
+(`plan-lang`). The check keeps every language delivery it finds - it neither
+requires one nor calls one stale - so a default build or a later check never
+touches a language version that has already been delivered.
+
+The film's own language - Russian - is not a language version and has no
+language names: its delivery IS the pair, written by every build. A name like
+mahbot-promo-ru-1920x1080.mp4 is therefore a second copy of a film that already
+has a delivery, so nothing here produces one, `plan-lang ru` is refused, and a
+file under that name is a stray the check names and prune removes.
+
 Only the top level of the folder is this module's business, and only files in
 it. generated/plates/ is where vork writes a plate before the build places it;
 it is a subfolder, it belongs to media.py, and nothing here touches it.
@@ -15,23 +27,32 @@ it is a subfolder, it belongs to media.py, and nothing here touches it.
   python3 tools/delivery.py plan      the two deliveries and the temporary name
                                       each render writes before the move, one
                                       "NAME TEMP" line each, landscape first
+  python3 tools/delivery.py plan-lang TAG
+                                      the same for one language's pair. The
+                                      film's own language is refused here: it
+                                      is the pair, not a version, and a second
+                                      copy under a language name is never
+                                      written.
   python3 tools/delivery.py prune DIR list, then remove, what an earlier
                                       delivery left in DIR - a pair under an
                                       older name and a temporary file an
                                       interrupted render left behind. It
                                       removes only names this build writes,
-                                      never the pair, never anything it does not
-                                      recognise, and nothing at all unless both
-                                      deliveries are in place first: leaving an
-                                      old file behind is the cheap failure,
-                                      losing the delivery is the expensive one.
+                                      never the pair, never a language's pair,
+                                      never anything it does not recognise, and
+                                      nothing at all unless both deliveries are
+                                      in place first: leaving an old file
+                                      behind is the cheap failure, losing the
+                                      delivery is the expensive one.
   python3 tools/delivery.py stray DIR name every file in DIR that is not the
-                                      pair, with why it cannot stay; exit 1 if
-                                      there is one. An absent folder holds
-                                      nothing extra, and a missing pair is not
-                                      this question - a fresh checkout has no
-                                      delivery and that is not a stray.
+                                      pair or a language pair, with why it
+                                      cannot stay; exit 1 if there is one. An
+                                      absent folder holds nothing extra, and a
+                                      missing pair is not this question - a
+                                      fresh checkout has no delivery and that
+                                      is not a stray.
 """
+import json
 import os
 import sys
 
@@ -45,11 +66,55 @@ PREFIX = "mahbot-promo"
 TEMP_SUFFIX = ".tmp.mp4"
 # A Finder artefact is neither a delivery nor a person's file.
 DS_STORE = ".DS_Store"
+# The language tags, from the copy files themselves: a tag exists where its copy
+# exists, so this list cannot drift from src/lang.
+LANG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "src", "lang")
+SIZES = ("1920x1080", "1080x1920")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_film  # the one place the film's own language is decided
+
+
+def is_version(lang):
+    """Whether a tag names a language version. The film's own language is not
+    one: its delivery is the pair every build writes, so it has no names of its
+    own and a second copy under a language name is never produced."""
+    return lang != build_film.DEFAULT_LANG
+
+
+
+def languages():
+    """Every language tag that has a copy file, sorted."""
+    tags = []
+    if os.path.isdir(LANG_DIR):
+        for name in sorted(os.listdir(LANG_DIR)):
+            if name.endswith(".json"):
+                with open(os.path.join(LANG_DIR, name)) as fh:
+                    tags.append(json.load(fh)["tag"])
+    return tags
 
 
 def names():
     """The two delivery names, landscape first."""
     return list(DELIVERIES)
+
+
+def language_names(lang):
+    """One language's pair, landscape first: its own names, never the pair's.
+    The film's own language has no language names at all."""
+    if not is_version(lang):
+        raise ValueError("the film's own language has no language names: " + lang)
+    return [f"{PREFIX}-{lang}-{size}.mp4" for size in SIZES]
+
+
+def all_names():
+    """The pair and every language pair - what the folder may legitimately hold."""
+    out = list(DELIVERIES)
+    for lang in languages():
+        if is_version(lang):
+            out.extend(language_names(lang))
+    return out
 
 
 def temp_name(name):
@@ -63,6 +128,12 @@ def plan():
     """The two deliveries with the temporary name each render writes, landscape
     first: the one list ./build.sh reads its names from."""
     return [(name, temp_name(name)) for name in DELIVERIES]
+
+
+def plan_lang(lang):
+    """One language's pair with its temporary names, landscape first. Raises
+    ValueError for the film's own language, which is the pair itself."""
+    return [(name, temp_name(name)) for name in language_names(lang)]
 
 
 def _is_temp(name):
@@ -88,11 +159,11 @@ def _why_extra(name):
 
 
 def _extras(folder):
-    """Every file at the top of the folder that is not one of the pair, sorted.
-    Subfolders are not files and are not listed."""
+    """Every file at the top of the folder that is not one of the pair or a
+    language pair, sorted. Subfolders are not files and are not listed."""
     if not os.path.isdir(folder):
         return []
-    keep = set(DELIVERIES)
+    keep = set(all_names())
     found = []
     for name in sorted(os.listdir(folder)):
         if name in keep or name == DS_STORE:
@@ -140,16 +211,32 @@ def prune(folder):
 
 
 USAGE = """usage: python3 tools/delivery.py plan
+       python3 tools/delivery.py plan-lang TAG
        python3 tools/delivery.py prune DIR
        python3 tools/delivery.py stray DIR"""
 
 
 def main(argv):
-    if len(argv) < 2 or argv[1] not in ("plan", "prune", "stray"):
+    if len(argv) < 2 or argv[1] not in ("plan", "plan-lang", "prune", "stray"):
         print(USAGE, file=sys.stderr)
         return 2
     if argv[1] == "plan":
         for name, temp in plan():
+            print(name + " " + temp)
+        return 0
+    if argv[1] == "plan-lang":
+        tag = argv[2] if len(argv) > 2 else ""
+        if tag not in languages():
+            print("no copy file for language " + tag
+                  + " in src/lang (have: " + ", ".join(languages()) + ")",
+                  file=sys.stderr)
+            return 2
+        if not is_version(tag):
+            print(tag + " is the film's own version, not a language version: "
+                  "./build.sh writes it as the pair, and it has no names of its "
+                  "own", file=sys.stderr)
+            return 2
+        for name, temp in plan_lang(tag):
             print(name + " " + temp)
         return 0
     if len(argv) < 3:

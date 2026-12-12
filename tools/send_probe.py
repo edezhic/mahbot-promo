@@ -34,6 +34,8 @@ SCENES = {"landscape": "assets/promo-bots/shot1080.json",
           "portrait": "assets/promo-bots/shot1080-vertical.json"}
 COMPOSITIONS = {"landscape": "assets/promo-film/index.html",
                 "portrait": "assets/promo-film/index-vertical.html"}
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_film  # the one place a language's composition name is decided
 HEADS = {"hero": "assistHeadShell", "docs": "head_docsShell",
          "code": "head_codeShell", "media": "head_mediaShell",
          "net": "head_netShell"}
@@ -44,11 +46,13 @@ LIMBS = ["arm_assist_1Fore", "arm_assist_1Palm", "arm_assist_-1Fore",
 FPS = 30
 
 
-def dom_rects(cut, step=1):
+def dom_rects(cut, lang="ru", step=1):
     """The message's client rect per frame, from the composition's own timeline."""
-    comp = os.path.join(ROOT, COMPOSITIONS[cut])
-    sel = os.path.join(ROOT, "build", f"send-probe-selectors-{cut}.json")
-    out = os.path.join(ROOT, "build", f"send-probe-path-{cut}.json")
+    comp = os.path.join(ROOT, "assets", "promo-film",
+                        build_film.out_name(cut, lang))
+    tag = "" if lang == "ru" else "-" + lang
+    sel = os.path.join(ROOT, "build", f"send-probe-selectors-{cut}{tag}.json")
+    out = os.path.join(ROOT, "build", f"send-probe-path-{cut}{tag}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(sel, "w") as fh:
         json.dump([{"selector": "#sent", "label": "sent", "start": 6.6,
@@ -265,6 +269,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cut", default="both",
                     choices=["landscape", "portrait", "both"])
+    ap.add_argument("--lang", default="ru",
+                    help="the language of the composition to read (ru)")
     ap.add_argument("--from", dest="f0", type=int, default=198)
     ap.add_argument("--to", dest="f1", type=int, default=299)
     ap.add_argument("--arrival", type=int, default=8,
@@ -282,14 +288,14 @@ def main():
     times = [n / FPS for n in range(args.f0, args.f1 + 1)]
     summary = {}
     for cut in cuts:
-        rects = dom_rects(cut)
+        rects = dom_rects(cut, args.lang)
         if rects is None:
             continue
         names = list(HEADS.values()) + LIMBS
         boxes = ask(SCENES[cut], names, times)
         if boxes is None:
             continue
-        print(f"\n=== {cut}: frames {args.f0}-{args.f1} "
+        print(f"\n=== {cut} ({args.lang}): frames {args.f0}-{args.f1} "
               f"({len(times)} times, plate {SCENES[cut]})")
         rows = [(n, rects.get(n)) for n in range(args.f0, args.f1 + 1)]
         print("frame      rect                  head gaps (box / silhouette) "

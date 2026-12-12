@@ -33,6 +33,8 @@ SCENES = {"landscape": "assets/promo-bots/shot1080.json",
           "portrait": "assets/promo-bots/shot1080-vertical.json"}
 COMPOSITIONS = {"landscape": "assets/promo-film/index.html",
                 "portrait": "assets/promo-film/index-vertical.html"}
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_film  # the one place a language's composition name is decided
 
 HEADS = ["head_docs", "head_code", "head_media", "head_net", "assistHead"]
 BEADS = ["head_docsTip", "head_codeTip", "head_mediaTip", "head_netTip",
@@ -84,14 +86,17 @@ def ask_boxes(scene, names, times):
     return out
 
 
-def dom_path(cut, step, dom):
+def dom_path(cut, lang, step, dom):
     """The composition's own overlay boxes per frame, or None when unreadable."""
-    comp = COMPOSITIONS[cut]
+    comp = os.path.join("assets", "promo-film", build_film.out_name(cut, lang))
     if not os.path.exists(os.path.join(ROOT, comp)):
         say(f"no composition at {comp}; nothing measured")
         return None
-    sel = os.path.join(ROOT, "build", f"dom-selectors-{cut}.json")
-    out = os.path.join(ROOT, "build", f"dom-path-{cut}.json")
+    # The Russian run keeps the names the check has always written; a language
+    # sits beside them under its tag, so the two cannot overwrite each other.
+    tag = "" if lang == "ru" else "-" + lang
+    sel = os.path.join(ROOT, "build", f"dom-selectors-{cut}{tag}.json")
+    out = os.path.join(ROOT, "build", f"dom-path-{cut}{tag}.json")
     try:
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(sel, "w") as fh:
@@ -132,7 +137,7 @@ def overlap(a, b):
 
 def measure(args, timings):
     """Every short and steady cover, or None when there was nothing to measure."""
-    path = dom_path(args.cut, args.step, timings["dom"])
+    path = dom_path(args.cut, args.lang, args.step, timings["dom"])
     if path is None:
         return None
     times = [f["t"] for f in path["frames"]]
@@ -207,6 +212,8 @@ def main():
         description="Report where the film's overlays land on the plate's "
                     "heads, beads and palms. A diagnostic: it always exits 0.")
     ap.add_argument("--cut", default="landscape", choices=sorted(SCENES))
+    ap.add_argument("--lang", default="ru",
+                    help="the language of the composition to measure (ru)")
     ap.add_argument("--step", type=int, default=1,
                     help="sample every Nth frame (default every frame)")
     ap.add_argument("--min-coverage", type=float, default=0.85,
@@ -224,12 +231,14 @@ def main():
         found = measure(args, timings)
         if found is None:
             if args.json:
-                print(json.dumps({"cut": args.cut, "measured": False}, indent=1))
+                print(json.dumps({"cut": args.cut, "lang": args.lang,
+                                  "measured": False}, indent=1))
             return 0
         short, steady = found
         if args.json:
-            print(json.dumps({"cut": args.cut, "measured": True,
-                              "short": short, "steady": steady}, indent=1))
+            print(json.dumps({"cut": args.cut, "lang": args.lang,
+                              "measured": True, "short": short,
+                              "steady": steady}, indent=1))
             return 0
         for r in short:
             print(f"short cover: frame {r['frame']}, {r['object']} under "
@@ -240,7 +249,7 @@ def main():
             print(f"{mark}: frame {r['frame']}, {r['object']} under "
                   f"{r['label']} ({r['overlay']}) by {r['coverage']:.0%} "
                   f"for {r['frames']} frame(s) at {r['time']:.2f}s")
-        print(f"{args.cut}: {len(short)} short cover(s), "
+        print(f"{args.cut} ({args.lang}): {len(short)} short cover(s), "
               f"{len(steady)} steady cover(s)")
     except Exception as e:  # a diagnostic never fails anything that calls it
         say(f"could not measure ({e.__class__.__name__}: {e}); nothing measured")

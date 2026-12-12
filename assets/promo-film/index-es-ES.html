@@ -1,0 +1,903 @@
+<!doctype html>
+<!-- The film, written once. assets/promo-film/index.html and
+     assets/promo-film/index-vertical.html are generated from this file by
+     tools/build_film.py: what a viewport decides (frame size, where each object
+     sits, the ids and shadows that differ, the plate files) is in
+     src/cuts/<cut>.json, and the schedule is in timings.json. Edit those, never
+     the generated files. -->
+<html lang="es-ES">
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #05060a;
+        --ink: #f4f2ef;
+        --muted: #939aa6;
+        --teal: #46e3c0;
+        --violet: #9b8cff;
+      }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #root {
+        position: relative; width: 1920px; height: 1080px; overflow: hidden;
+        background: var(--bg);
+        font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      .layer { position: absolute; inset: 0; }
+      .glow { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
+      #g1 { left: -280px; top: -260px; width: 1200px; height: 1000px;
+            background: radial-gradient(ellipse closest-side, rgba(88, 186, 206, 0.075), rgba(88, 186, 206, 0.028) 55%, transparent 100%); }
+      #g2 { right: -320px; bottom: -340px; width: 1300px; height: 1100px;
+            background: radial-gradient(ellipse closest-side, rgba(150, 140, 255, 0.19), rgba(150, 140, 255, 0.07) 55%, transparent 100%); }
+      #g3 { left: 40%; top: 30%; width: 900px; height: 700px;
+            background: radial-gradient(ellipse closest-side, rgba(120, 175, 255, 0.09), rgba(120, 175, 255, 0.03) 55%, transparent 100%); }
+      #warm {
+        position: absolute; inset: 0;
+        background: linear-gradient(180deg, rgba(5, 6, 10, 0.20) 0%, rgba(5, 6, 10, 0.26) 44%, rgba(5, 6, 10, 0.05) 74%, rgba(5, 6, 10, 0.12) 100%);
+      }
+      #vignette {
+        position: absolute; inset: 0;
+        background: radial-gradient(122% 96% at 50% 46%, transparent 66%, rgba(0, 0, 0, 0.26) 100%);
+      }
+      #expo { position: absolute; inset: 0; background: #05060a; opacity: 0; pointer-events: none; }
+      #grain {
+        position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.9'/></svg>");
+      }
+      #root > video.botsbg {
+        position: absolute; inset: 0; width: 1920px; height: 1080px;
+        object-fit: cover; opacity: 1;
+      }
+      #particles { position: absolute; inset: 0; }
+      .p {
+        position: absolute; width: 3px; height: 3px; border-radius: 50%;
+        background: #d8ecff; opacity: 0; filter: blur(0.4px);
+        box-shadow: 0 0 7px rgba(190, 225, 255, 0.85);
+      }
+      #hud { position: absolute; inset: 0; opacity: 0; }
+      #hud .l, #hud .r {
+        position: absolute; top: 52px; font-size: 17px; letter-spacing: 0.34em;
+        text-transform: uppercase; color: #8f97a4;
+      }
+      #hud .l { left: 92px; }
+      #hud .r { right: 92px; }
+      #hud .line { position: absolute; top: 84px; height: 1px; background: rgba(255, 255, 255, 0.12); }
+      #hud .line.l { left: 92px; width: 120px; }
+      #hud .line.r { right: 92px; width: 120px; }
+      #progress {
+        position: absolute; left: 0; bottom: 0; height: 3px; width: 1920px;
+        background: linear-gradient(90deg, var(--teal), var(--violet));
+        transform-origin: 0% 50%; opacity: 0.75;
+      }
+      .cap {
+        position: absolute; left: 0; width: 100%; text-align: center; top: 196px;
+        font-size: 64px; font-weight: 300; letter-spacing: -0.014em; color: #dfe4ec; margin: 0;
+        text-shadow: 0 3px 22px rgba(0, 0, 0, 0.95), 0 0 46px rgba(0, 0, 0, 0.85);
+      }
+      .cap b { font-weight: 600; color: var(--teal); }
+      .eyebrow {
+        font-size: 20px; letter-spacing: 0.42em; text-transform: uppercase;
+        color: var(--teal); font-weight: 500;
+      }
+      #s1 { position: absolute; inset: 0; }
+      #halo {
+        position: absolute; left: 50%; top: 300px; width: 1100px; height: 520px; margin-left: -550px;
+        background: radial-gradient(ellipse closest-side, rgba(70, 227, 192, 0.22), rgba(70, 227, 192, 0.08) 55%, transparent 100%); filter: blur(30px);
+      }
+      #brand {
+        position: absolute; left: 0; width: 100%; top: 356px; margin: 0; text-align: center;
+        font-size: 202px; font-weight: 600; letter-spacing: -0.048em; line-height: 1;
+      }
+      #brand span { display: inline-block; will-change: transform; }
+      #rule1 {
+        position: absolute; left: 50%; top: 604px; width: 132px; height: 2px; margin-left: -66px;
+        background: linear-gradient(90deg, transparent, var(--teal), transparent);
+      }
+      #tag1 {
+        position: absolute; left: 0; width: 100%; top: 646px; margin: 0; text-align: center;
+        font-size: 62px; font-weight: 300; letter-spacing: 0.004em; color: #ece9e5;
+        text-shadow: 0 3px 24px rgba(0, 0, 0, 0.95), 0 0 52px rgba(0, 0, 0, 0.85);
+      }
+
+      #scrim1 {
+        position: absolute; left: 0; top: 700px; width: 1920px; height: 300px;
+        background: radial-gradient(ellipse 940px 200px at 50% 50%, rgba(5, 6, 10, 0.56), rgba(5, 6, 10, 0.22) 64%, transparent 100%);
+      }
+      #s2 { position: absolute; inset: 0; }
+      #panel {
+        position: absolute; left: 400px; top: 78px; width: 1120px;
+        background: linear-gradient(180deg, rgba(36, 38, 44, 0.93), rgba(23, 25, 30, 0.95));
+        border: 1px solid rgba(255, 255, 255, 0.075); border-radius: 28px;
+        box-shadow: 0 70px 160px rgba(0, 0, 0, 0.78), 0 0 130px rgba(70, 227, 192, 0.07), 0 0 0 1px rgba(70, 227, 192, 0.06),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        overflow: hidden; transform-origin: 50% 0%;
+      }
+      #bar {
+        height: 62px; display: flex; align-items: center; gap: 11px; padding: 0 28px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.018);
+      }
+      #bar i { width: 12px; height: 12px; border-radius: 50%; background: #2c2e32; display: block; }
+      #bar .wm { margin-left: 16px; font-size: 22px; font-weight: 500; letter-spacing: -0.01em; color: #dcdee2; }
+      #bar .st {
+        margin-left: auto; font-size: 17px; letter-spacing: 0.18em; text-transform: uppercase; color: #767c86;
+      }
+      #bar .st::before {
+        content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--teal); margin-right: 11px; vertical-align: 1px;
+        box-shadow: 0 0 10px rgba(70, 205, 190, 0.60);
+      }
+      #body { padding: 34px 40px 30px 40px; }
+      #req { display: flex; justify-content: flex-start; position: relative; }
+      #ans { margin-top: 8px; position: relative; transform-origin: 60% 50%;
+             display: flex; flex-direction: column; align-items: flex-end; }
+      #input {
+        margin-top: 26px; height: 62px; border-radius: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.075); background: rgba(255, 255, 255, 0.026);
+        display: flex; align-items: center; padding: 0 26px; gap: 15px;
+      }
+      #input .caret { width: 2px; height: 28px; background: var(--teal); display: block; }
+      #dtxt {
+        font-size: 34px; line-height: 1.4; letter-spacing: 0.004em; color: #dfe3ea;
+        white-space: nowrap; position: relative; display: inline-block; isolation: isolate;
+        text-shadow: 0 0.03em 0.16em rgba(4, 6, 10, 0.98), 0 0 0.40em rgba(4, 6, 10, 0.86);
+      }
+      /* The message he types, as one object of its own. It is not a child of the
+         window: the window clips its body and then lifts, so a line kept inside
+         could only be uncovered by the window's edge - the one thing this send
+         must not look like. This node sits exactly where the composer's text
+         sits while he types (the cut carries its screen position per frame,
+         taken from this composition's own rects, so it follows the window's
+         scale), and on the send it leaves through the window's bottom edge and
+         flies into the hero's hand. One string, from the field to the palm:
+         nothing is retyped, nothing replaces anything. */
+      #sent {
+        position: absolute; left: 0; top: 0; opacity: 0;
+        transform-origin: 0 0; will-change: transform, opacity;
+      }
+      #sent .sbg {
+        position: absolute; left: -0.62em; right: -0.62em; top: -0.30em; bottom: -0.30em;
+        border-radius: 50%; opacity: 0; pointer-events: none; z-index: -1;
+        background: radial-gradient(ellipse closest-side, rgba(4, 6, 10, 0.88), rgba(4, 6, 10, 0.56) 62%, transparent 100%);
+        filter: blur(0.34em);
+      }
+      .msg {
+        max-width: 75%; width: fit-content; padding: 10px; border-radius: 8px; box-sizing: border-box;
+        font-size: 34px; line-height: 1.4; letter-spacing: 0.004em; color: #e6e4d9;
+        background: rgba(52, 51, 49, 0.55);
+      }
+      #ans .msg { display: flex; align-items: center; gap: 12px; background: rgba(58, 169, 159, 0.16);
+                  position: relative; }
+      #ans .role { flex: 0 0 24px; width: 24px; height: 24px; display: block; }
+      #ans .role svg { width: 100%; height: 100%; fill: none; stroke: #3aa99f; stroke-width: 1.7;
+                       stroke-linecap: round; stroke-linejoin: round; }
+      #ans .dots { display: inline-flex; align-items: center; gap: 5px; margin-left: 11px; }
+      #ans .dots i { width: 6px; height: 6px; border-radius: 50%; background: #3aa99f; display: block; opacity: 0.22; }
+      #dig { margin-top: 8px; width: max-content; margin-left: auto; }
+      #dig .msg {
+        max-width: none;
+        display: flex; align-items: center; gap: 18px;
+        background: rgba(16, 15, 15, 0.72);
+        font-size: 40px; line-height: 1.2;
+      }
+      #dig .msg { position: relative; }
+      #dig .dg { flex: 0 0 26px; width: 26px; height: 26px; display: block; position: relative; }
+      #dig .dg svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: none;
+                     stroke: var(--teal); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      .plate {
+        display: inline-block; padding: 9px 22px; border-radius: 999px;
+        background: rgba(6, 8, 12, 0.70); border: 1px solid rgba(255, 255, 255, 0.075);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      #s3 { position: absolute; inset: 0; }
+      #s3scale { position: absolute; inset: 0; }
+      #acard {
+        position: absolute; left: 360px; top: 331px; width: 1200px; height: 176px; box-sizing: border-box;
+        display: block;
+        border-radius: 26px; border: 1px solid rgba(255, 255, 255, 0.085);
+        background: linear-gradient(120deg, rgba(52, 55, 63, 0.985), rgba(35, 38, 45, 0.99));
+        box-shadow: 0 60px 140px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        padding: 0 52px;
+      }
+      #acard .ahead { height: 176px; display: flex; align-items: center; }
+      #acard .arowclip { position: absolute; inset: 0; overflow: hidden; border-radius: 26px; }
+      #acard .arow {
+        position: absolute; left: 52px; right: 52px; top: 176px; height: 68px; box-sizing: border-box;
+        display: flex; align-items: center; gap: 24px; padding: 0 26px;
+        border-radius: 14px; border: 1px solid rgba(70, 227, 192, 0.20);
+        background: rgba(70, 227, 192, 0.045); opacity: 0;
+      }
+      #acard .arow .ag { flex: 0 0 34px; width: 34px; height: 34px; }
+      #acard .arow .ag svg { width: 100%; height: 100%; fill: none; stroke: var(--teal);
+                             stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      #acard .arow .adoc { flex: 1 1 auto; display: flex; align-items: baseline;
+                           justify-content: space-between; gap: 20px; }
+      #acard .arow .adoc .an { font-size: 36px; line-height: 1; font-weight: 500;
+                               color: #e6e9ee; letter-spacing: 0.005em; }
+      #acard .arow .aok { flex: 0 0 34px; width: 34px; height: 34px; opacity: 0; }
+      #acard .arow .aok svg { width: 100%; height: 100%; fill: none; stroke: var(--teal);
+                              stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+                              filter: drop-shadow(0 0 10px rgba(70, 205, 190, 0.55)); }
+      #acard .atitle { margin: 0; font-size: 56px; font-weight: 500; letter-spacing: -0.025em; }
+      #acard .ameta { margin: 0 132px 0 auto; font-size: 40px; color: #8f959f; letter-spacing: 0.04em;
+                      font-variant-numeric: tabular-nums; }
+      #acard .ameta b { color: #c3c9d2; font-weight: 500; }
+      #acard .aroll { display: inline-block; overflow: hidden; vertical-align: top; line-height: 1.04; }
+      #acard .aroll b { display: block; }
+      #atoggle {
+        position: absolute; right: 52px; top: 69px; width: 92px; height: 52px; border-radius: 26px;
+        background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      #atoggle i {
+        position: absolute; left: 5px; top: 5px; width: 40px; height: 40px; border-radius: 50%;
+        background: #6b717b; display: block;
+      }
+      #s4 { position: absolute; inset: 0; }
+      #cards { position: absolute; left: 195px; top: 300px; width: 1530px; display: flex; gap: 30px; }
+      .card {
+        box-sizing: border-box; width: 490px; height: 252px; border-radius: 24px; padding: 36px 30px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: linear-gradient(160deg, rgba(22, 24, 29, 0.94), rgba(9, 10, 13, 0.96));
+        box-shadow: 0 34px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .card .num { font-size: 20px; letter-spacing: 0.32em; color: var(--teal); font-weight: 500; }
+      .card .ct { margin-top: 22px; font-size: 42px; font-weight: 500; letter-spacing: -0.025em; color: #f7f5f2; }
+      .card .cd { margin-top: 12px; font-size: 32px; line-height: 1.32; color: #9aa1ab; }
+      .card { display: flex; align-items: center; }
+      .card .cd { margin-top: 0; font-size: 40px; line-height: 1.2; color: #f2f0ec; letter-spacing: -0.01em; }
+      .card .rc { position: absolute; left: 30px; right: 30px; top: 50%; margin-top: -24px;
+                  font-size: 36px; line-height: 1.2; color: #f2f0ec; letter-spacing: -0.01em;
+                  white-space: nowrap; opacity: 0; }
+      #s5 { position: absolute; inset: 0; }
+      #lift5 { position: absolute; inset: 0; pointer-events: none; }
+      #lift5 .sh {
+        position: absolute; left: 0; top: 0; width: 62px; height: 88px; border-radius: 2px;
+        background: linear-gradient(176deg, #f1eada 0%, #e0d8c6 100%);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.50);
+        filter: blur(0.35px); opacity: 0; will-change: transform;
+      }
+      #lift5 .sh::after {
+        content: ""; position: absolute; left: 11px; right: 11px; top: 27px; height: 1px;
+        background: rgba(74, 64, 50, 0.46);
+        box-shadow: 0 11px 0 rgba(74, 64, 50, 0.34), 0 22px 0 rgba(74, 64, 50, 0.24);
+      }
+      #stats { position: absolute; left: 126px; top: 412px; width: 1668px; display: flex; justify-content: center; transform-origin: 50% 100%; }
+      .stat { flex: 1 1 auto; text-align: center; }
+      .stat .v {
+        font-size: 144px; font-weight: 600; letter-spacing: -0.03em; line-height: 1;
+        color: #f7f5f2; font-variant-numeric: tabular-nums;
+        text-shadow: 0 3px 26px rgba(0, 0, 0, 0.95), 0 0 54px rgba(0, 0, 0, 0.9);
+      }
+      .stat .s {
+        margin-top: 18px; font-size: 34px; font-weight: 400; letter-spacing: 0.22em;
+        text-indent: 0.22em; text-transform: uppercase; line-height: 1; color: #a6acb6;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.92);
+      }
+      #scrim5 {
+        position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+        background: radial-gradient(ellipse 1150px 210px at 50% 522px,
+                    rgba(5, 6, 10, 0.30), rgba(5, 6, 10, 0.12) 58%, transparent 100%);
+      }
+      #halo5 {
+        position: absolute; left: 50%; top: 296px; width: 1200px; height: 460px; margin-left: -600px;
+        background: radial-gradient(ellipse closest-side, rgba(70, 227, 192, 0.15),
+                    rgba(70, 227, 192, 0.05) 56%, transparent 100%);
+        filter: blur(30px); opacity: 0;
+      }
+      #s6 { position: absolute; inset: 0; }
+      #rays {
+        position: absolute; left: 50%; top: 50%; width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px;
+        opacity: 0; filter: blur(26px);
+        background: conic-gradient(from 0deg,
+          transparent 0deg, rgba(88, 186, 206, 0.03) 7deg, transparent 21deg,
+          transparent 62deg, rgba(150, 140, 255, 0.09) 71deg, transparent 85deg,
+          transparent 138deg, rgba(120, 180, 255, 0.07) 150deg, transparent 166deg,
+          transparent 222deg, rgba(70, 227, 192, 0.09) 231deg, transparent 244deg, transparent 360deg);
+      }
+      #halo2 {
+        position: absolute; left: 50%; top: 260px; width: 1100px; height: 500px; margin-left: -550px;
+        background: radial-gradient(ellipse closest-side, rgba(70, 227, 192, 0.20), rgba(70, 227, 192, 0.07) 55%, transparent 100%); filter: blur(30px);
+      }
+      #brand2 {
+        position: absolute; left: 0; width: 100%; top: 305px; margin: 0; text-align: center;
+        font-size: 176px; font-weight: 600; letter-spacing: -0.048em; line-height: 1;
+      }
+      #rule2 {
+        position: absolute; left: 50%; top: 283px; width: 160px; height: 2px; margin-left: -80px;
+        background: linear-gradient(90deg, transparent, var(--teal), transparent);
+      }
+      #site {
+        position: absolute; left: calc(774px - 5px); top: 541px;
+        width: 385px; height: 46px; margin: 0;
+        text-align: center; line-height: 46px;
+        font-size: 64px; font-weight: 400; letter-spacing: 0.03em;
+        color: #ffffff;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+      }
+      #addr6 {
+        position: absolute; box-sizing: border-box; margin: 0;
+        left: calc(774px - 34px); top: calc(541px - 18px);
+        width: calc(385px + 68px); height: calc(46px + 36px);
+        border-radius: 22px;
+        border: 1px solid rgba(70, 227, 192, 0.52); background: rgba(8, 12, 16, 0.88);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 36px rgba(70, 205, 190, 0.20),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      }
+      #black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+      #aurora {
+        position: absolute; inset: -20%; opacity: 0; mix-blend-mode: screen; filter: blur(80px);
+        background:
+          radial-gradient(38% 32% at 24% 26%, rgba(70, 227, 192, 0.18), transparent 70%),
+          radial-gradient(34% 30% at 76% 68%, rgba(155, 140, 255, 0.18), transparent 70%),
+          radial-gradient(28% 24% at 58% 16%, rgba(90, 170, 255, 0.14), transparent 70%);
+      }
+      #horizon {
+        position: absolute; left: -25%; right: -25%; bottom: -160px; height: 700px; opacity: 0;
+        background-image: linear-gradient(rgba(120, 220, 255, 0.55) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(120, 220, 255, 0.38) 1px, transparent 1px);
+        background-size: 150px 150px;
+        transform: perspective(640px) rotateX(74deg);
+        -webkit-mask-image: linear-gradient(180deg, transparent 8%, #000 72%);
+                mask-image: linear-gradient(180deg, transparent 8%, #000 72%);
+      }
+      #s1 .ring, #s6 .ring {
+        position: absolute; left: 50%; border-radius: 50%;
+        border: 1px solid rgba(120, 235, 215, 0.45); opacity: 0;
+      }
+      #s1 .ring { top: 466px; }
+      #s6 .ring { top: 430px; }
+      #lens1 {
+        position: absolute; left: 50%; top: 462px; width: 1600px; height: 5px; margin-left: -800px; opacity: 0;
+        background: linear-gradient(90deg, transparent, rgba(120, 240, 215, 0.55), rgba(235, 255, 250, 0.95), rgba(120, 240, 215, 0.55), transparent);
+        filter: blur(5px); mix-blend-mode: screen;
+      }
+      #shimmer1 {
+        position: absolute; left: 50%; top: 330px; width: 860px; height: 320px; margin-left: -430px; opacity: 0;
+        background: linear-gradient(104deg, transparent 42%, rgba(255, 255, 255, 0.42) 50%, transparent 58%);
+        mix-blend-mode: overlay; filter: blur(7px);
+      }
+      #shine2 {
+        position: absolute; left: 50%; top: 317px; width: 900px; height: 190px; margin-left: -450px; opacity: 0;
+        background: linear-gradient(104deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%);
+        mix-blend-mode: overlay; filter: blur(6px);
+      }
+      #panel { isolation: isolate; }
+      #sheen2 {
+        position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 3;
+        background: linear-gradient(104deg, transparent 40%, rgba(255, 255, 255, 0.10) 48%, rgba(150, 255, 235, 0.18) 52%, transparent 62%);
+      }
+      #scanline2 {
+        position: absolute; left: 0; right: 0; top: 62px; height: 3px; opacity: 0; z-index: 4;
+        background: linear-gradient(90deg, transparent, rgba(120, 240, 215, 0.85), transparent); filter: blur(2px);
+      }
+      .oring {
+        position: absolute; right: 52px; top: 69px; width: 92px; height: 52px; border-radius: 26px;
+        border: 1px solid rgba(70, 227, 192, 0.65); opacity: 0;
+      }
+      .card { position: relative; overflow: hidden; }
+      .card .sheen {
+        position: absolute; top: -40%; left: -60%; width: 55%; height: 180%; opacity: 0;
+        background: linear-gradient(100deg, transparent, rgba(190, 255, 240, 0.22), transparent);
+        transform: rotate(8deg);
+      }
+      #glow4 {
+        position: absolute; left: 195px; top: 300px; width: 1530px; height: 252px; opacity: 0;
+        background: linear-gradient(90deg, transparent, rgba(70, 227, 192, 0.22), rgba(155, 140, 255, 0.20), transparent);
+        filter: blur(46px);
+      }
+      .glitchcopy {
+        position: absolute; left: 0; width: 100%; top: 356px; margin: 0; text-align: center;
+        font-size: 202px; font-weight: 600; letter-spacing: -0.048em; line-height: 1;
+        opacity: 0; mix-blend-mode: screen; pointer-events: none;
+      }
+      #gl1 { color: #35efcf; }
+      #gl2 { color: #a48cff; }
+      #vert1 { position: absolute; inset: 0; opacity: 0; }
+      #vert1 i {
+        position: absolute; top: 0; width: 1px; height: 100%; transform: scaleY(0); transform-origin: 50% 0%;
+        background: linear-gradient(180deg, transparent, rgba(170, 245, 255, 0.5), transparent);
+      }
+      #ping2 {
+        position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px;
+        border-radius: 50%; border: 2px solid rgba(58, 169, 159, 0.85); opacity: 0;
+      }
+      .card .ic { position: absolute; right: 30px; top: 30px; width: 46px; height: 46px; opacity: 0; }
+      .card .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+      .card .bar i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0);
+                     background: linear-gradient(90deg, rgba(70, 227, 192, 0.18), rgba(70, 227, 192, 0.85));
+                     box-shadow: 0 0 16px rgba(70, 205, 190, 0.55); }
+      .card .ok { position: absolute; right: 30px; top: 30px; width: 46px; height: 46px; opacity: 0; }
+      .card .ok svg { width: 100%; height: 100%; fill: none; stroke: var(--teal); stroke-width: 2.1;
+                      stroke-linecap: round; stroke-linejoin: round;
+                      filter: drop-shadow(0 0 10px rgba(70, 205, 190, 0.55)); }
+      .card .ic svg {
+        width: 100%; height: 100%; fill: none; stroke: var(--teal); stroke-width: 1.6;
+        stroke-linecap: round; stroke-linejoin: round;
+      }
+      #conv { position: absolute; inset: 0; pointer-events: none; }
+      .cv {
+        position: absolute; border-radius: 50%; background: #eafffb; opacity: 0;
+        box-shadow: 0 0 9px rgba(190, 255, 245, 0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="promo" data-width="1920" data-height="1080"
+         data-duration="32.8" data-fps="30">
+      <video id="bg1" class="clip botsbg" data-start="0" data-duration="32.8" data-media-start="0" muted preload="auto" src="assets/bots-v100.mp4"></video>
+      <video id="bgn" class="clip botsbg" data-start="21.7" data-duration="4.1" data-media-start="0" muted preload="auto" src="assets/bots-v100n.mp4"></video>
+      <div id="g1" class="glow"></div>
+      <div id="g2" class="glow"></div>
+      <div id="g3" class="glow"></div>
+      <div id="aurora"></div>
+      <div id="warm" class="layer"></div>
+      <div id="horizon"></div>
+      <div id="particles" class="layer"></div>
+      <div id="vignette" class="layer"></div>
+      <div id="grain" class="layer"></div>
+      <div id="hud">
+        <span class="l">MahBot</span><span class="line l"></span>
+        <span class="line r"></span>
+      </div>
+      <div id="s1" class="clip" data-start="0" data-duration="3">
+        <div id="halo"></div>
+        <div class="ring" style="width: 520px; height: 520px; margin: -260px 0 0 -260px"></div>
+        <div class="ring" style="width: 900px; height: 900px; margin: -450px 0 0 -450px"></div>
+        <div id="vert1"></div>
+        <div id="lens1"></div>
+        <div id="scrim1"></div>
+        <h1 id="brand"><span>M</span><span>a</span><span>h</span><span>B</span><span>o</span><span>t</span></h1>
+        <div class="glitchcopy" id="gl1">MahBot</div>
+        <div class="glitchcopy" id="gl2">MahBot</div>
+        <div id="shimmer1"></div>
+        <div id="rule1"></div>
+        <p id="tag1">No aconseja. Hace.</p>
+      </div>
+      <div id="s2" class="clip" data-start="3" data-duration="7">
+        <div id="panel">
+          <div id="bar"><i></i><i></i><i></i><span class="wm">MahBot</span></div>
+          <div id="body">
+            <!-- The beat's grammar, in the window's own order: the request, the
+                 bot's check running as its own moment (the dots), the answer in
+                 the readout slot below it, then the follow-up typed into the
+                 row. He types «Ответь и держи меня в курсе» and sends it: that
+                 line - the same words, the same type, the same colour - leaves
+                 the row through the window's bottom edge and flies to the hero's
+                 hand, and the row drops back to its idle border. Nothing else
+                 appears in this beat, and the line is never a different line. -->
+            <div id="req"><div class="msg">¿Qué hay en los chats de trabajo?</div></div>
+            <div id="ans">
+              <div class="msg"><span class="role"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="14" rx="4.5"/><path d="M12 6.5V3.2"/><circle cx="9" cy="13" r="1.2" fill="#3aa99f" stroke="none"/><circle cx="15" cy="13" r="1.2" fill="#3aa99f" stroke="none"/></svg></span>Revisando chats<span class="dots" id="dots"><i></i><i></i><i></i></span></div>
+            </div>
+            <div id="dig"><div class="msg"><span class="dg"><svg id="dg1" viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg><div id="ping2"></div></span>12 mensajes, 3 preguntas. Nada urgente.</div></div>
+            <div id="input"></div>
+          </div>
+          <div id="sheen2"></div>
+          <div id="scanline2"></div>
+        </div>
+        <!-- Painted over the window: the typed line sits in the row while he
+             types, then leaves through the window's bottom edge, so the window's
+             own lift is never what brings it into view. -->
+        <div id="sent"><span id="dtxt"><i class="sbg"></i>Responde y mantenme al día</span></div>
+      </div>
+      <div id="s3" class="clip" data-start="10" data-duration="5.4">
+        <p id="cap3" class="cap">Sin <b>ti</b>.</p>
+        <div id="s3scale">
+        <div id="acard">
+          <!-- The automation the follow-up created, opened up: an interval and
+               the channel it runs on. A beat after a cut needs no antecedent, so
+               the title stands on its own. Its row is what the pass produced -
+               the three questions the chat beat asked, now answered, and the two
+               of them that matter - so the number three links the two beats
+               instead of counting something new. -->
+          <div class="ahead">
+            <div class="atitle">Cada 5 minutos</div>
+            <div class="ameta"><span class="aroll"><b>chats de trabajo</b></span></div>
+          </div>
+          <div class="arowclip"><div class="arow" id="arow">
+            <span class="ag"><svg viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg></span>
+            <span class="adoc"><b class="an">3 respuestas, 2 importantes</b></span>
+            <span class="aok" id="aok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+          </div></div>
+          <div id="atoggle"><i></i></div>
+          <div class="oring"></div>
+        </div>
+        </div>
+      </div>
+      <div id="s4" class="clip" data-start="15.4" data-duration="6.4">
+        <div id="glow4"></div>
+        <div id="cards">
+          <div class="card"><span class="sheen"></span>
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+            <div class="cd">conciliación</div><div class="rc">34 facturas conciliadas</div>
+            <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
+          <div class="card"><span class="sheen"></span>
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5L3.5 12 9 17.5"/><path d="M15 6.5L20.5 12 15 17.5"/></svg></span>
+            <div class="cd">código</div><div class="rc">6 errores corregidos</div>
+            <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
+          <div class="card"><span class="sheen"></span>
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>
+            <div class="cd">investigación</div>
+            <div class="rc">12 hallazgos</div>
+            <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
+        </div>
+      </div>
+      <div id="s5" class="clip" data-start="21.8" data-duration="4">
+        <div id="scrim5"></div>
+        <div id="halo5"></div>
+        <div id="lift5"><i class="sh" id="sh5a"></i><i class="sh" id="sh5b"></i></div>
+        <div id="stats">
+          <div class="stat"><div class="v" id="v1">El trabajo sigue</div><div class="s" id="s1l">mientras duermes</div></div>
+        </div>
+      </div>
+      <div id="s6" class="clip" data-start="25.8" data-duration="7">
+        <div id="rays"></div>
+        <div id="halo2"></div>
+        <div id="conv"></div>
+        <div class="ring" style="width: 620px; height: 620px; margin: -310px 0 0 -310px"></div>
+        <div class="ring" style="width: 1000px; height: 1000px; margin: -500px 0 0 -500px"></div>
+        <h2 id="brand2">MahBot</h2>
+        <div id="shine2"></div>
+        <div id="rule2"></div>
+        <div id="addr6"></div>
+        <div id="site">mahbot.com</div>
+      </div>
+      <div id="expo"></div>
+      <div id="progress"></div>
+      <div id="black"></div>
+      <audio id="bed" src="assets/bed-v53.wav" data-start="0" data-duration="32.8"></audio>
+    </div>
+    <script>
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rnd = mulberry32(20261105);
+      const host = document.getElementById("particles");
+      const parts = [];
+      for (let i = 0; i < 80; i++) {
+        const el = document.createElement("span");
+        el.className = "p";
+        const x = rnd() * 1920;
+        const y = rnd() * 1080;
+        const sz = 1 + rnd() * 2.6;
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.width = sz + "px";
+        el.style.height = sz + "px";
+        host.appendChild(el);
+        parts.push({ el, drift: 50 + rnd() * 140, delay: rnd() * 6 });
+      }
+      const tl = gsap.timeline({ paused: true });
+      const vertHost = document.getElementById("vert1");
+      for (let i = 0; i < 9; i++) {
+        const el = document.createElement("i");
+        el.style.left = (rnd() * 1920).toFixed(0) + "px";
+        el.style.top = (rnd() * 40).toFixed(0) + "%";
+        el.style.height = (55 + rnd() * 55).toFixed(0) + "%";
+        vertHost.appendChild(el);
+      }
+      const convHost = document.getElementById("conv");
+      const conv = [];
+      for (let i = 0; i < 70; i++) {
+        const el = document.createElement("span");
+        el.className = "cv";
+        const x = rnd() * 1920, y = rnd() * 1080;
+        const sz = 1.5 + rnd() * 2.4;
+        el.style.left = x.toFixed(0) + "px";
+        el.style.top = y.toFixed(0) + "px";
+        el.style.width = sz.toFixed(1) + "px";
+        el.style.height = sz.toFixed(1) + "px";
+        convHost.appendChild(el);
+        conv.push({ el, dx: 960 - x, dy: 430 - y, d: 0.75 + rnd() * 0.85, delay: rnd() * 0.55 });
+      }
+      tl.fromTo("#g1", { x: -60, y: -40, scale: 1.0 }, { x: 60, y: 40, scale: 1.12, duration: 32.8, ease: "sine.inOut" }, 0);
+      tl.fromTo("#g2", { x: 50, y: 40, scale: 1.05 }, { x: -50, y: -50, scale: 1.0, duration: 32.8, ease: "sine.inOut" }, 0);
+      tl.fromTo("#g3", { x: -30, scale: 1.1 }, { x: 40, scale: 0.95, duration: 32.8, ease: "sine.inOut" }, 0);
+      tl.fromTo("#progress", { scaleX: 0 }, { scaleX: 1, duration: 32.8, ease: "none" }, 0);
+      tl.fromTo("#hud", { opacity: 0 }, { opacity: 0.5, duration: 1.6, ease: "sine.out" }, 0.24);
+      tl.set("#hud .l:not(.line)", { opacity: 0 }, 0);
+      tl.to("#hud .l:not(.line)", { opacity: 1, duration: 0.40, ease: "power2.out" }, 10.06);
+      tl.to("#hud", { opacity: 0, duration: 0.36, ease: "power2.in" }, 25.40);
+      tl.fromTo("#aurora", { opacity: 0.60, scale: 1.0 }, { opacity: 0.60, scale: 1.14, duration: 32.8, ease: "sine.inOut" }, 0);
+      tl.fromTo("#horizon", { opacity: 0.30, y: 70 }, { opacity: 0.30, y: -50, duration: 32.8, ease: "sine.inOut" }, 0);
+      parts.forEach((p, i) => {
+        tl.fromTo(p.el, { opacity: 0, y: 0 }, { opacity: 0.6, y: -p.drift, duration: 12, ease: "sine.inOut" }, p.delay);
+        tl.fromTo(p.el, { opacity: 0.6 }, { opacity: 0.1, duration: 6, ease: "sine.inOut", immediateRender: false }, p.delay + 12);
+        tl.fromTo(p.el, { opacity: 0.1 }, { opacity: 0.5, duration: 8, ease: "sine.inOut", immediateRender: false }, p.delay + 18);
+      });
+      tl.fromTo("#brand span", { opacity: 0, y: 80, filter: "blur(16px)" }, {
+        opacity: 1, y: 0, filter: "blur(0px)", duration: 0.85, ease: "power4.out", stagger: 0.05
+      }, 0.08);
+      tl.fromTo("#halo", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1.05, duration: 2.2, ease: "power2.out" }, 0.18);
+      tl.fromTo("#rule1", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.6, ease: "power3.inOut" }, 0.78);
+      tl.fromTo("#tag1", { opacity: 0, y: 20, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, ease: "power3.out" }, 0.85);
+      tl.fromTo("#lens1", { scaleX: 0.2, opacity: 0 }, { scaleX: 1, opacity: 0.9, duration: 1.25, ease: "power3.out" }, 0.57);
+      tl.to("#lens1", { opacity: 0.3, duration: 2.3, ease: "sine.inOut" }, 1.32);
+      tl.fromTo("#s1 .ring", { scale: 0.35, opacity: 0 }, { scale: 1, opacity: 0.5, duration: 2.1, ease: "power2.out", stagger: 0.4 }, 0.66);
+      tl.to("#s1 .ring", { opacity: 0, duration: 1.5, ease: "power2.in", stagger: 0.22, overwrite: "auto" }, 1.5);
+      tl.fromTo("#shimmer1", { x: -520, opacity: 0 }, { x: 520, opacity: 1, duration: 1.15, ease: "power2.inOut" }, 0.9);
+      tl.to("#shimmer1", { opacity: 0, duration: 0.4, overwrite: "auto" }, 1.53);
+      tl.fromTo("#vert1", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.21);
+      tl.fromTo("#vert1 i", { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 0.75, duration: 1.2, ease: "power2.out", stagger: 0.06 }, 0.24);
+      tl.to("#vert1 i", { opacity: 0, duration: 1.1, ease: "power2.inOut", stagger: 0.05, overwrite: "auto" }, 1.32);
+      tl.fromTo("#gl1", { opacity: 0, x: 0 }, { opacity: 0.45, duration: 0.1, repeat: 2, yoyo: true, ease: "none" }, 0.372);
+      tl.fromTo("#gl2", { opacity: 0, x: 0 }, { opacity: 0.4, duration: 0.12, repeat: 2, yoyo: true, ease: "none" }, 0.396);
+      tl.fromTo("#gl1", { x: 0 }, { x: -18, duration: 0.42, ease: "steps(5)", immediateRender: false }, 0.372);
+      tl.fromTo("#gl2", { x: 0 }, { x: 18, duration: 0.42, ease: "steps(5)", immediateRender: false }, 0.396);
+      tl.to("#gl1", { opacity: 0, duration: 0.25, overwrite: "auto" }, 0.66);
+      tl.to("#gl2", { opacity: 0, duration: 0.25, overwrite: "auto" }, 0.684);
+      tl.fromTo("#gl1", { opacity: 0, x: -12 }, { opacity: 0.4, duration: 0.09, repeat: 2, yoyo: true, ease: "none", immediateRender: false }, 2.34);
+      tl.fromTo("#gl2", { opacity: 0, x: 12 }, { opacity: 0.36, x: 12, duration: 0.1, repeat: 2, yoyo: true, ease: "none", immediateRender: false }, 2.358);
+      tl.to(["#gl1", "#gl2"], { opacity: 0, duration: 0.22, overwrite: "auto" }, 2.49);
+      // The beat's grammar: the request arrives with the window; the bot's check
+      // is its own moment between the question and the answer (3.32-5.00) - the
+      // line arrives, its three dots cycle three times, the scanline crosses the
+      // window - and the answer follows in the readout slot below it. The dots
+      // stop as the answer lands: a state, not a spinner.
+      //
+      // The check lands on the bed's pop at 3.35: the entrance starts on frame 100
+      // (3.3333) instead of 3.46, so the bubble's first pixels are on frame 101,
+      // 17 ms after the pop. The fade itself keeps the film's own entrance
+      // grammar - 0.26 s, power2.out, the same as the answer and the typed line -
+      // so the chip comes up over six frames at most 24% of its contrast a frame,
+      // not as a one-frame pop.
+      tl.set("#ans", { opacity: 0 }, 0);
+      tl.fromTo("#ans", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 3.3333);
+      gsap.utils.toArray("#dots i").forEach((d, k) => {
+        tl.fromTo(d, { opacity: 0.22 }, { opacity: 1, duration: 0.20, ease: "sine.inOut",
+                                          repeat: 4, yoyo: true, immediateRender: false }, 3.56 + k * 0.08);
+      });
+      tl.to("#dots i", { opacity: 0, duration: 0.16, ease: "power2.out" }, 4.94);
+      tl.set("#dig", { opacity: 0 }, 0);
+      tl.fromTo("#dig", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.26, ease: "power2.out" }, 5.00);
+      tl.fromTo("#dtxt", { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 6.60);
+      tl.to("#input", { borderColor: "rgba(70, 227, 192, 0.34)", backgroundColor: "rgba(70, 227, 192, 0.05)",
+                        duration: 0.30, ease: "power2.out" }, 6.60);
+      tl.fromTo("#panel", { scale: 1, y: 0 }, { scale: 1.03, y: 0, duration: 4.8, ease: "sine.inOut", immediateRender: false }, 3.02);
+      tl.to("#panel", { y: -1140, duration: 0.80, ease: "power3.in" }, 8.02);
+      // The window turns opaque as it lets go, so the plate behind it cannot be
+      // read through a 5% translucency while it lifts. The change is a unit or
+      // two of RGB on a dark fill, so the window's exit looks exactly as it did.
+      tl.set("#panel", { backgroundImage: "linear-gradient(180deg, rgb(36, 38, 44), rgb(23, 25, 30))" }, 8.02);
+      // The send, and the only thing that happens in it. The line he typed is
+      // one object from the row to the palm: it starts moving on 8.00 - before
+      // the window lifts, so it is the message that leaves and not the window
+      // that uncovers it - and the block below carries every frame of it. The
+      // row drops to its idle border as it goes, and its dark backing comes up
+      // under it so the words stay legible over the bench. Nothing is born
+      // here: no second object, no card, no line of text.
+      tl.to("#input", { borderColor: "rgba(255, 255, 255, 0.075)", backgroundColor: "rgba(255, 255, 255, 0.026)",
+                        duration: 0.26, ease: "power2.out" }, 8.02);
+      // The message's whole life in screen space, one key per frame:
+      // it sits in the composer while he types, then leaves through
+      // the window's bottom edge and flies to the hero's palm.
+      // Its arrival is the reference the portrait cut is held to: the scale
+      // comes to rest on 0.240 at f263 and the block travels its last steps
+      // at 8, 5, 4, 1, 0 px, so it decelerates over four frames and its final
+      // moving frame moves it 1 px. tools/send_probe.py prints both arrivals
+      // side by side.
+      tl.to("#sent .sbg", { opacity: 1, duration: 0.18, ease: "power2.out" }, 8.02);
+      tl.set("#sent", { x: 455.43, y: 446.56, scale: 1.02552, opacity: 0 }, 0);
+      tl.set("#sent", { opacity: 1 }, 6.60);
+      tl.to("#sent", { keyframes: [
+        { x: 455.33, y: 443.86, scale: 1.02571, duration: 0.033333, ease: "none" },
+        { x: 455.23, y: 441.86, scale: 1.02592, duration: 0.033333, ease: "none" },
+        { x: 455.13, y: 440.48, scale: 1.02611, duration: 0.033333, ease: "none" },
+        { x: 454.98, y: 439.62, scale: 1.02640, duration: 0.033333, ease: "none" },
+        { x: 454.89, y: 439.12, scale: 1.02661, duration: 0.033333, ease: "none" },
+        { x: 454.79, y: 438.91, scale: 1.02680, duration: 0.033333, ease: "none" },
+        { x: 454.69, y: 438.89, scale: 1.02701, duration: 0.033333, ease: "none" },
+        { x: 454.59, y: 438.95, scale: 1.02720, duration: 0.033333, ease: "none" },
+        { x: 454.49, y: 439.02, scale: 1.02741, duration: 0.033333, ease: "none" },
+        { x: 454.44, y: 439.05, scale: 1.02752, duration: 0.033333, ease: "none" },
+        { x: 454.34, y: 439.12, scale: 1.02771, duration: 0.033333, ease: "none" },
+        { x: 454.25, y: 439.19, scale: 1.02792, duration: 0.033333, ease: "none" },
+        { x: 454.15, y: 439.26, scale: 1.02811, duration: 0.033333, ease: "none" },
+        { x: 454.10, y: 439.30, scale: 1.02821, duration: 0.033333, ease: "none" },
+        { x: 454.00, y: 439.37, scale: 1.02840, duration: 0.033333, ease: "none" },
+        { x: 453.95, y: 439.41, scale: 1.02851, duration: 0.033333, ease: "none" },
+        { x: 453.90, y: 439.44, scale: 1.02861, duration: 0.033333, ease: "none" },
+        { x: 453.80, y: 439.51, scale: 1.02880, duration: 0.033333, ease: "none" },
+        { x: 453.75, y: 439.55, scale: 1.02891, duration: 0.033333, ease: "none" },
+        { x: 453.70, y: 439.58, scale: 1.02901, duration: 0.033333, ease: "none" },
+        { x: 453.65, y: 439.62, scale: 1.02912, duration: 0.033333, ease: "none" },
+        { x: 453.60, y: 439.65, scale: 1.02920, duration: 0.033333, ease: "none" },
+        { x: 453.56, y: 439.69, scale: 1.02931, duration: 0.033333, ease: "none" },
+        { x: 453.51, y: 439.72, scale: 1.02941, duration: 0.033333, ease: "none" },
+        { x: 453.46, y: 439.76, scale: 1.02952, duration: 0.033333, ease: "none" },
+        { x: 453.41, y: 439.79, scale: 1.02960, duration: 0.033333, ease: "none" },
+        { x: 453.36, y: 439.83, scale: 1.02971, duration: 0.033333, ease: "none" },
+        { x: 453.36, y: 439.83, scale: 1.02971, duration: 0.033333, ease: "none" },
+        { x: 453.31, y: 439.86, scale: 1.02981, duration: 0.033333, ease: "none" },
+        { x: 453.31, y: 439.86, scale: 1.02981, duration: 0.033333, ease: "none" },
+        { x: 453.26, y: 439.90, scale: 1.02992, duration: 0.033333, ease: "none" },
+        { x: 453.26, y: 439.90, scale: 1.02992, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 453.21, y: 439.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 463.98, y: 450.93, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 494.56, y: 478.68, scale: 1.03000, duration: 0.033333, ease: "none" },
+        { x: 533.10, y: 506.58, scale: 1.02799, duration: 0.033333, ease: "none" },
+        { x: 575.94, y: 529.08, scale: 1.01744, duration: 0.033333, ease: "none" },
+        { x: 624.25, y: 546.92, scale: 0.99862, duration: 0.033333, ease: "none" },
+        { x: 674.88, y: 559.84, scale: 0.97242, duration: 0.033333, ease: "none" },
+        { x: 729.00, y: 569.45, scale: 0.93972, duration: 0.033333, ease: "none" },
+        { x: 783.79, y: 576.49, scale: 0.90139, duration: 0.033333, ease: "none" },
+        { x: 840.97, y: 582.40, scale: 0.85832, duration: 0.033333, ease: "none" },
+        { x: 899.09, y: 588.13, scale: 0.81139, duration: 0.033333, ease: "none" },
+        { x: 956.76, y: 594.54, scale: 0.76146, duration: 0.033333, ease: "none" },
+        { x: 1015.77, y: 602.86, scale: 0.70944, duration: 0.033333, ease: "none" },
+        { x: 1073.50, y: 613.76, scale: 0.65618, duration: 0.033333, ease: "none" },
+        { x: 1131.37, y: 628.77, scale: 0.60258, duration: 0.033333, ease: "none" },
+        { x: 1186.26, y: 648.32, scale: 0.54951, duration: 0.033333, ease: "none" },
+        { x: 1238.78, y: 674.11, scale: 0.49785, duration: 0.033333, ease: "none" },
+        { x: 1285.04, y: 704.86, scale: 0.44848, duration: 0.033333, ease: "none" },
+        { x: 1323.83, y: 739.34, scale: 0.40228, duration: 0.033333, ease: "none" },
+        { x: 1353.30, y: 773.59, scale: 0.36014, duration: 0.033333, ease: "none" },
+        { x: 1374.01, y: 804.60, scale: 0.32292, duration: 0.033333, ease: "none" },
+        { x: 1388.02, y: 833.18, scale: 0.29151, duration: 0.033333, ease: "none" },
+        { x: 1396.21, y: 859.19, scale: 0.26679, duration: 0.033333, ease: "none" },
+        { x: 1398.90, y: 885.04, scale: 0.24963, duration: 0.033333, ease: "none" },
+        { x: 1395.88, y: 909.21, scale: 0.24093, duration: 0.033333, ease: "none" },
+        { x: 1387.03, y: 932.26, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1374.52, y: 952.66, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1358.31, y: 970.78, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1339.71, y: 985.28, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1318.54, y: 996.59, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1295.98, y: 1004.30, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1273.24, y: 1008.51, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1249.83, y: 1009.68, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1227.26, y: 1008.09, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1204.84, y: 1004.02, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1183.90, y: 998.10, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1163.69, y: 990.53, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1145.32, y: 982.18, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1127.94, y: 973.15, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1112.02, y: 964.08, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1097.83, y: 955.53, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1084.68, y: 947.34, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1073.20, y: 940.08, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1063.11, y: 933.68, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1055.23, y: 928.71, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1049.43, y: 925.07, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1046.07, y: 922.98, scale: 0.24000, duration: 0.033333, ease: "none" },
+        { x: 1044.95, y: 922.29, scale: 0.24000, duration: 0.033333, ease: "none" }
+      ]}, 6.60);
+      // It comes to rest in the hand at 9.5667 and holds there; it is gone before
+      // the cut. Nothing else happens to it.
+      tl.to("#sent", { opacity: 0, duration: 0.06, ease: "power1.in" }, 9.94);
+      tl.fromTo("#scanline2", { y: 0 }, { y: 660, duration: 2.30, ease: "sine.inOut" }, 3.56);
+      tl.fromTo("#scanline2", { opacity: 0 }, { opacity: 0.85, duration: 0.35, ease: "sine.out" }, 3.56);
+      tl.to("#scanline2", { opacity: 0, duration: 0.30, overwrite: "auto" }, 4.66);
+      tl.fromTo("#ping2", { scale: 0.25, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.95, ease: "power2.out" }, 5.06);
+      tl.set("#cap3", { opacity: 1, y: 30 }, 10.00);
+      tl.to("#cap3", { y: 0, duration: 0.34, ease: "power3.out" }, 10.00);
+      tl.fromTo("#acard", { scale: 1.035, y: 16 }, { scale: 1, y: 0, duration: 0.36, ease: "power3.out" }, 10.0);
+      tl.set("#acard .ameta", { opacity: 0 }, 0);
+      tl.to("#acard .ameta", { opacity: 1, duration: 0.20, ease: "power2.out" }, 10.30);
+      tl.fromTo("#acard .aroll b", { yPercent: 110 }, { yPercent: 0, duration: 0.46, ease: "power3.out" }, 10.30);
+      tl.set("#atoggle", { opacity: 0, x: 28 }, 0);
+      tl.to("#atoggle", { opacity: 1, x: 0, duration: 0.24, ease: "power3.out" }, 10.44);
+      tl.to("#atoggle", { backgroundColor: "rgba(70,227,192,0.22)", borderColor: "rgba(70,227,192,0.5)",
+                          duration: 0.20, ease: "back.out(2)" }, 10.82);
+      tl.to("#atoggle i", { x: 42, backgroundColor: "#46e3c0",
+                            boxShadow: "0 0 9px rgba(70,205,190,0.38)", duration: 0.20, ease: "back.out(2)" }, 10.82);
+      tl.fromTo("#s3scale", { scale: 1 }, { scale: 1.055, duration: 4.4, ease: "sine.inOut", immediateRender: false }, 10.86);
+      tl.to("#acard", { height: 262, duration: 0.50, ease: "power2.out" }, 13.15);
+      tl.to("#arow", { opacity: 1, duration: 0.50, ease: "power2.out" }, 13.15);
+      tl.fromTo("#arow", { borderColor: "rgba(70, 227, 192, 0)" },
+                { borderColor: "rgba(70, 227, 192, 0.20)", duration: 0.32, ease: "power1.out" }, 13.30);
+      tl.fromTo("#aok", { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.30, ease: "back.out(2.4)" }, 14.05);
+      tl.to("#cap3", { y: -26, opacity: 0, duration: 0.30, ease: "power2.in" }, 14.62);
+      tl.to("#acard", { y: -150, opacity: 0, duration: 0.48, ease: "power2.in" }, 14.88);
+      tl.fromTo(".oring", { scale: 0.9, opacity: 0 }, { scale: 2.0, opacity: 0.55, duration: 1.5, ease: "power2.out", stagger: 0.5 }, 11.23);
+      tl.to(".oring", { opacity: 0, duration: 0.9, ease: "power2.in", stagger: 0.35, overwrite: "auto" }, 12.13);
+      gsap.utils.toArray(".card").forEach((card, i) => {
+        tl.fromTo(card, { y: 40 }, { y: 0, duration: 0.42, ease: "power3.out" }, 15.40 + i * 0.09);
+      });
+      gsap.utils.toArray(".card").forEach((card, i) => {
+        tl.fromTo(card.querySelector(".ic"), { opacity: 0, scale: 0.6, rotate: -18 },
+          { opacity: 0.9, scale: 1, rotate: 0, duration: 0.5, ease: "back.out(2)" }, 15.62 + i * 0.12);
+      });
+      [[0, 18.20], [1, 19.25], [2, 20.00]].forEach(([i, t]) => {
+        const card = document.querySelectorAll("#cards .card")[i];
+        tl.to(card.querySelector(".cd"), { opacity: 0, y: -14, duration: 0.16, ease: "power1.in" }, t - 0.24);
+        tl.fromTo(card.querySelector(".rc"), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.22, ease: "power3.out" }, t - 0.06);
+        tl.to(card.querySelector(".ic"), { opacity: 0, scale: 0.7, duration: 0.20, ease: "power2.in" }, t - 0.08);
+        tl.fromTo(card.querySelector(".ok"), { opacity: 0, scale: 0.55 },
+                  { opacity: 1, scale: 1, duration: 0.30, ease: "back.out(2.4)" }, t);
+      });
+      tl.fromTo("#s4", { scale: 1.045 }, { scale: 1, duration: 6.4, ease: "sine.inOut" }, 15.4);
+      tl.fromTo("#glow4", { opacity: 0, scaleX: 0.7 }, { opacity: 1, scaleX: 1, duration: 0.92, ease: "power2.out" }, 15.74);
+      tl.to("#glow4", { opacity: 0.35, duration: 1.8, ease: "sine.inOut" }, 16.70);
+      // The card lights up as the plate lets go of its object: these three
+      // times are the plate's own release times (S4_PLAN in build_scene.py),
+      // not a copy that can drift from them.
+      [[0, 17.50], [1, 18.35], [2, 19.35]].forEach(([i, t]) => {
+        tl.to(document.querySelectorAll(".card")[i], {
+          boxShadow: "0 44px 100px rgba(0,0,0,0.66), 0 0 52px rgba(70,205,190,0.10), inset 0 1px 0 rgba(255,255,255,0.06)",
+          borderColor: "rgba(70,205,190,0.16)", duration: 0.70, ease: "power2.out" }, t - 0.04);
+      });
+      tl.to("#cards .card", { y: 60, opacity: 0, duration: 0.74, ease: "power2.in", stagger: 0.06 }, 20.66);
+      tl.to("#glow4", { opacity: 0, duration: 0.66, ease: "power2.in" }, 20.66);
+      tl.set("#bgn", { opacity: 0 }, 0);
+      tl.set("#bgn", { opacity: 0.78 }, 21.8);
+      tl.to("#bgn", { opacity: 1, duration: 0.14, ease: "sine.out" }, 21.8);
+      tl.fromTo("#stats", { scale: 1.26 }, { scale: 1, duration: 0.44, ease: "power3.out" }, 21.8);
+      tl.fromTo("#halo5", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 1.1, ease: "power2.out" }, 21.9);
+      tl.to("#halo5", { scale: 1.07, duration: 1.85, yoyo: true, repeat: 1, ease: "sine.inOut", overwrite: "auto" }, 23.05);
+      // The two sheets rest on the plate's paper stack: each bottom edge sits on the pile's
+      // visible top surface (y 978..1002 at 24.4-25.8 s), never over its front faces.
+      tl.fromTo("#s5", { scale: 1 }, { scale: 1.045, duration: 4.0, ease: "sine.inOut", immediateRender: false }, 21.8);
+      tl.set("#sh5a", { x: 305, y: -134, scale: 1, rotation: 8, opacity: 0 }, 0);
+      tl.set("#sh5b", { x: 322, y: -190, scale: 1, rotation: -7, opacity: 0 }, 0);
+      tl.fromTo("#sh5a", { opacity: 0 }, { opacity: 1, duration: 0.10, ease: "sine.out" }, 22.90);
+      tl.to("#sh5a", { y: 889, rotation: -4, scale: 0.96, duration: 1.45, ease: "power1.in" }, 22.95);
+      tl.to("#sh5a", { y: 893, duration: 0.10, ease: "sine.out" }, 24.40);
+      tl.fromTo("#sh5b", { opacity: 0 }, { opacity: 1, duration: 0.10, ease: "sine.out" }, 23.05);
+      tl.to("#sh5b", { y: 887, rotation: 3, scale: 0.94, duration: 1.42, ease: "power1.in" }, 23.10);
+      tl.to("#sh5b", { y: 891, duration: 0.10, ease: "sine.out" }, 24.52);
+      tl.to("#stats", { y: -74, opacity: 0, duration: 0.58, ease: "power2.in" }, 25.12);
+      tl.to("#halo5", { opacity: 0, duration: 0.42, ease: "power2.in" }, 25.12);
+      tl.fromTo(["#bg1", "#bgn"], { scale: 1 }, { scale: 1.06, duration: 5.0, ease: "sine.inOut", immediateRender: false }, 26.2);
+      tl.fromTo("#halo2", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1.05, duration: 2.0, ease: "power2.out" }, 25.98);
+      tl.fromTo("#rays", { opacity: 0, rotate: -14 }, { opacity: 0.32, rotate: 16, duration: 7.0, ease: "sine.inOut" }, 25.98);
+      tl.fromTo("#rule2", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: "power3.inOut" }, 26.46);
+      tl.fromTo("#site", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.70, ease: "power2.out" }, 26.62);
+      // The address is the call to action: the line that used to sit under it is
+      // gone, and what is left is the address itself, white on a dark plate that
+      // hugs it. The plate arrives in the removed line's slot in time, so the
+      // sound bed's 27.297 onset still lands on a picture event, and it carries
+      // the pulse the line's plate used to carry - the thing being pointed at is
+      // the thing that answers the press.
+      tl.fromTo("#addr6", { opacity: 0, y: 12, scale: 1.03 }, { opacity: 1, y: 0, scale: 1, duration: 1.0, ease: "power2.out" }, 27.24);
+      tl.to("#addr6", {
+        borderColor: "rgba(70, 227, 192, 0.80)",
+        boxShadow: "0 14px 34px rgba(0, 0, 0, 0.55), 0 0 66px rgba(70, 205, 190, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.11)",
+        duration: 1.05, ease: "power2.out" }, 28.2 + 0.35);
+      tl.to("#addr6", {
+        borderColor: "rgba(70, 227, 192, 0.52)",
+        boxShadow: "0 14px 34px rgba(0, 0, 0, 0.55), 0 0 36px rgba(70, 205, 190, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
+        duration: 0.58, ease: "sine.inOut" }, 30.26);
+      tl.to("#addr6", {
+        borderColor: "rgba(70, 227, 192, 0.86)",
+        boxShadow: "0 14px 34px rgba(0, 0, 0, 0.55), 0 0 58px rgba(70, 205, 190, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+        duration: 0.30, ease: "power2.out" }, 30.90);
+      tl.fromTo("#s6 .ring", { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 0.45, duration: 2.5, ease: "power2.out", stagger: 0.45 }, 26.15);
+      tl.to("#s6 .ring", { opacity: 0, duration: 1.9, ease: "power2.in", stagger: 0.35, overwrite: "auto" }, 27.64);
+      conv.forEach((c) => {
+        tl.set(c.el, { opacity: 0.85 }, 25.82 + c.delay);
+        tl.to(c.el, { x: c.dx, y: c.dy, opacity: 0, duration: c.d, ease: "power2.in" }, 25.86 + c.delay);
+      });
+      tl.fromTo("#shine2", { x: -430, opacity: 0 }, { x: 430, opacity: 1, duration: 1.35, ease: "power2.inOut" }, 26.81);
+      tl.to("#shine2", { opacity: 0, duration: 0.5, overwrite: "auto" }, 27.9);
+      tl.fromTo("#brand2", { textShadow: "0 0 0px rgba(70,227,192,0)" },
+        { textShadow: "0 0 44px rgba(88,186,206,0.15)", duration: 1.3, yoyo: true, repeat: 1, ease: "sine.inOut" }, 26.94);
+      tl.to("#halo2", { scale: 1.14, duration: 1.2, yoyo: true, repeat: 2, ease: "sine.inOut", overwrite: "auto" }, 27.9);
+      tl.to("#black", { opacity: 1, duration: 0.50, ease: "power2.in" }, 32.28);
+      const BEAT_AT = [0, 3, 10, 15.4, 21.8, 25.8];
+      const EXPO = [0.175, 0.000, 0.103, 0.010, 0.090, 0.142];
+      const EXPO6_PEAK = 0.340;
+      BEAT_AT.forEach((t, i) => { if (i !== 4) tl.set("#expo", { opacity: i === 5 ? EXPO6_PEAK : EXPO[i] }, t); });
+      tl.to("#expo", { opacity: EXPO[4], duration: 0.14, ease: "sine.out" }, 21.8);
+      tl.to("#expo", { opacity: EXPO[5], duration: 0.20, ease: "sine.out" }, 25.8);
+      tl.to("#expo", { opacity: 0.188, duration: 1.0, ease: "sine.inOut" }, 8.85);
+      window.__timelines["promo"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

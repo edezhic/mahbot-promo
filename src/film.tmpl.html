@@ -5,7 +5,7 @@
      sits, the ids and shadows that differ, the plate files) is in
      src/cuts/<cut>.json, and the schedule is in timings.json. Edit those, never
      the generated files. -->
-<html lang="ru">
+<html lang="{{lang}}">
   <head>
     <meta charset="UTF-8" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
@@ -398,7 +398,7 @@
         <div class="glitchcopy" id="gl2">MahBot</div>
         <div id="shimmer1"></div>
         <div id="rule1"></div>
-        <p id="tag1">Не советует. Делает.</p>
+        <p id="tag1">{{t.tag1}}</p>
       </div>
       <div id="s2" class="clip" data-start="{{scene.s2.start}}" data-duration="{{scene.s2.duration}}">
         <div id="panel">
@@ -412,11 +412,11 @@
                  the row through the window's bottom edge and flies to the hero's
                  hand, and the row drops back to its idle border. Nothing else
                  appears in this beat, and the line is never a different line. -->
-            <div id="req"><div class="msg">Что в рабочих чатах?</div></div>
+            <div id="req"><div class="msg">{{t.req}}</div></div>
             <div id="ans">
-              <div class="msg"><span class="role"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="14" rx="4.5"/><path d="M12 6.5V3.2"/><circle cx="9" cy="13" r="1.2" fill="#3aa99f" stroke="none"/><circle cx="15" cy="13" r="1.2" fill="#3aa99f" stroke="none"/></svg></span>Проверка чатов<span class="dots" id="dots"><i></i><i></i><i></i></span></div>
+              <div class="msg"><span class="role"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="14" rx="4.5"/><path d="M12 6.5V3.2"/><circle cx="9" cy="13" r="1.2" fill="#3aa99f" stroke="none"/><circle cx="15" cy="13" r="1.2" fill="#3aa99f" stroke="none"/></svg></span>{{t.ans}}<span class="dots" id="dots"><i></i><i></i><i></i></span></div>
             </div>
-            <div id="dig"><div class="msg"><span class="dg"><svg id="dg1" viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg><div id="ping2"></div></span>12 сообщений, 3 вопроса. Ничего срочного.</div></div>
+            <div id="dig"><div class="msg"><span class="dg"><svg id="dg1" viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg><div id="ping2"></div></span>{{t.dig}}</div></div>
             <div id="input"></div>
           </div>
           <div id="sheen2"></div>
@@ -425,10 +425,10 @@
         <!-- Painted over the window: the typed line sits in the row while he
              types, then leaves through the window's bottom edge, so the window's
              own lift is never what brings it into view. -->
-        <div id="sent"><span id="dtxt"><i class="sbg"></i>Ответь и держи меня в курсе</span></div>
+        <div id="sent"><span id="dtxt"><i class="sbg"></i>{{t.sent}}</span></div>
       </div>
       <div id="s3" class="clip" data-start="{{scene.s3.start}}" data-duration="{{scene.s3.duration}}">
-        <p id="cap3" class="cap">Без <b>вас</b>.</p>
+        <p id="cap3" class="cap">{{t.cap3}}</p>
         <div id="s3scale">
         <div id="acard">
           <!-- The automation the follow-up created, opened up: an interval and
@@ -438,12 +438,12 @@
                of them that matter - so the number three links the two beats
                instead of counting something new. -->
           <div class="ahead">
-            <div class="atitle">Каждые 5 минут</div>
-            <div class="ameta"><span class="aroll"><b>рабочие чаты</b></span></div>
+            <div class="atitle">{{t.atitle}}</div>
+            <div class="ameta"><span class="aroll"><b>{{t.channel}}</b></span></div>
           </div>
           <div class="arowclip"><div class="arow" id="arow">
             <span class="ag"><svg viewBox="0 0 24 24"><path d="M6.2 4.2h11.6a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H11l-3.4 3.2v-3.2H6.2a3 3 0 0 1-3-3V7.2a3 3 0 0 1 3-3z"/><path d="M8.4 9.2h7.2M8.4 12.6h4.6"/></svg></span>
-            <span class="adoc"><b class="an">3 ответа, 2 важных</b></span>
+            <span class="adoc"><b class="an">{{t.arow}}</b></span>
             <span class="aok" id="aok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
           </div></div>
           <div id="atoggle"><i></i></div>
@@ -456,16 +456,16 @@
         <div id="cards">
           <div class="card"><span class="sheen"></span>
             <span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
-            <div class="cd">сверка</div><div class="rc">34 счёта сверены</div>
+            <div class="cd">{{t.card1.label}}</div><div class="rc">{{t.card1.result}}</div>
             <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
           <div class="card"><span class="sheen"></span>
             <span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6.5L3.5 12 9 17.5"/><path d="M15 6.5L20.5 12 15 17.5"/></svg></span>
-            <div class="cd">код</div><div class="rc">6 багов исправлено</div>
+            <div class="cd">{{t.card2.label}}</div><div class="rc">{{t.card2.result}}</div>
             <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
           <div class="card"><span class="sheen"></span>
             <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>
-            <div class="cd">исследование</div>
-            <div class="rc">12 находок</div>
+            <div class="cd">{{t.card3.label}}</div>
+            <div class="rc">{{t.card3.result}}</div>
             <span class="ok"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span></div>
         </div>
       </div>
@@ -474,7 +474,7 @@
         <div id="halo5"></div>
 {{markup.lift5}}
         <div id="stats">
-          <div class="stat"><div class="v" id="v1">Работа идёт</div><div class="s" id="s1l">пока вы спите</div></div>
+          <div class="stat"><div class="v" id="v1">{{t.stat.value}}</div><div class="s" id="s1l">{{t.stat.label}}</div></div>
         </div>
       </div>
       <div id="s6" class="clip" data-start="{{scene.s6.start}}" data-duration="{{scene.s6.duration}}">

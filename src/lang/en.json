@@ -1,0 +1,23 @@
+{
+  "tag": "en",
+  "name": "English",
+  "copy": {
+    "tag1": "Doesn't advise. Does.",
+    "req": "What's in the work chats?",
+    "ans": "Checking chats",
+    "dig": "12 messages, 3 questions. Nothing urgent.",
+    "sent": "Reply and keep me posted",
+    "cap3": "Without <b>you</b>.",
+    "atitle": "Every 5 minutes",
+    "channel": "work chats",
+    "arow": "3 replies, 2 important",
+    "card1.label": "reconciliation",
+    "card1.result": "34 invoices reconciled",
+    "card2.label": "code",
+    "card2.result": "6 bugs fixed",
+    "card3.label": "research",
+    "card3.result": "12 findings",
+    "stat.value": "Work goes on",
+    "stat.label": "while you sleep"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "tag": "es-ES",
+  "name": "European Spanish",
+  "copy": {
+    "tag1": "No aconseja. Hace.",
+    "req": "¿Qué hay en los chats de trabajo?",
+    "ans": "Revisando chats",
+    "dig": "12 mensajes, 3 preguntas. Nada urgente.",
+    "sent": "Responde y mantenme al día",
+    "cap3": "Sin <b>ti</b>.",
+    "atitle": "Cada 5 minutos",
+    "channel": "chats de trabajo",
+    "arow": "3 respuestas, 2 importantes",
+    "card1.label": "conciliación",
+    "card1.result": "34 facturas conciliadas",
+    "card2.label": "código",
+    "card2.result": "6 errores corregidos",
+    "card3.label": "investigación",
+    "card3.result": "12 hallazgos",
+    "stat.value": "El trabajo sigue",
+    "stat.label": "mientras duermes"
+  },
+  "cuts": {
+    "portrait": {
+      "css.an.row": "                           justify-content: space-between; gap: 24px; }\n      #acard .arow .adoc .an { font-size: 40px; line-height: 1; font-weight: 500;",
+      "css.stats.value": "        font-size: 100px; font-weight: 600; letter-spacing: -0.03em; line-height: 1;"
+    }
+  },
+  "why": {
+    "css.an.row": "the row's line is 600 px wide in the renderer's own Inter and wraps to two lines inside the 96 px row; at 40 px it holds one line, 33 px above the border and 27 px below (Russian 46 px: 32 and 24)",
+    "css.stats.value": "at 116 px the value's ink runs to 33 px of the frame edge; at 100 px it holds 103 px each side"
+  }
+}

@@ -12,12 +12,17 @@ timings.json               every time the plate and the film share: beats, the
                            audio, the plate file names
 src/film.tmpl.html         the film, written once
 src/cuts/<cut>.json        what a viewport decides: frame size, positions, ids
+src/lang/<tag>.json        every word a viewer reads, one file per language
+                           (ru is the default; en and es-ES exist)
 assets/promo-bots/         build_scene.py, the plate generator, and the four
                            scenes it emits (shot1080*.json)
-assets/promo-film/         index.html and index-vertical.html, both GENERATED
+assets/promo-film/         the compositions, GENERATED: index.html and
+                           index-vertical.html (Russian), index-<tag>.html
+                           beside them for a language version
 assets/promo-film/assets/  the plates the film plays and the sound bed
 tools/                     build_film.py, media.py, delivery.py, overlap_check.py,
-                           dom_path.mjs, face_look.py, and the diagnostics
+                           dom_path.mjs, face_look.py, text_fit.py, and the
+                           diagnostics
 generated/                 the delivered films
 scene-md5.txt              the md5 of every generated scene and composition
 ```
@@ -31,12 +36,50 @@ scene-md5.txt              the md5 of every generated scene and composition
 ./build.sh --plates     also render the four plates
 ./build.sh --films      also render both films
 ./build.sh --all        everything
+./build.sh --lang TAG   one language version, on request (see Languages)
 ```
 
 Nothing is rendered unless asked. The generated compositions (`index.html`,
 `index-vertical.html`) and scenes (`shot1080*.json`) are never edited by hand:
-edit `src/film.tmpl.html`, `src/cuts/*.json` or `assets/promo-bots/build_scene.py`
-and run the build.
+edit `src/film.tmpl.html`, `src/cuts/*.json`, `src/lang/*.json` or
+`assets/promo-bots/build_scene.py` and run the build.
+
+## Languages
+
+The film ships in Russian. That is the default: a plain `./build.sh` writes
+`index.html` and `index-vertical.html` from `src/lang/ru.json`, and `--check`
+and `--all` concern that version alone. `--all` means everything the Russian
+version needs, not every language.
+
+A language version is produced only when a request names it:
+
+```
+./build.sh --lang en       # English
+./build.sh --lang es-ES    # European Spanish
+```
+
+That writes `index-<tag>.html` and `index-vertical-<tag>.html` from
+`src/lang/<tag>.json` - the same template, the same cuts, the same plates, the
+same beats, only the words differ - and renders both cuts to
+`generated/mahbot-promo-<tag>-1920x1080.mp4` and
+`generated/mahbot-promo-<tag>-1080x1920.mp4`. A language request does nothing
+else: it builds no scene, rewrites no Russian composition and touches no
+Russian delivery. It is never produced speculatively, and a later default build,
+check or plate round neither re-cuts nor removes it: a language delivery is a
+snapshot. Asking again for the same language re-renders it from the sources as
+they stand at that moment and replaces the earlier delivery.
+
+The copy file holds the seventeen strings the film says - headline, caption,
+the chat window, every card label and counter, the closing line - and may hold
+per-cut CSS overrides where a translation needs a different size or wrap. The
+brand wordmark and the address are not translated.
+
+Russian is not one of those tags. It is the film's own version, delivered as the
+pair every build writes, so `./build.sh --lang ru` is refused (exit 2) instead of
+writing a second copy of the same film under a language name; a file already
+carrying such a name is a stray that `--check` names and `prune` removes. The
+tags a request may name are exactly the copy files under `src/lang/` other than
+the default: today `en` and `es-ES`.
 
 ## Rendering
 

@@ -13,13 +13,23 @@
 #   ./build.sh --plates     also render the four plates (vork)
 #   ./build.sh --films      also render both films (hyperframes)
 #   ./build.sh --all        everything, in order
+#   ./build.sh --lang TAG   one language version: its two compositions and both
+#                           of its films, under its own names. Asked for on its
+#                           own, never as part of another mode; it builds no
+#                           scene, rewrites no Russian composition and touches
+#                           no Russian delivery. Languages: en, es-ES. Russian
+#                           is not one of them - it is the film's own version,
+#                           written by a plain ./build.sh - so --lang ru is
+#                           refused rather than delivering a second copy of the
+#                           same film under a language name.
 #
 # What this build verifies is that it assembles and renders: that the scenes and
 # the compositions are generated, that the plates and the sound bed the film
 # plays are there and whole, that the films render, and that the workspace holds
 # nothing it should not. It does not police what the picture contains - the
 # presence, count, size, place or motion of anything in a scene or in an overlay.
-# The probes that measure those (tools/overlap_check.py and, beside the
+# The probes that measure those (tools/overlap_check.py, tools/text_fit.py - a
+# line as the renderer draws it, not as the DOM measures it - and, beside the
 # generator, part_motion.py, hand_speed.py, move_profile.py and row_probe.py)
 # are diagnostics run by hand: they print and always exit zero, and no build
 # mode runs them.
@@ -27,6 +37,14 @@
 # Nothing is rendered unless asked. The manifest records the md5 of every
 # generated file; a normal build rewrites it, so compare it against a saved copy,
 # not against itself.
+# The film has one language by default - Russian - and its words live in
+# src/lang/ru.json. A language version (src/lang/<tag>.json) is produced only
+# when a request names it, with --lang; the default build and --check concern
+# the Russian version alone and neither require a language version nor fail
+# because one exists, is stale or is absent. --all does not mean every language:
+# it means everything the Russian version needs. A language delivery is a
+# snapshot - a later build leaves it alone - and a later request for the same
+# language re-renders it from the sources as they stand then.
 # Taking it renders nothing. Deliveries have stable names, and those names live
 # in tools/delivery.py and nowhere else: a build never names an output after a
 # version that no longer exists, a film render leaves only the pair it delivered
@@ -419,6 +437,36 @@ plates() {
   echo "plates in $FILM/assets"
 }
 
+lang_films() {
+  tag=$1
+  mkdir -p "$OUT"
+  plan=$(python3 tools/delivery.py plan-lang "$tag") || exit 2
+  set -- $plan
+  land=$1
+  tmp_land=$2
+  port=$3
+  tmp_port=$4
+  comps=$(python3 - "$tag" <<'EOF'
+import sys
+sys.path.insert(0, "tools")
+import build_film
+print(build_film.out_name("landscape", sys.argv[1]),
+      build_film.out_name("portrait", sys.argv[1]))
+EOF
+)
+  set -- $comps
+  comp_l=$1
+  comp_p=$2
+  rm -f "$OUT/$tmp_land" "$OUT/$tmp_port"
+  node "$HYPERFRAMES" render "$FILM" -c "$comp_l" -q delivery \
+      -o "$OUT/$tmp_land"
+  node "$HYPERFRAMES" render "$FILM" -c "$comp_p" -q delivery \
+      -o "$OUT/$tmp_port"
+  mv -f "$OUT/$tmp_land" "$OUT/$land"
+  mv -f "$OUT/$tmp_port" "$OUT/$port"
+  echo "language $tag delivered: $OUT/$land $OUT/$port"
+}
+
 films() {
   mkdir -p "$OUT"
   # The names come from the one place that defines them: the two deliveries and
@@ -467,15 +515,47 @@ fi
 # unknown option cannot leave a half-done build behind.
 do_plates=0
 do_films=0
-for arg in "$@"; do
-  case "$arg" in
+langs=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     --plates) do_plates=1 ;;
     --films)  do_films=1 ;;
     --all)    do_plates=1; do_films=1 ;;
+    --lang)
+      if [ "$#" -lt 2 ]; then
+        echo "--lang needs a tag: ./build.sh --lang en|es-ES" >&2
+        exit 2
+      fi
+      langs="$langs $2"
+      shift ;;
     --check)  echo "--check compares only; run it on its own" >&2; exit 2 ;;
-    *) echo "unknown option: $arg" >&2; exit 2 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+
+# A language version is a request of its own. It is built and rendered from the
+# sources as they stand now, under its own names, and it is the only thing such
+# a request does: no scene, no Russian composition, no Russian delivery, and no
+# manifest - a later change to any of those must not re-cut what was delivered.
+if [ -n "$langs" ]; then
+  if [ "$do_plates" -eq 1 ] || [ "$do_films" -eq 1 ]; then
+    echo "a language version is asked for on its own: ./build.sh --lang TAG" >&2
+    exit 2
+  fi
+  # Every tag is checked before anything is written: a tag with no copy file and
+  # the film's own language are both refused here, by the module that owns the
+  # names, so a bad request leaves no half-built composition behind.
+  for tag in $langs; do
+    python3 tools/delivery.py plan-lang "$tag" >/dev/null || exit 2
+  done
+  require_media 1
+  for tag in $langs; do
+    python3 tools/build_film.py --lang "$tag"
+    lang_films "$tag"
+  done
+  exit 0
+fi
 
 # Whatever the film render will read has to be here before any work starts: the
 # plates only if this build does not render them itself, the sound bed always,
